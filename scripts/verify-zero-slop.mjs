@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EMOJI = /\p{Extended_Pictographic}|[\u2190-\u21FF\u2295\u2296\u25A0-\u25FF\u2600-\u27BF\u2B00-\u2BFF\uFF0B\uFE0F\u200D]/u;
 const SLOP = /\b(supercharge[ds]?|seamless(ly)?|elevate[ds]?|unleash(es|ed)?|next-gen|revolutionary|cutting-edge|game-changer|dive in|reimagined|all-in-one powerhouse|crafted with precision|tailored for you|experience the future)\b/i;
-const COMPETITOR = /\b(OneClient|OneConfig|Polyfrost|Lunar Practice|Hypixel Network)\b/;
+// Prefix match on purpose: identifiers such as OneConfigPanel must count, so no trailing \b on the first group.
+const COMPETITOR = /\b(OneClient|OneConfig|Polyfrost)|\b(Lunar Practice|Hypixel Network)\b/;
 const SCAN = [
   { dir: "app/src", competitors: true },
   { dir: "client/src", competitors: true },
