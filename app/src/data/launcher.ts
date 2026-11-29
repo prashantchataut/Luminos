@@ -61,6 +61,6 @@ export const ENGINE_PRESETS = [
   { id: "Vanilla+", blurb: "Core FPS engine with a minimal HUD" },
 ] as const;
 export const WINDOW_MODES = ["Windowed (1280×720)", "Borderless Windowed", "Fullscreen"] as const;
-export const PRESET_LABEL: Record<string, string> = { "Max FPS Engine": "Max FPS (27 Mods)", "Competitive PvP": "Competitive PvP", "SkyBlock Pro": "SkyBlock Pro", "Vanilla+": "Vanilla+" };
+export const PRESET_LABEL: Record<string, string> = { "Max FPS Engine": "Max FPS Boost", "Competitive PvP": "Competitive PvP", "SkyBlock Pro": "SkyBlock Pro", "Vanilla+": "Vanilla+" };
 export type EnginePreset = (typeof ENGINE_PRESETS)[number]["id"];
 export type WindowMode = (typeof WINDOW_MODES)[number];

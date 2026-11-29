@@ -46,10 +46,10 @@ const CapeCard = memo(function CapeCard({ item, skin, on }: { item: Item; skin: 
 
 function Segmented<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { id: T; label: string }[]; label: string }) {
   return (
-    <div role="group" aria-label={label} className="grid p-[3px] rounded-[10px] bg-[var(--bg)]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <div role="group" aria-label={label} className="grid p-[3px] rounded-full bg-[rgba(11,13,17,.6)]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((i) => (
         <button key={i.id} onClick={() => onChange(i.id)} aria-pressed={value === i.id}
-          className={`h-8 rounded-[7px] text-[12px] font-medium t press ${value === i.id ? "bg-[var(--surface-2)] text-white" : "text-[var(--mute)] hover:text-white"}`}>{i.label}</button>
+          className={`h-8 rounded-full text-[12px] font-medium t press ${value === i.id ? "bg-[var(--surface-2)] text-white" : "text-[var(--mute)] hover:text-white"}`}>{i.label}</button>
       ))}
     </div>
   );
@@ -117,14 +117,15 @@ export default function Cosmetics() {
   return (
     <Page fill wide>
       <div className="flex gap-6 flex-1 min-h-0">
-        <section aria-label="Your character" className="w-[320px] shrink-0 min-h-0 flex flex-col gap-5 rounded-[16px] bg-[var(--surface)] p-6 overflow-y-auto">
+        <section aria-label="Your character" className="w-[340px] shrink-0 min-h-0 flex flex-col gap-4 p-2 overflow-y-auto">
           <header className="space-y-0.5">
             <h1 className="m-0 text-[16px] font-bold text-white">Your Character</h1>
             <p className="m-0 text-[12px] text-[var(--mute)] truncate" title={skin.name}>{skin.name} · {skin.model === "slim" ? "Slim arms" : "Classic arms"}{cape ? ` · ${cape.name}` : ""}</p>
           </header>
-          <div ref={wrap} className="relative flex-1 min-h-[260px] rounded-[12px] overflow-hidden" style={{ background: "radial-gradient(circle at 50% 42%, rgba(91,124,255,0.34), rgba(21,23,28,0.96) 74%)" }}>
+          <div ref={wrap} className="relative flex-1 min-h-[260px]" style={{ background: "radial-gradient(60% 55% at 50% 44%, rgba(91,124,255,0.30), transparent 72%)" }}>
+            <div aria-hidden className="pedestal" />
             <canvas ref={canvas} className="absolute inset-0 w-full h-full" aria-label={`3D preview: ${skin.name}${cape ? " wearing " + cape.name : ""}`} />
-            <div className="absolute bottom-3 inset-x-0 flex justify-center"><div className="w-[250px] flex gap-2"><div className="flex-1"><Segmented label="View" value={back ? "back" : "front"} onChange={(v) => setBack(v === "back")} items={[{ id: "front", label: "Front" }, { id: "back", label: "Back" }]} /></div><div className="flex-1"><Segmented<"idle" | "walk"> label="Pose" value={pose} onChange={setPose} items={[{ id: "idle", label: "Idle" }, { id: "walk", label: "Walk" }]} /></div></div></div>
+            <div className="absolute bottom-0 inset-x-0 flex justify-center"><div className="glass rounded-full p-1.5 w-[300px] flex gap-1.5"><div className="flex-1"><Segmented label="View" value={back ? "back" : "front"} onChange={(v) => setBack(v === "back")} items={[{ id: "front", label: "Front" }, { id: "back", label: "Back" }]} /></div><div className="flex-1"><Segmented<"idle" | "walk"> label="Pose" value={pose} onChange={setPose} items={[{ id: "idle", label: "Idle" }, { id: "walk", label: "Walk" }]} /></div></div></div>
           </div>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -132,11 +133,11 @@ export default function Cosmetics() {
                 <input value={uname} onChange={(e) => setUname(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void sync()} placeholder="Minecraft username" aria-label="Minecraft username" maxLength={16} className={field} />
                 <div className="w-[108px] shrink-0"><Segmented<"mojang" | "ely"> label="Skin source" value={src} onChange={setSrc} items={[{ id: "mojang", label: "Mojang" }, { id: "ely", label: "Ely.by" }]} /></div>
               </div>
-              <button onClick={() => void sync()} disabled={busy} className="h-10 w-full rounded-[10px] text-[13px] font-semibold text-white t press disabled:opacity-60" style={{ background: "var(--accent)" }}>{busy ? "Syncing…" : "Sync from Minecraft Username"}</button>
+              <button onClick={() => void sync()} disabled={busy} className="btn-primary !h-10 w-full disabled:opacity-60">{busy ? "Syncing…" : "Sync from Minecraft Username"}</button>
             </div>
             <div className="space-y-2">
               <input ref={file} type="file" accept="image/png" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
-              <button onClick={() => file.current?.click()} className="h-10 w-full rounded-[10px] text-[13px] font-medium text-white bg-[var(--surface-2)] hover:bg-[var(--hover)] t press">Upload Custom Skin (.PNG)</button>
+              <button onClick={() => file.current?.click()} className="btn-quiet !h-10 w-full">Upload Skin</button>
               {skin.id !== "default" && <button onClick={useDefault} className="h-8 w-full rounded-[8px] text-[12px] text-[var(--mute)] hover:text-white t">Use the neutral default instead</button>}
             </div>
             <Segmented label="Arm model" value={skin.model === "slim" ? "slim" : "classic"} onChange={(v) => setArmModel(v === "slim")} items={[{ id: "classic", label: "Classic (4px)" }, { id: "slim", label: "Slim (3px)" }]} />
