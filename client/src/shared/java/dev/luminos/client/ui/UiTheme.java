@@ -2,7 +2,7 @@ package dev.luminos.client.ui;
 
 import dev.luminos.client.Config;
 
-/** OneConfig-derived colour tokens (ARGB) for the v5 menus. The accent is switchable (PolyGlass Dark / Luminos Cyan). */
+/** Colour tokens (ARGB) for the v5 menus. The accent is switchable (PolyGlass Dark / Luminos Cyan). */
 public final class UiTheme {
 	private UiTheme() {}
 

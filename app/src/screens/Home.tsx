@@ -10,6 +10,7 @@ import { isTauri, safeInvoke } from "../lib/tauri-bridge";
 import type { Boot } from "../App";
 import { launchGame } from "../state/launch";
 import { ENGINE_PRESETS, MC_VERSIONS, PRESET_LABEL, WINDOW_MODES } from "../data/launcher";
+import { IconPlay, IconRefresh } from "../components/LuminosIcons";
 
 
 /** What is really on this PC: worlds from saves/ (level.dat + icon.png) and servers from servers.dat. */
@@ -120,7 +121,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
             <div className="shrink-0 w-[300px]">
               {preparing && <LaunchProgressPanel />}
               {running && <div className="flex items-center gap-3"><span role="status" className="h-[46px] px-5 rounded-[10px] text-[13px] font-semibold flex items-center gap-2.5" style={{ background: "rgba(52,211,153,.16)", border: "1px solid rgba(52,211,153,.4)", color: "var(--ok)" }}><span aria-hidden className="w-2 h-2 rounded-full bg-current" />Game running{g.pid ? ` · PID ${g.pid}` : ""}</span><StopGameButton /></div>}
-              {g.status === "idle" && <button onClick={() => void launch()} data-testid="home-launch" className="w-full h-[50px] rounded-[12px] text-white text-[14px] font-bold tracking-wide flex items-center justify-center gap-2.5 t press hover:brightness-110" style={{ background: "var(--accent)", boxShadow: "0 8px 28px var(--accent-soft)" }}><span aria-hidden>▶</span>LAUNCH LUMINOS {c.prefs.gameVersion}</button>}
+              {g.status === "idle" && <button onClick={() => void launch()} data-testid="home-launch" className="w-full h-[50px] rounded-[12px] text-white text-[14px] font-bold tracking-wide flex items-center justify-center gap-2.5 t press hover:brightness-110" style={{ background: "var(--accent)", boxShadow: "0 8px 28px var(--accent-soft)" }}><IconPlay size={16} />LAUNCH LUMINOS {c.prefs.gameVersion}</button>}
             </div>
           </div>
         </section>
@@ -131,7 +132,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
         </section>
 
         <section className="grid grid-cols-4 gap-4" aria-label="Telemetry" data-testid="telemetry">
-          {([["Target engine", "~910 FPS peak", "Sodium + ImmediatelyFast + EntityCulling + Luminos Mixins"], ["Java runtime", "Portable Java 21", "64-bit, auto-managed"], ["Memory", "512M min / safe max", "Clamped to free RAM at launch"]] as const).map(([k, v, d]) => <div key={k} className="pg-card p-4 min-h-[96px]"><div className="eyebrow">{k}</div><div className="mono text-[14.5px] font-semibold mt-1.5">{v}</div><div className="text-[11px] mt-1 leading-snug" style={{ color: "var(--mute)" }}>{d}</div></div>)}
+          {([["Engine", "27 performance mods", "Sodium, ImmediatelyFast, EntityCulling and Luminos native mixins"], ["Java runtime", "Portable Java 21", "64-bit, auto-managed"], ["Memory", "512M min / safe max", "Clamped to free RAM at launch"]] as const).map(([k, v, d]) => <div key={k} className="pg-card p-4 min-h-[96px]"><div className="eyebrow">{k}</div><div className="mono text-[14.5px] font-semibold mt-1.5">{v}</div><div className="text-[11px] mt-1 leading-snug" style={{ color: "var(--mute)" }}>{d}</div></div>)}
           <div className="pg-card p-4 min-h-[96px]"><div className="eyebrow">Window mode</div><div className="flex flex-col gap-1 mt-2" role="group" aria-label="Window mode">{WINDOW_MODES.map((m) => <button key={m} aria-pressed={c.prefs.windowMode === m} onClick={() => setLaunchChoice({ windowMode: m })} className="h-6 px-2 rounded-md text-left text-[11px] t" style={{ background: c.prefs.windowMode === m ? "var(--accent-fill)" : "transparent", color: c.prefs.windowMode === m ? "var(--fg)" : "var(--mute)", boxShadow: c.prefs.windowMode === m ? "inset 2px 0 0 var(--accent)" : "none" }}>{m.split(" (")[0]}</button>)}</div></div>
         </section>
 
@@ -140,7 +141,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
             <h2 className="m-0 text-[16px] font-semibold">Quickplay</h2>
             <div className="flex items-center gap-4">
               <button onClick={() => void refresh()} aria-label="Refresh worlds and servers" className="h-8 px-3 rounded-[8px] text-[12.5px] flex items-center gap-1.5 t hover:bg-[var(--surface)]" style={{ color: "var(--mute)" }}>
-                <span aria-hidden className={scanning ? "inline-block animate-spin" : "inline-block"}>↻</span>Refresh
+                <IconRefresh size={16} className={scanning ? "animate-spin" : ""} />Refresh
               </button>
               <button onClick={() => setAddOpen(true)} className="h-8 px-3 rounded-[8px] text-[12.5px] font-medium t hover:bg-[var(--surface)]" style={{ color: "var(--accent-text)" }}>+ Add Server</button>
             </div>

@@ -1,22 +1,20 @@
 import { useEffect, useState } from "react";
 import Hero from "./components/Hero";
-import InsideV45 from "./components/InsideV45";
-import Tour from "./components/Tour";
+import { UiShowcase, Benchmarks, ModGrid, CapesShowcase, OpenSource } from "./components/V5Sections";
 import Themes from "./components/Themes";
 import Android from "./components/Android";
 import { Features, Client, Worlds, Limits } from "./components/Sections";
 import { Changelog, FAQ, Closing } from "./components/Closing";
 import Legal from "./components/Legal";
-import Capes from "./components/Capes";
 import { DownloadCTA, Wordmark } from "./components/ui";
 import { REPO_URL, useRelease } from "./lib/useRelease";
 
 const links = [
-  ["Launcher", "#tour"],
-  ["Themes", "#themes"],
+  ["Interface", "#interface"],
+  ["Performance", "#performance"],
+  ["Mods", "#mods"],
+  ["Open source", "#open-source"],
   ["Android", "#android"],
-  ["Client", "#client"],
-  ["Not yet", "#limits"],
   ["FAQ", "#faq"],
 ];
 
@@ -97,10 +95,12 @@ export default function App() {
       ) : (
         <main id="main">
           <Hero release={release} />
-          <InsideV45 />
-          <Tour />
+          <UiShowcase />
+          <Benchmarks />
+          <ModGrid />
+          <CapesShowcase />
+          <OpenSource />
           <Themes />
-          <Capes />
           <Features />
           <Client />
           <Worlds />

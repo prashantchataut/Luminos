@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import Page from "../components/Page";
 import { Modal, Slider, Switch } from "../components/ui";
 import { Icon } from "../components/Icon";
+import { IconPlus } from "../components/LuminosIcons";
 import { BUNDLES, type BundleId } from "../state/appearance";
 import { setLaunchChoice, useClient } from "../state/client";
 import { MC_VERSIONS } from "../data/launcher";
 import { safeInvoke, isTauri } from "../lib/tauri-bridge";
 import type { Boot } from "../App";
+import { IconCheck } from "../components/LuminosIcons";
 
 export type Cluster = { id: string; name: string; mc: string; tag: string; loader: string; loaderVer: string; bundle: BundleId; ramMb: number; java: 8 | 17 | 21; copyMods: boolean };
 const javaFor = (mc: string): 8 | 17 | 21 => { const [, mi, pa] = mc.split(".").map(Number); return mi > 20 || (mi === 20 && (pa ?? 0) >= 5) ? 21 : mi >= 18 ? 17 : 8; };
@@ -40,7 +42,7 @@ function Drawer({ cl, patch, onClose, active, onActive, toast }: { cl: Cluster; 
       </div>
       <div className="px-6 py-4 space-y-2" style={{ borderTop: "1px solid var(--line)" }}>
         <div className="flex gap-2"><button className="btn-quiet !h-9 flex-1" onClick={() => void folder()}>Open Instance Folder</button><button className="btn-quiet !h-9 flex-1" onClick={() => toast(isTauri() ? "Launch logs open from the Quit Game drawer while a launch runs." : "Launch logs appear here in the desktop app.")}>View Launch Logs</button></div>
-        <button className="btn-primary w-full !h-10" onClick={onActive} disabled={active} style={{ opacity: active ? .6 : 1 }}>{active ? "✓ Active cluster" : `Make active · launch ${cl.mc}`}</button>
+        <button className="btn-primary w-full !h-10" onClick={onActive} disabled={active} style={{ opacity: active ? .6 : 1 }}>{active ? <span className="inline-flex items-center gap-1.5"><IconCheck size={16} />Active cluster</span> : `Make active · launch ${cl.mc}`}</button>
       </div>
     </aside>
   );
@@ -72,7 +74,7 @@ export default function Instances({ boot }: { boot: Boot }) {
               <div className="flex flex-nowrap gap-1">{[`MC ${cl.mc}`, `${cl.loader} ${cl.loaderVer}`, `Java ${cl.java}`, `${(cl.ramMb / 1024).toFixed(cl.ramMb % 1024 ? 1 : 0)} GB`].map((t) => <span key={t} className="mono text-[10px] px-1.5 py-1 rounded-md whitespace-nowrap" style={{ background: "var(--surface-2)", color: "var(--fg)" }}>{t}</span>)}</div>
               <div className="flex items-center justify-between text-[11.5px]" style={{ color: "var(--mute)" }}><span>{BUNDLES[cl.bundle].name}</span><span style={{ color: "var(--accent-hover)" }}>Settings ›</span></div>
             </button>); })}
-          <button onClick={() => setCreate(true)} className="rounded-[14px] h-[184px] grid place-items-center t hover:bg-white/5" style={{ border: "1.5px dashed var(--line-strong)", color: "var(--mute)" }}><span className="text-center"><span className="block text-[26px] leading-none mb-1">＋</span><span className="text-[13px] font-medium">Create New Cluster</span></span></button>
+          <button onClick={() => setCreate(true)} className="rounded-[14px] h-[184px] grid place-items-center t hover:bg-white/5" style={{ border: "1.5px dashed var(--line-strong)", color: "var(--mute)" }}><span className="text-center"><span className="flex justify-center mb-1.5"><IconPlus size={24} /></span><span className="text-[13px] font-medium">Create New Cluster</span></span></button>
         </div>
       </Page>
       {cur && <Drawer cl={cur} patch={(p) => patch(cur.id, p)} onClose={() => setSel(null)} active={c.prefs.gameVersion === cur.mc} onActive={() => { setLaunchChoice({ gameVersion: cur.mc, enginePreset: BUNDLES[cur.bundle].engine as never }); setToast(`Active cluster: ${cur.name}`); }} toast={setToast} />}

@@ -1,7 +1,7 @@
 /**
  * The built-in Luminos client modules (gameplay features you switch on and off).
  * Rendering and logic optimisations (the performance stack bundled with the client) are NOT modules: they run silently
- * and live under Preferences → Performance Engine. This list must never contain them (scripts/verify-client-sanity.mjs enforces it).
+ * and live under Preferences > Performance Engine. This list must never contain them (scripts/verify-client-sanity.mjs enforces it).
  */
 export type CatId = "world" | "move" | "visuals" | "hud" | "pvp" | "qol";
 export const CATEGORIES: { id: CatId | "all" | "favorites"; label: string }[] = [

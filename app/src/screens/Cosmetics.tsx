@@ -6,6 +6,7 @@ import { fromImage, readSkinFile, toDataUrl } from "../locker/skinfile";
 import { snapCape } from "../locker/snapshots";
 import { safeInvoke } from "../lib/tauri-bridge";
 import { useSettings } from "../store";
+import { IconCheck } from "../components/LuminosIcons";
 
 /**
  * Capes & Character Locker. Left: the player's own character (synced from Mojang or Ely.by, or an uploaded 64x64 PNG) wearing the
@@ -37,7 +38,7 @@ const CapeCard = memo(function CapeCard({ item, skin, on }: { item: Item; skin: 
       <div className="px-4 h-[36px] flex items-center justify-between gap-2 text-[13px] font-semibold text-white truncate" title={item.name}><span className="truncate">{item.name}</span></div>
       <button onClick={() => toggleEquip(item)} aria-pressed={on} aria-label={`${on ? "Unequip" : "Equip"} ${item.name}`}
         className={`h-[40px] w-full text-[12.5px] font-semibold t press flex items-center justify-center gap-2 ${on ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-2)] text-[var(--fg)] hover:bg-[var(--accent)] hover:text-white"}`}>
-        {on ? "✓ Equipped" : "Equip"}
+        {on ? <span className="inline-flex items-center gap-1"><IconCheck size={16} />Equipped</span> : "Equip"}
       </button>
     </div>
   );

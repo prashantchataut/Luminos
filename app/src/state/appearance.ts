@@ -9,12 +9,12 @@ export type Appearance = {
   style: StyleId; accent: string; density: Density; animations: boolean; parallax: boolean; lang: string;
   seenOnboarding: boolean; auth: Auth; bundle: BundleId; ramMb: number; java: boolean;
 };
-export const ACCENTS = ["#5B7CFF", "#38BDF8", "#34D399", "#F43F5E", "#A855F7", "#FBBF24"];
-export const BUNDLES: Record<BundleId, { name: string; engine: string; pitch: string }> = {
-  max: { name: "Max FPS Engine", engine: "Max FPS Engine", pitch: "Max FPS 27-Mod Bundle" },
-  pvp: { name: "Competitive PvP Pack", engine: "Competitive PvP", pitch: "Competitive PvP Pack" },
-  skyblock: { name: "SkyBlock & SMP Pro", engine: "SkyBlock Pro", pitch: "SkyBlock & SMP Pro" },
-  vanilla: { name: "Vanilla+ Clean", engine: "Vanilla+", pitch: "Vanilla+ Clean" },
+export const ACCENTS = ["#5B7CFF", "#38BDF8", "#34D399", "#F43F5E", "#FBBF24", "#E8ECFF"];
+export const BUNDLES: Record<BundleId, { name: string; engine: string; pitch: string; count: number }> = {
+  max: { name: "Performance Pack", engine: "Max FPS Engine", pitch: "Performance (27 Mods)", count: 27 },
+  pvp: { name: "Competitive PvP", engine: "Competitive PvP", pitch: "Competitive PvP (34 Mods)", count: 34 },
+  skyblock: { name: "SkyBlock & SMP", engine: "SkyBlock Pro", pitch: "SkyBlock & SMP (38 Mods)", count: 38 },
+  vanilla: { name: "Vanilla+ Minimal", engine: "Vanilla+", pitch: "Vanilla+ Minimal (18 Mods)", count: 18 },
 };
 const KEY = "luminos.appearance.v5";
 const fresh = (): Appearance => ({ style: "polyglass", accent: "#5B7CFF", density: "comfortable", animations: true, parallax: true, lang: "English (US)", seenOnboarding: false, auth: null, bundle: "max", ramMb: 4096, java: true });
@@ -27,6 +27,7 @@ export function applyAppearance(a: Appearance = state) {
   const el = document.documentElement; const [r, g, b] = hexToRgb(a.accent);
   el.dataset.style = a.style; el.dataset.density = a.density;
   el.style.setProperty("--accent", a.accent); el.style.setProperty("--accent-hover", lighten(a.accent));
+  el.style.setProperty("--accent-fg", (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.62 ? "#0E1013" : "#ffffff");
   el.style.setProperty("--accent-soft", `rgba(${r},${g},${b},0.28)`); el.style.setProperty("--accent-fill", `rgba(${r},${g},${b},0.12)`);
   el.classList.toggle("no-anim", !a.animations);
 }

@@ -1,0 +1,435 @@
+{
+ "modules": [
+  {
+   "id": "waypoints",
+   "name": "Waypoints",
+   "blurb": "Mark places and see a beam to them.",
+   "tag": "QoL",
+   "path": "M12 21s-6-5.5-6-11a6 6 0 1112 0c0 5.5-6 11-6 11zM12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"
+  },
+  {
+   "id": "minimap",
+   "name": "Minimap",
+   "blurb": "A corner map with a radar.",
+   "tag": "QoL",
+   "path": "M3 4h18v16H3zM12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM12 4v2.5M12 17.5V20M3 12h2.5M18.5 12H21"
+  },
+  {
+   "id": "fullbright",
+   "name": "Fullbright",
+   "blurb": "See clearly in caves and at night.",
+   "tag": "QoL",
+   "path": "M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+  },
+  {
+   "id": "timechanger",
+   "name": "Time Changer",
+   "blurb": "Lock the sky to any time of day.",
+   "tag": "QoL",
+   "path": "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"
+  },
+  {
+   "id": "weatherchanger",
+   "name": "Weather Changer",
+   "blurb": "Clear, rain or snow, only on your screen.",
+   "tag": "QoL",
+   "path": "M7 15a4 4 0 010-8 5 5 0 019.5 1.5A3.5 3.5 0 0117 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"
+  },
+  {
+   "id": "coordinates",
+   "name": "Coordinates",
+   "blurb": "XYZ, direction and biome.",
+   "tag": "QoL",
+   "path": "M12 3v18M3 12h18M12 3l-2 2M12 3l2 2M21 12l-2-2M21 12l-2 2"
+  },
+  {
+   "id": "zoom",
+   "name": "Zoom",
+   "blurb": "Hold a key to look far away.",
+   "tag": "QoL",
+   "path": "M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-4.3-4.3M11 8v6M8 11h6"
+  },
+  {
+   "id": "freelook",
+   "name": "Freelook",
+   "blurb": "Look around without turning your character.",
+   "tag": "QoL",
+   "path": "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"
+  },
+  {
+   "id": "togglesprint",
+   "name": "ToggleSprint",
+   "blurb": "Sprint without holding the key.",
+   "tag": "QoL",
+   "path": "M5 6l6 6-6 6M12 6l6 6-6 6"
+  },
+  {
+   "id": "anim17",
+   "name": "1.7 Animations",
+   "blurb": "The classic block, bow and sword poses.",
+   "tag": "QoL",
+   "path": "M20 4l-9 9M20 4h-5M20 4v5M9 13l-4 4 2 2 4-4M5 17l-2 2"
+  },
+  {
+   "id": "motionblur",
+   "name": "Motion Blur",
+   "blurb": "A soft blur when you turn fast.",
+   "tag": "QoL",
+   "path": "M3 6c3-3 6 3 9 0s6 3 9 0M3 12c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"
+  },
+  {
+   "id": "lowfire",
+   "name": "Low Fire",
+   "blurb": "A fire overlay that stays out of your way.",
+   "tag": "Visual",
+   "path": "M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-3-1-6-4-9 0 4-4 6-4 12 0 4 3 8 7 8z"
+  },
+  {
+   "id": "clearfog",
+   "name": "Clear Fog",
+   "blurb": "Remove the fog in the overworld, nether and end.",
+   "tag": "Visual",
+   "path": "M7 13a4 4 0 010-8 5 5 0 019.5 1.5A3.5 3.5 0 0117 13zM3 17h14M7 21h14"
+  },
+  {
+   "id": "blockoverlay",
+   "name": "Block Overlay",
+   "blurb": "Outline and tint the block you are looking at.",
+   "tag": "Visual",
+   "path": "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"
+  },
+  {
+   "id": "hitbox",
+   "name": "Hitbox",
+   "blurb": "Show entity hitboxes without the debug screen.",
+   "tag": "Visual",
+   "path": "M4 4h16v16H4zM8 8h8v8H8z"
+  },
+  {
+   "id": "nametags",
+   "name": "Nametags",
+   "blurb": "Cleaner player nametags.",
+   "tag": "Visual",
+   "path": "M3 12V4h8l10 10-8 8zM7.5 8.5h.01"
+  },
+  {
+   "id": "hurtcam",
+   "name": "Hurt Cam",
+   "blurb": "Tone down the screen shake when hit.",
+   "tag": "Visual",
+   "path": "M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M9 12h6"
+  },
+  {
+   "id": "damagetint",
+   "name": "Damage Tint",
+   "blurb": "Choose the colour of the hit flash.",
+   "tag": "Visual",
+   "path": "M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11z"
+  },
+  {
+   "id": "itemphysics",
+   "name": "Item Physics",
+   "blurb": "Dropped items lie flat and settle on the ground.",
+   "tag": "Visual",
+   "path": "M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"
+  },
+  {
+   "id": "keystrokes",
+   "name": "Keystrokes",
+   "blurb": "WASD, space and mouse buttons on screen.",
+   "tag": "HUD",
+   "path": "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10"
+  },
+  {
+   "id": "cps",
+   "name": "CPS Display",
+   "blurb": "Clicks per second, left and right.",
+   "tag": "HUD",
+   "path": "M12 3a6 6 0 016 6v6a6 6 0 01-12 0V9a6 6 0 016-6zM12 3v7"
+  },
+  {
+   "id": "fps",
+   "name": "FPS Display",
+   "blurb": "Your frame rate.",
+   "tag": "HUD",
+   "path": "M4 18a8 8 0 1116 0M12 18l4-6"
+  },
+  {
+   "id": "ping",
+   "name": "Ping Display",
+   "blurb": "Latency to the server.",
+   "tag": "HUD",
+   "path": "M2 9a15 15 0 0120 0M5.5 12.5a10 10 0 0113 0M9 16a5 5 0 016 0M12 20h.01"
+  },
+  {
+   "id": "armor",
+   "name": "Armor Status",
+   "blurb": "Armour and held item durability.",
+   "tag": "HUD",
+   "path": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"
+  },
+  {
+   "id": "potions",
+   "name": "Potion Effects",
+   "blurb": "Active effects with a countdown.",
+   "tag": "HUD",
+   "path": "M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8"
+  },
+  {
+   "id": "crosshair",
+   "name": "Crosshair",
+   "blurb": "Pick a shape, size and colour.",
+   "tag": "HUD",
+   "path": "M12 21a9 9 0 100-18 9 9 0 000 18zM12 2v6M12 16v6M2 12h6M16 12h6"
+  },
+  {
+   "id": "scoreboard",
+   "name": "Scoreboard",
+   "blurb": "Move, resize or hide the sidebar scoreboard.",
+   "tag": "HUD",
+   "path": "M3 4h18v16H3zM7 9h10M7 13h10M7 17h6"
+  },
+  {
+   "id": "bossbar",
+   "name": "Bossbar",
+   "blurb": "Smaller, quieter boss bars.",
+   "tag": "HUD",
+   "path": "M3 9h18v6H3zM6 12h8"
+  },
+  {
+   "id": "combo",
+   "name": "Combo Counter",
+   "blurb": "Count your consecutive hits.",
+   "tag": "PvP",
+   "path": "M13 2L4 14h7l-1 8 9-12h-7z"
+  },
+  {
+   "id": "reach",
+   "name": "Reach Display",
+   "blurb": "Distance to the last player you hit.",
+   "tag": "PvP",
+   "path": "M3 17h18v-4H3zM7 17v-2M11 17v-3M15 17v-2M19 17v-3"
+  },
+  {
+   "id": "tnt",
+   "name": "TNT Timer",
+   "blurb": "A countdown above lit TNT.",
+   "tag": "PvP",
+   "path": "M14 8l3-3M17 5l2 2M11 21a7 7 0 100-14 7 7 0 000 14z"
+  },
+  {
+   "id": "packdisplay",
+   "name": "Pack Display",
+   "blurb": "Show the resource packs you have active.",
+   "tag": "PvP",
+   "path": "M3 5h8v6H3zM13 5h8v6h-8zM3 13h8v6H3zM13 13h8v6h-8z"
+  },
+  {
+   "id": "chatting",
+   "name": "Chatting",
+   "blurb": "Longer history, timestamps and copy.",
+   "tag": "QoL",
+   "path": "M4 5h16v11H9l-5 4z"
+  },
+  {
+   "id": "deathrecap",
+   "name": "Death Recap",
+   "blurb": "A short summary of how you died, with your coordinates.",
+   "tag": "QoL",
+   "path": "M12 3a8 8 0 00-8 8c0 3 1.5 4.5 3 5.5V20h10v-3.5c1.5-1 3-2.5 3-5.5a8 8 0 00-8-8zM9 12h.01M15 12h.01M10 20v-3M14 20v-3"
+  },
+  {
+   "id": "snaplook",
+   "name": "Snaplook",
+   "blurb": "Hold a key to look around, release to snap the camera back.",
+   "tag": "QoL",
+   "path": "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z"
+  },
+  {
+   "id": "replaymarker",
+   "name": "Replay / Clip Marker",
+   "blurb": "Drop a timestamp marker in the log when something worth clipping happens.",
+   "tag": "QoL",
+   "path": "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"
+  },
+  {
+   "id": "autogg",
+   "name": "AutoGG",
+   "blurb": "Send a polite message when a match ends.",
+   "tag": "QoL",
+   "path": "M4 5h16v11H9l-5 4z"
+  },
+  {
+   "id": "nickhider",
+   "name": "Nick Hider",
+   "blurb": "Replace your own name on screen and in chat for clean recordings.",
+   "tag": "QoL",
+   "path": "M3 12V4h8l10 10-8 8zM7.5 8.5h.01"
+  },
+  {
+   "id": "packorganizer",
+   "name": "Pack Organizer",
+   "blurb": "Group, search and reorder resource packs.",
+   "tag": "QoL",
+   "path": "M3 5h8v6H3zM13 5h8v6h-8zM3 13h8v6H3zM13 13h8v6h-8z"
+  },
+  {
+   "id": "screenshotmanager",
+   "name": "Screenshot Manager",
+   "blurb": "Browse, copy and delete screenshots without leaving the game.",
+   "tag": "QoL",
+   "path": "M3 5h18v14H3zM3 9h18M8 13h3M8 16h6"
+  },
+  {
+   "id": "tabeditor",
+   "name": "Tab Editor",
+   "blurb": "Restyle the player list: ping bars, sort order, header and footer.",
+   "tag": "HUD",
+   "path": "M3 4h18v16H3zM7 9h10M7 13h10M7 17h6"
+  },
+  {
+   "id": "pingtag",
+   "name": "Ping Tag",
+   "blurb": "Show each player's latency on their nametag.",
+   "tag": "HUD",
+   "path": "M2 9a15 15 0 0120 0M5.5 12.5a10 10 0 0113 0M9 16a5 5 0 016 0M12 20h.01"
+  }
+ ],
+ "engine": [
+  {
+   "name": "Sodium",
+   "role": "Rewritten chunk renderer; the baseline for everything else",
+   "area": "Renderer"
+  },
+  {
+   "name": "Lithium",
+   "role": "Game-logic speedups that keep vanilla behaviour",
+   "area": "Logic"
+  },
+  {
+   "name": "FerriteCore",
+   "role": "Cuts RAM use by sharing duplicate model data",
+   "area": "Memory"
+  },
+  {
+   "name": "ImmediatelyFast",
+   "role": "Faster HUD, text and GUI drawing",
+   "area": "HUD"
+  },
+  {
+   "name": "EntityCulling",
+   "role": "Skips entities you cannot see",
+   "area": "Logic"
+  },
+  {
+   "name": "MoreCulling",
+   "role": "Skips block faces you can never see",
+   "area": "Renderer"
+  },
+  {
+   "name": "ModernFix",
+   "role": "Faster startup, dynamic resource loading",
+   "area": "Startup"
+  },
+  {
+   "name": "C2ME",
+   "role": "Parallel chunk generation and I/O",
+   "area": "Logic"
+  },
+  {
+   "name": "Async Logger",
+   "role": "Moves log writing off the game thread",
+   "area": "Startup"
+  },
+  {
+   "name": "Krypton",
+   "role": "Faster networking stack",
+   "area": "Network"
+  },
+  {
+   "name": "ScalableLux",
+   "role": "Light engine rewrite; fewer lag spikes while building",
+   "area": "Renderer"
+  },
+  {
+   "name": "Sodium Extra",
+   "role": "Extra render options on top of Sodium",
+   "area": "Renderer"
+  },
+  {
+   "name": "Reese's Sodium Options",
+   "role": "Cleaner video settings screen",
+   "area": "HUD"
+  },
+  {
+   "name": "Dynamic FPS",
+   "role": "Lowers FPS while the window is unfocused",
+   "area": "Logic"
+  },
+  {
+   "name": "BadOptimizations",
+   "role": "Small render-path fixes",
+   "area": "Renderer"
+  },
+  {
+   "name": "Noisium",
+   "role": "Faster world-gen noise",
+   "area": "Logic"
+  },
+  {
+   "name": "Let Me Despawn",
+   "role": "Cleans up lingering mobs",
+   "area": "Logic"
+  },
+  {
+   "name": "FastQuit",
+   "role": "Closes worlds without freezing the UI",
+   "area": "Startup"
+  },
+  {
+   "name": "Memory Leak Fix",
+   "role": "Stops known client-side leaks",
+   "area": "Memory"
+  },
+  {
+   "name": "Cull Less Leaves",
+   "role": "Better leaf culling at low cost",
+   "area": "Renderer"
+  },
+  {
+   "name": "Enhanced Block Entities",
+   "role": "Cheaper chests, signs and beds",
+   "area": "Renderer"
+  },
+  {
+   "name": "Fast IP Ping",
+   "role": "Server list pings in parallel",
+   "area": "Network"
+  },
+  {
+   "name": "Smooth Boot",
+   "role": "Throttled loading threads, no startup stalls",
+   "area": "Startup"
+  },
+  {
+   "name": "Exordium",
+   "role": "Throttles HUD and GUI redraws",
+   "area": "HUD"
+  },
+  {
+   "name": "Luminos Native Mixins: Render",
+   "role": "Frame pacing and draw-call batching",
+   "area": "Native"
+  },
+  {
+   "name": "Luminos Native Mixins: Entity",
+   "role": "Entity tick and animation budget",
+   "area": "Native"
+  },
+  {
+   "name": "Luminos Native Mixins: GUI",
+   "role": "Cached HUD layers",
+   "area": "Native"
+  }
+ ]
+}

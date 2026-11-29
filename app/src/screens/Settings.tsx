@@ -11,6 +11,7 @@ import { set as setStore, useSettings } from "../store";
 import { engine } from "../engine";
 import { safeInvoke } from "../lib/tauri-bridge";
 import { skinById, skinSrc, useLocker } from "../locker/catalog";
+import { IconCheck } from "../components/LuminosIcons";
 
 const TABS = [["appearance", "Appearance & Theme Editor"], ["accounts", "Accounts"], ["java", "Java & Memory"], ["window", "Game Window & Performance"], ["storage", "Storage & Directories"], ["updater", "Updater & About"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -59,7 +60,7 @@ function JavaMem() {
   return (
     <div className="space-y-6">
       <Group title="Portable Java runtimes">
-        {[["Java 21", "java-runtime-delta", "Minecraft 1.20.5 and newer", "64-bit"], ["Java 17", "java-runtime-gamma", "Minecraft 1.18 to 1.20.4", "64-bit"], ["Java 8", "jre-legacy", "Minecraft 1.8.9 to 1.16", "64-bit"]].map(([n, id, d, bits]) => <div key={id} className="pg-card px-5 h-[64px] flex items-center justify-between"><div><div className="text-[14px] font-semibold">{n} <span className="mono text-[10.5px] font-normal" style={{ color: "var(--faint)" }}>{id} · {bits}</span></div><div className="text-[12px]" style={{ color: "var(--mute)" }}>{d}</div></div><span className="text-[10.5px] font-bold px-2.5 py-1 rounded-md" style={{ background: "rgba(52,211,153,.14)", color: "var(--ok)" }}>✓ Auto-Managed Portable Runtime</span></div>)}
+        {[["Java 21", "java-runtime-delta", "Minecraft 1.20.5 and newer", "64-bit"], ["Java 17", "java-runtime-gamma", "Minecraft 1.18 to 1.20.4", "64-bit"], ["Java 8", "jre-legacy", "Minecraft 1.8.9 to 1.16", "64-bit"]].map(([n, id, d, bits]) => <div key={id} className="pg-card px-5 h-[64px] flex items-center justify-between"><div><div className="text-[14px] font-semibold">{n} <span className="mono text-[10.5px] font-normal" style={{ color: "var(--faint)" }}>{id} · {bits}</span></div><div className="text-[12px]" style={{ color: "var(--mute)" }}>{d}</div></div><span className="text-[10.5px] font-bold px-2.5 py-1 rounded-md" style={{ background: "rgba(52,211,153,.14)", color: "var(--ok)" }}><span className="inline-flex items-center gap-1"><IconCheck size={16} />Auto-Managed Portable Runtime</span></span></div>)}
       </Group>
       <Group title="Safe memory (-Xmx)">
         <div className="pg-card p-5 space-y-3">

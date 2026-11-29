@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { LuminosMark } from "./LuminosLogo";
 import { isTauri } from "../lib/tauri-bridge";
+import { IconSliders, IconMinus, IconRestore, IconMaximize, IconClose } from "./LuminosIcons";
 
 /**
  * The window's own 38px title bar (decorations are off in tauri.conf.json). `data-tauri-drag-region` drags it, double-click toggles maximize,
@@ -9,7 +10,7 @@ import { isTauri } from "../lib/tauri-bridge";
 async function win() { return (await import("@tauri-apps/api/window")).getCurrentWindow(); }
 const run = (f: (w: Awaited<ReturnType<typeof win>>) => Promise<unknown>) => { if (isTauri()) void win().then(f).catch((e) => console.warn("[luminos] window control failed", e)); };
 
-const Btn = ({ label, glyph, onClick, danger = false }: { label: string; glyph: string; onClick: () => void; danger?: boolean }) => (
+const Btn = ({ label, glyph, onClick, danger = false }: { label: string; glyph: ReactNode; onClick: () => void; danger?: boolean }) => (
   <button type="button" aria-label={label} title={label} onClick={onClick} data-testid={`win-${label.toLowerCase()}`}
     className={`w-[46px] h-full grid place-items-center t text-[18px] leading-none ${danger ? "hover:!bg-[#E5484D] hover:!text-white" : "hover:bg-white/5 hover:text-white"}`} style={{ color: "var(--mute)" }}>{glyph}</button>
 );
@@ -34,10 +35,10 @@ export default function TitleBar({ version, cluster, onWizard }: { version: stri
         <span data-tauri-drag-region className="mono text-[11.5px]" style={{ color: "var(--mute)" }}>{cluster}</span>
       </div>
       <div className="flex h-full justify-end items-center" onDoubleClick={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onWizard} data-testid="open-wizard" className="h-[24px] px-3 mr-2 rounded-full text-[11.5px] font-medium t press hover:brightness-125" style={{ background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--fg)" }}>✨ Setup Wizard</button>
-        <Btn label="Minimize" glyph="—" onClick={() => run((w) => w.minimize())} />
-        <Btn label={max ? "Restore" : "Maximize"} glyph="□" onClick={() => run((w) => w.toggleMaximize())} />
-        <Btn label="Close" glyph="×" danger onClick={() => run((w) => w.close())} />
+        <button type="button" onClick={onWizard} data-testid="open-wizard" className="h-[24px] px-3 mr-2 rounded-full text-[11.5px] font-medium t press hover:brightness-125" style={{ background: "var(--surface-2)", border: "1px solid var(--line)", color: "var(--fg)" }}><span className="inline-flex items-center gap-1.5"><IconSliders size={16} />Setup Wizard</span></button>
+        <Btn label="Minimize" glyph={<IconMinus size={16} />} onClick={() => run((w) => w.minimize())} />
+        <Btn label={max ? "Restore" : "Maximize"} glyph={max ? <IconRestore size={16} /> : <IconMaximize size={16} />} onClick={() => run((w) => w.toggleMaximize())} />
+        <Btn label="Close" glyph={<IconClose size={16} />} danger onClick={() => run((w) => w.close())} />
       </div>
     </header>
   );
