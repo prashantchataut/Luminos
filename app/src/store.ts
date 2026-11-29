@@ -1,3 +1,4 @@
+import { applyAppearance } from "./state/appearance";
 import { useSyncExternalStore } from "react";
 import { call } from "./api";
 import { applyTheme, parseTheme, ThemeFile, ThemeId } from "./theme";
@@ -32,6 +33,7 @@ export function saveCustomTheme(t: ThemeFile) { try { localStorage.setItem(CUSTO
 export function apply(s: Settings) {
   const r = document.documentElement;
   applyTheme(s.theme, loadCustomTheme());
+  applyAppearance(); // the PolyGlass accent lives in inline vars that applyTheme just cleared
   r.classList.toggle("reduce", s.reduceMotion);
   r.classList.toggle("loose", !s.compact);
 }

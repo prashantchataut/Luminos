@@ -22,16 +22,21 @@ const CapeArt = memo(function CapeArt({ file, skin, name }: { file: string; skin
   }, [file, skin.id, skin.data, skin.model]);
   return url
     ? <img src={url} alt={`${name}, 3D back view`} data-3d="cape" className="h-full w-auto object-contain" draggable={false} />
-    : <div className="h-[72%] aspect-[1/2] rounded-md bg-[#1C2230] animate-pulse motion-reduce:animate-none" aria-hidden />;
+    : <div className="h-[72%] aspect-[1/2] rounded-md bg-[var(--surface-2)] animate-pulse motion-reduce:animate-none" aria-hidden />;
 });
 
+const COLL: Record<"sig" | "viral" | "comp", Set<string>> = {
+  sig: new Set(["luminos-original-moon", "cobalt-prism-3d", "sakura-nightfall-3d", "eclipse-monarch-3d", "void-dragon-3d"]),
+  viral: new Set(["job-application", "touch-grass-3d", "ball-knowledge-tactician", "404-skill-not-found"]),
+  comp: new Set(["ball-knowledge-tactician", "crimson-ronin-3d", "eclipse-monarch-3d", "void-dragon-3d"]),
+};
 const CapeCard = memo(function CapeCard({ item, skin, on }: { item: Item; skin: SkinRec; on: boolean }) {
   return (
-    <div className={`rounded-[12px] bg-[#121620] overflow-hidden flex flex-col ${on ? "ring-1 ring-[#2B4BFF]" : "ring-1 ring-white/5"}`}>
-      <div className="h-[176px] flex items-center justify-center px-4 pt-4 pb-1"><CapeArt file={item.capeFile} skin={skin} name={item.name} /></div>
-      <div className="px-4 h-[36px] flex items-center text-[13px] font-semibold text-white truncate" title={item.name}>{item.name}</div>
+    <div style={{ background: "var(--surface)" }} className={`rounded-[14px] overflow-hidden flex flex-col ${on ? "ring-1 ring-[var(--accent)]" : "ring-1 ring-white/5"}`}>
+      <div className="h-[176px] relative flex items-center justify-center px-4 pt-4 pb-1"><span className="absolute top-2.5 right-2.5 mono text-[9.5px] px-1.5 py-0.5 rounded-md" style={{ background: "var(--surface-2)", color: "var(--mute)" }}>512×256 HD</span><CapeArt file={item.capeFile} skin={skin} name={item.name} /></div>
+      <div className="px-4 h-[36px] flex items-center justify-between gap-2 text-[13px] font-semibold text-white truncate" title={item.name}><span className="truncate">{item.name}</span></div>
       <button onClick={() => toggleEquip(item)} aria-pressed={on} aria-label={`${on ? "Unequip" : "Equip"} ${item.name}`}
-        className={`h-[40px] w-full text-[12.5px] font-semibold t press flex items-center justify-center gap-2 ${on ? "bg-[#2B4BFF] text-white" : "bg-[#1C2230] text-[#C7D2FE] hover:bg-[#2B4BFF] hover:text-white"}`}>
+        className={`h-[40px] w-full text-[12.5px] font-semibold t press flex items-center justify-center gap-2 ${on ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-2)] text-[var(--fg)] hover:bg-[var(--accent)] hover:text-white"}`}>
         {on ? "✓ Equipped" : "Equip"}
       </button>
     </div>
@@ -40,10 +45,10 @@ const CapeCard = memo(function CapeCard({ item, skin, on }: { item: Item; skin: 
 
 function Segmented<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { id: T; label: string }[]; label: string }) {
   return (
-    <div role="group" aria-label={label} className="grid p-[3px] rounded-[10px] bg-[#0B0D12]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <div role="group" aria-label={label} className="grid p-[3px] rounded-[10px] bg-[var(--bg)]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((i) => (
         <button key={i.id} onClick={() => onChange(i.id)} aria-pressed={value === i.id}
-          className={`h-8 rounded-[7px] text-[12px] font-medium t press ${value === i.id ? "bg-[#1C2230] text-white" : "text-[#8A94A6] hover:text-white"}`}>{i.label}</button>
+          className={`h-8 rounded-[7px] text-[12px] font-medium t press ${value === i.id ? "bg-[var(--surface-2)] text-white" : "text-[var(--mute)] hover:text-white"}`}>{i.label}</button>
       ))}
     </div>
   );
@@ -53,7 +58,7 @@ export default function Cosmetics() {
   const L = useLocker(), settings = useSettings();
   const skin = skinById(L.skin);
   const cape = ITEMS.find((i) => i.id === L.equipped.cloaks) ?? null;
-  const [uname, setUname] = useState(""), [src, setSrc] = useState<"mojang" | "ely">("mojang"), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [back, setBack] = useState(!!cape);
+  const [uname, setUname] = useState(""), [src, setSrc] = useState<"mojang" | "ely">("mojang"), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [back, setBack] = useState(!!cape), [pose, setPose] = useState<"idle" | "walk">("idle"), [coll, setColl] = useState<"all" | "sig" | "viral" | "comp">("all");
   const canvas = useRef<HTMLCanvasElement>(null), wrap = useRef<HTMLDivElement>(null), scene = useRef<LockerScene | null>(null), file = useRef<HTMLInputElement>(null);
 
   // One WebGL context for the whole screen: the character preview.
@@ -63,7 +68,7 @@ export default function Cosmetics() {
     const ro = new ResizeObserver(() => sc.resize(Math.max(120, el.clientWidth), Math.max(160, el.clientHeight))); ro.observe(el);
     return () => { ro.disconnect(); sc.dispose(); scene.current = null; };
   }, []);
-  useEffect(() => { if (scene.current) { scene.current.reduced = settings.reduceMotion; scene.current.setPose("idle"); } }, [settings.reduceMotion]);
+  useEffect(() => { if (scene.current) { scene.current.reduced = settings.reduceMotion; scene.current.setPose(pose); } }, [settings.reduceMotion, pose]);
   useEffect(() => { void scene.current?.setSkin(skinSrc(skin), skin.model === "slim").catch(() => setMsg("That skin could not be drawn.")); }, [skin.id, skin.data, skin.model]);
   useEffect(() => {
     const files = cape ? cape.frameFiles.map((f) => "/" + f) : null;
@@ -107,18 +112,18 @@ export default function Cosmetics() {
   };
   const useDefault = () => { setSkin("default"); setMsg("Back to the neutral default character."); };
 
-  const field = "w-full h-10 px-3 rounded-[10px] text-[13px] outline-none bg-[#0B0D12] text-white placeholder:text-[#64748B] focus-visible:ring-2 focus-visible:ring-[#2B4BFF]";
+  const field = "w-full h-10 px-3 rounded-[10px] text-[13px] outline-none bg-[var(--bg)] text-white placeholder:text-[#64748B] focus-visible:ring-2 focus-visible:ring-[var(--accent)]";
   return (
     <Page fill wide>
       <div className="flex gap-6 flex-1 min-h-0">
-        <section aria-label="Your character" className="w-[320px] shrink-0 min-h-0 flex flex-col gap-5 rounded-[16px] bg-[#121620] p-6 overflow-y-auto">
+        <section aria-label="Your character" className="w-[320px] shrink-0 min-h-0 flex flex-col gap-5 rounded-[16px] bg-[var(--surface)] p-6 overflow-y-auto">
           <header className="space-y-0.5">
             <h1 className="m-0 text-[16px] font-bold text-white">Your Character</h1>
-            <p className="m-0 text-[12px] text-[#8A94A6] truncate" title={skin.name}>{skin.name} · {skin.model === "slim" ? "Slim arms" : "Classic arms"}{cape ? ` · ${cape.name}` : ""}</p>
+            <p className="m-0 text-[12px] text-[var(--mute)] truncate" title={skin.name}>{skin.name} · {skin.model === "slim" ? "Slim arms" : "Classic arms"}{cape ? ` · ${cape.name}` : ""}</p>
           </header>
-          <div ref={wrap} className="relative flex-1 min-h-[260px] rounded-[12px] overflow-hidden" style={{ background: "radial-gradient(circle at 50% 45%, rgba(59,130,246,0.22), rgba(15,18,26,0.95) 75%)" }}>
+          <div ref={wrap} className="relative flex-1 min-h-[260px] rounded-[12px] overflow-hidden" style={{ background: "radial-gradient(circle at 50% 42%, rgba(91,124,255,0.34), rgba(21,23,28,0.96) 74%)" }}>
             <canvas ref={canvas} className="absolute inset-0 w-full h-full" aria-label={`3D preview: ${skin.name}${cape ? " wearing " + cape.name : ""}`} />
-            <div className="absolute bottom-3 inset-x-0 flex justify-center"><div className="w-[140px]"><Segmented label="View" value={back ? "back" : "front"} onChange={(v) => setBack(v === "back")} items={[{ id: "front", label: "Front" }, { id: "back", label: "Back" }]} /></div></div>
+            <div className="absolute bottom-3 inset-x-0 flex justify-center"><div className="w-[250px] flex gap-2"><div className="flex-1"><Segmented label="View" value={back ? "back" : "front"} onChange={(v) => setBack(v === "back")} items={[{ id: "front", label: "Front" }, { id: "back", label: "Back" }]} /></div><div className="flex-1"><Segmented<"idle" | "walk"> label="Pose" value={pose} onChange={setPose} items={[{ id: "idle", label: "Idle" }, { id: "walk", label: "Walk" }]} /></div></div></div>
           </div>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -126,29 +131,30 @@ export default function Cosmetics() {
                 <input value={uname} onChange={(e) => setUname(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void sync()} placeholder="Minecraft username" aria-label="Minecraft username" maxLength={16} className={field} />
                 <div className="w-[108px] shrink-0"><Segmented<"mojang" | "ely"> label="Skin source" value={src} onChange={setSrc} items={[{ id: "mojang", label: "Mojang" }, { id: "ely", label: "Ely.by" }]} /></div>
               </div>
-              <button onClick={() => void sync()} disabled={busy} className="h-10 w-full rounded-[10px] text-[13px] font-semibold text-white t press disabled:opacity-60" style={{ background: "#2B4BFF" }}>{busy ? "Syncing…" : "Sync from Minecraft Username"}</button>
+              <button onClick={() => void sync()} disabled={busy} className="h-10 w-full rounded-[10px] text-[13px] font-semibold text-white t press disabled:opacity-60" style={{ background: "var(--accent)" }}>{busy ? "Syncing…" : "Sync from Minecraft Username"}</button>
             </div>
             <div className="space-y-2">
               <input ref={file} type="file" accept="image/png" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
-              <button onClick={() => file.current?.click()} className="h-10 w-full rounded-[10px] text-[13px] font-medium text-white bg-[#1C2230] hover:bg-[#252D40] t press">Upload Custom Skin (.PNG)</button>
-              {skin.id !== "default" && <button onClick={useDefault} className="h-8 w-full rounded-[8px] text-[12px] text-[#8A94A6] hover:text-white t">Use the neutral default instead</button>}
+              <button onClick={() => file.current?.click()} className="h-10 w-full rounded-[10px] text-[13px] font-medium text-white bg-[var(--surface-2)] hover:bg-[var(--hover)] t press">Upload Custom Skin (.PNG)</button>
+              {skin.id !== "default" && <button onClick={useDefault} className="h-8 w-full rounded-[8px] text-[12px] text-[var(--mute)] hover:text-white t">Use the neutral default instead</button>}
             </div>
             <Segmented label="Arm model" value={skin.model === "slim" ? "slim" : "classic"} onChange={(v) => setArmModel(v === "slim")} items={[{ id: "classic", label: "Classic (4px)" }, { id: "slim", label: "Slim (3px)" }]} />
-            <div role="status" aria-live="polite" className="min-h-[18px] text-[12px] text-[#93C5FD]">{msg}</div>
+            <div role="status" aria-live="polite" className="min-h-[18px] text-[12px] text-[var(--accent-hover)]">{msg}</div>
           </div>
         </section>
 
         <section aria-label="3D capes" className="flex-1 min-w-0 min-h-0 flex flex-col gap-6">
           <header className="flex items-start justify-between gap-6">
             <div className="space-y-1 min-w-0">
-              <h2 className="m-0 text-[20px] font-bold text-white">3D Capes &amp; Cloaks</h2>
-              <p className="m-0 text-[13px] text-[#8A94A6]">Equip a 3D layered cloak for in-game third-person and Freelook</p>
+              <h2 className="m-0 text-[20px] font-bold text-white">3D Capes &amp; Thematic Collections</h2>
+              <p className="m-0 text-[13px] text-[var(--mute)]">Capes and character only. Click a card to equip it on your character now</p>
             </div>
-            <button onClick={() => cape && toggleEquip(cape)} disabled={!cape} className="h-10 px-4 shrink-0 rounded-[10px] text-[13px] font-medium text-white bg-[#1C2230] hover:bg-[#252D40] t press disabled:opacity-40 disabled:pointer-events-none">Unequip Cape</button>
+            <button onClick={() => cape && toggleEquip(cape)} disabled={!cape} className="h-10 px-4 shrink-0 rounded-[10px] text-[13px] font-medium text-white bg-[var(--surface-2)] hover:bg-[var(--hover)] t press disabled:opacity-40 disabled:pointer-events-none">Unequip Cape</button>
           </header>
+          <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Cape collections">{([["all", "All"], ["sig", "Luminos Signature"], ["viral", "Viral & Meme"], ["comp", "Competitive"]] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={coll === id} className="pill press" onClick={() => setColl(id)}>{l}<span className="mono text-[10.5px] opacity-70">{id === "all" ? ITEMS.length : ITEMS.filter((i) => COLL[id].has(i.id.replace(/^cloak-/, ""))).length}</span></button>)}</div>
           <div className="flex-1 min-h-0 overflow-y-auto pr-1 -mr-1">
             <div className="grid grid-cols-3 gap-5 pb-4">
-              {ITEMS.map((i) => <CapeCard key={i.id} item={i} skin={skin} on={isEquipped(i, L)} />)}
+              {ITEMS.filter((i) => coll === "all" || COLL[coll].has(i.id.replace(/^cloak-/, ""))).map((i) => <CapeCard key={i.id} item={i} skin={skin} on={isEquipped(i, L)} />)}
             </div>
           </div>
         </section>

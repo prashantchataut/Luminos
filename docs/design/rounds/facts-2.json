@@ -1,0 +1,196 @@
+{
+  "round": "2",
+  "screens": {
+    "onboarding-wizard": {
+      "banned": null,
+      "titlebar": {
+        "min": true,
+        "max": true,
+        "close": true,
+        "drag": true,
+        "height": 38,
+        "wizard": true,
+        "cluster": "MC 1.21.4 · Fabric 0.16.10"
+      },
+      "sidebarW": 220,
+      "overflowX": false,
+      "wizard": {
+        "step": "4",
+        "dots": 8,
+        "field": "on"
+      }
+    },
+    "home-dashboard": {
+      "banned": null,
+      "titlebar": {
+        "min": true,
+        "max": true,
+        "close": true,
+        "drag": true,
+        "height": 38,
+        "wizard": true,
+        "cluster": "MC 1.21.4 · Fabric 0.16.10"
+      },
+      "sidebarW": 220,
+      "overflowX": false,
+      "home": {
+        "versions": [
+          "1.21.4",
+          "1.21.3",
+          "1.21.1",
+          "1.20.6",
+          "1.20.4",
+          "1.20.1",
+          "1.19.4",
+          "1.8.9"
+        ],
+        "presets": [
+          "Max FPS (27 Mods)",
+          "Competitive PvP",
+          "SkyBlock Pro",
+          "Vanilla+"
+        ],
+        "cta": "▶LAUNCH LUMINOS 1.21.4",
+        "empty": true
+      }
+    },
+    "mods-oneconfig": {
+      "banned": null,
+      "titlebar": {
+        "min": true,
+        "max": true,
+        "close": true,
+        "drag": true,
+        "height": 38,
+        "wizard": true,
+        "cluster": "MC 1.21.4 · Fabric 0.16.10"
+      },
+      "sidebarW": 220,
+      "overflowX": false,
+      "mods": {
+        "cards": 42,
+        "pills": [
+          "All",
+          "HUD",
+          "Render",
+          "PvP",
+          "Player & QoL",
+          "Favorites ★"
+        ]
+      }
+    },
+    "mods-subsettings": {
+      "banned": null,
+      "titlebar": {
+        "min": true,
+        "max": true,
+        "close": true,
+        "drag": true,
+        "height": 38,
+        "wizard": true,
+        "cluster": "MC 1.21.4 · Fabric 0.16.10"
+      },
+      "sidebarW": 220,
+      "overflowX": false,
+      "sub": {
+        "width": 420,
+        "color": true,
+        "hex": "#FFFFFF",
+        "keybind": true,
+        "slider": true
+      }
+    },
+    "instances-clusters": {
+      "banned": null,
+      "titlebar": {
+        "min": true,
+        "max": true,
+        "close": true,
+        "drag": true,
+        "height": 38,
+        "wizard": true,
+        "cluster": "MC 1.21.4 · Fabric 0.16.10"
+      },
+      "sidebarW": 220,
+      "overflowX": false,
+      "clusters": [
+        "1.21.4",
+        "1.21.1",
+        "1.20.4",
+        "1.20.1",
+        "1.8.9"
+      ]
+    },
+    "hud-studio": {
+      "banned": null,
+      "titlebar": {
+        "min": true,
+        "max": true,
+        "close": true,
+        "drag": true,
+        "height": 38,
+        "wizard": true,
+        "cluster": "MC 1.21.4 · Fabric 0.16.10"
+      },
+      "sidebarW": 220,
+      "overflowX": false,
+      "hud": {
+        "snapX": true,
+        "widgets": 10,
+        "toolbar": "＋ Add/Toggle HUDs▦ Snap Grid⊕ Center Guides−100%＋↺ Reset Layout"
+      }
+    },
+    "capes-3d-wardrobe": {
+      "banned": null,
+      "titlebar": {
+        "min": true,
+        "max": true,
+        "close": true,
+        "drag": true,
+        "height": 38,
+        "wizard": true,
+        "cluster": "MC 1.21.4 · Fabric 0.16.10"
+      },
+      "sidebarW": 220,
+      "overflowX": false,
+      "capes": {
+        "canvas": true,
+        "meanLuma": 0,
+        "maxLuma": 0,
+        "capeCards": 10,
+        "collections": [
+          "All",
+          "Luminos Signature",
+          "Viral & Meme",
+          "Competitive"
+        ],
+        "text": false
+      }
+    },
+    "settings-java": {
+      "banned": null,
+      "titlebar": {
+        "min": true,
+        "max": true,
+        "close": true,
+        "drag": true,
+        "height": 38,
+        "wizard": true,
+        "cluster": "MC 1.21.4 · Fabric 0.16.10"
+      },
+      "sidebarW": 220,
+      "overflowX": false
+    }
+  },
+  "errors": [],
+  "hashes": {
+    "onboarding-wizard": "553e78fefa69daf0063aea0e4571c07aa73fa056342cf39b4c42ba9d83fa0b1b",
+    "home-dashboard": "5cc01d69b4623849f24efbcc2727b62062f4a03b84b8295dab5cb48b69479fc3",
+    "mods-oneconfig": "2ae00eb193a6468f7ae1a249e786e2940119752394229ac48be3b4feb32b3f9a",
+    "mods-subsettings": "793100a12353e7570adabaaadd96124b45ed1ab3e7f5f82463f20cc76d9f5914",
+    "instances-clusters": "bddc736123ae76ef4ee994601dd845f07f285960ef023b3f32faf3fd5c03c041",
+    "hud-studio": "75ea5d22f055b2453515fa20ebaa81b2e713b50d7cfaf5c373a6c554a5ccd210",
+    "capes-3d-wardrobe": "373c3d6cda600885b58650fe533265ff909ada9bbaf8e965ae267205b19408e9",
+    "settings-java": "218403cd7024966ddd1f6afc865adfdf5d86ec11c086feb10d923a10efd7c3b0"
+  }
+}

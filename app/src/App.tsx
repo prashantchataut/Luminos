@@ -5,7 +5,8 @@ import ErrorBoundary from "./lib/ErrorBoundary";
 import TitleBar from "./components/TitleBar";
 import Sidebar from "./components/Sidebar";
 import AccountModal, { useAccounts } from "./components/AccountModal";
-import OnboardingModal from "./components/OnboardingModal";
+import OnboardingWizard from "./components/OnboardingWizard";
+import { useAppearance, setAppearance } from "./state/appearance";
 import UpdateBanner, { APP_VERSION, useAppUpdate } from "./components/UpdateBanner";
 import UpdateModal from "./components/UpdateModal";
 import { LaunchCrashModal } from "./components/LaunchProgress";
@@ -15,17 +16,18 @@ import { startGameWatch } from "./state/game";
 import Home from "./screens/Home";
 import Mods from "./screens/Mods";
 import Keybinds from "./screens/Keybinds";
-import Preferences from "./screens/Preferences";
+import Settings from "./screens/Settings";
+import Instances from "./screens/Instances";
 import Themes from "./screens/Themes";
 import Profiles from "./screens/Profiles";
 import HudStudio from "./screens/HudStudio";
-import { getClient, startGameConfigSync } from "./state/client";
+import { getClient, startGameConfigSync, useClient } from "./state/client";
 
 // The only screen that owns a WebGL context. Loaded on demand, unmounted (and its context released) on leaving.
 const Cosmetics = lazy(() => import("./screens/Cosmetics"));
 
 export type Boot = { version: string; setupDone: boolean; account: { username?: string }; instances: Inst[] };
-const ROUTES = ["home", "hud", "mods", "keybinds", "profiles", "cosmetics", "themes", "preferences"] as const;
+const ROUTES = ["home", "mods", "instances", "hud", "cosmetics", "preferences", "keybinds", "profiles", "themes"] as const;
 
 function useRoute() {
   const read = () => { const r = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0]; return r === "settings" ? "preferences" : (ROUTES as readonly string[]).includes(r) ? r : "home"; };
@@ -38,14 +40,15 @@ export default function App() {
   const [page, go] = useRoute();
   const [boot, setBoot] = useState<Boot | null>(null);
   const [acct, setAcct] = useState(false), [wizard, setWizard] = useState(false);
+  const ap = useAppearance();
   const locker = useLocker();
-  const s = useSettings();
+  const s = useSettings(), client = useClient();
   const accounts = useAccounts(boot?.account?.username);
 
   useEffect(() => {
     bootstrap()
-      .then((b: any) => { setBoot(b); if (!b.setupDone) setWizard(true); })
-      .catch(() => setBoot({ version: "4.5.0", setupDone: true, account: {}, instances: [] }));
+      .then((b: any) => { setBoot(b); })
+      .catch(() => setBoot({ version: "5.0.0", setupDone: true, account: {}, instances: [] }));
   }, []);
   useEffect(() => { if (boot) requestAnimationFrame(() => requestAnimationFrame(() => { void safeInvoke("app_ready", {}, null); })); }, [boot !== null]);
   useEffect(() => { void startGameWatch(); }, []);
@@ -57,18 +60,19 @@ export default function App() {
   const [updOpen, setUpdOpen] = useState(false);
   useEffect(() => { const f = () => setUpdOpen(true); addEventListener("luminos:update", f); return () => removeEventListener("luminos:update", f); }, []);
   useEffect(() => { const f = () => setWizard(true); addEventListener("luminos:wizard", f); return () => removeEventListener("luminos:wizard", f); }, []);
-  const closeWizard = useCallback(() => { setWizard(false); void safeInvoke("set_setting", { key: "setup_done", value: true }, null); }, []);
+  useEffect(() => { const f = () => setAcct(true); addEventListener("luminos:accounts", f); return () => removeEventListener("luminos:accounts", f); }, []);
+  const showWizard = wizard || !ap.seenOnboarding;
+  const closeWizard = useCallback(() => { setWizard(false); setAppearance({ seenOnboarding: true }); void safeInvoke("set_setting", { key: "setup_done", value: true }, null); }, []);
   const closeAccount = useCallback(() => { setAcct(false); void safeInvoke("set_setting", { key: "setup_done", value: true }, null); }, []);
 
   if (!boot) return <div className="w-screen h-screen" style={{ background: "var(--bg)" }} />;
-  const inst = boot.instances[0];
-  const version = inst?.mc ?? "1.21.4";
+    const version = client.prefs.gameVersion;
 
   return (
     <div className="w-screen h-screen overflow-hidden flex flex-col select-none antialiased" style={{ background: "var(--bg)", color: "var(--fg)" }}>
-      <TitleBar version={boot.version || APP_VERSION} />
+      <TitleBar version="5.0" cluster={`MC ${version} · Fabric 0.16.10`} onWizard={() => setWizard(true)} />
       <div className="flex-1 min-h-0 flex">
-      <Sidebar page={page} go={go} name={accounts.current.name} skin={skinSrc(skinById(locker.skin))} kind={accounts.current.kind} version={version} onAccount={() => setAcct(true)} />
+      <Sidebar page={page} go={go} name={accounts.current.name} skin={skinSrc(skinById(locker.skin))} kind={accounts.current.kind} version={version} instances={boot.instances} onAccount={() => setAcct(true)} />
       <main className="flex-1 min-w-0 min-h-0 flex flex-col">
         <UpdateBanner u={upd} onOpen={() => setUpdOpen(true)} />
         <div className="flex-1 min-h-0" key={page}>
@@ -76,13 +80,14 @@ export default function App() {
           <ErrorBoundary label={page} resetKey={page}>
             <Suspense fallback={null}>
               {page === "home" && <Home boot={boot} go={go} />}
-              {page === "hud" && <HudStudio />}
+              {page === "hud" && <HudStudio go={go} />}
+              {page === "instances" && <Instances boot={boot} />}
               {page === "mods" && <Mods />}
               {page === "keybinds" && <Keybinds />}
               {page === "profiles" && <Profiles go={go} />}
               {page === "cosmetics" && <Cosmetics />}
               {page === "themes" && <Themes />}
-              {page === "preferences" && <Preferences />}
+              {page === "preferences" && <Settings />}
             </Suspense>
           </ErrorBoundary>
         </div>
@@ -90,7 +95,7 @@ export default function App() {
       </main>
       </div>
       {updOpen && <UpdateModal u={upd} onClose={() => setUpdOpen(false)} />}
-      {wizard && <OnboardingModal onClose={closeWizard} />}
+      {showWizard && <OnboardingWizard onClose={closeWizard} />}
       {acct && <AccountModal onClose={closeAccount} />}
       <LaunchCrashModal />
     </div>

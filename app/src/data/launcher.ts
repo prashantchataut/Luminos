@@ -52,12 +52,15 @@ export const MC_VERSIONS = [
   { id: "1.20.4", tag: "Competitive SMP" },
   { id: "1.20.1", tag: "Modded / Classic Fabric" },
   { id: "1.19.4", tag: "Legacy Fabric" },
+  { id: "1.8.9", tag: "Legacy Ornithe / Fabric" },
 ] as const;
 export const ENGINE_PRESETS = [
   { id: "Max FPS Engine", blurb: "Aggressive entity/particle culling + Sodium + FerriteCore" },
   { id: "Competitive PvP", blurb: "Low input latency + raw mouse + clear visuals" },
-  { id: "Balanced Quality", blurb: "Smooth lighting + full particles + 3D capes" },
+  { id: "SkyBlock Pro", blurb: "Minimap, waypoints, tooltips and potion / armor HUDs" },
+  { id: "Vanilla+", blurb: "Core FPS engine with a minimal HUD" },
 ] as const;
 export const WINDOW_MODES = ["Windowed (1280×720)", "Borderless Windowed", "Fullscreen"] as const;
+export const PRESET_LABEL: Record<string, string> = { "Max FPS Engine": "Max FPS (27 Mods)", "Competitive PvP": "Competitive PvP", "SkyBlock Pro": "SkyBlock Pro", "Vanilla+": "Vanilla+" };
 export type EnginePreset = (typeof ENGINE_PRESETS)[number]["id"];
 export type WindowMode = (typeof WINDOW_MODES)[number];
