@@ -186,7 +186,7 @@ public final class StartupMenu {
 
 	private void drawFooter(Gfx g) {
 		vGradient(g, 0, 1034, 1920, 46, 0x000E1013, 0xC00E1013, 2);
-		text(g, "Luminos Client v5.0.0  |  Powered by Luminos Native Mixins & OneConfig UX", 36, 1049, 12, 0xFF9AA2B8);
+		text(g, "Luminos Client v5.0.0  |  Open source. Native mixins, no embedded browser", 36, 1049, 12, 0xFF9AA2B8);
 		String a = "Press", b = "or", c = "anytime to open the Luminos Mod Menu";
 		int kw1 = Math.max(26, textWidth(g, "Right Shift", 12) + 14), kw2 = Math.max(26, textWidth(g, "Right Ctrl", 12) + 14);
 		int total = textWidth(g, a, 12) + 10 + kw1 + 10 + textWidth(g, b, 12) + 10 + kw2 + 10 + textWidth(g, c, 12);

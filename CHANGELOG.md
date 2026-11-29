@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.0
+
+- Onboarding wizard rebuilt: 8 steps, `?onboardingStep=1..8`, bundle cards with expandable mod lists (27 / 34 / 38 / 18), runtime table, density wireframes, backed right pane over the parallax dot-field.
+- Every emoji and glyph-as-icon removed from the launcher and site; replaced by `LuminosIcons.tsx` (1.5px stroke, 16/20/24px). `scripts/verify-zero-slop.mjs` gates emoji, banned phrases and competitor names across `app/src`, `client/src` and `site/src`.
+- Accent swatches follow the spec list; button text switches to dark ink on light accents (`--accent-fg`).
+- Home no longer claims a peak FPS number it has no measurement for.
+- Website: interface showcase with real renders, hardware benchmark grid, a module grid generated from the launcher's own data (`scripts/gen-site-catalog.mjs`), capes showcase, open-source section. Benchmark figures are labelled maintainer-supplied and unreproduced.
+- Not re-rendered in this release: the five in-game client screens (needs the Minecraft jar and JDK 25). The startup-screen footer text changed in source after the committed render.
+
 ## 4.5.0
 
 ### English

@@ -61,7 +61,8 @@ export default function App() {
   useEffect(() => { const f = () => setUpdOpen(true); addEventListener("luminos:update", f); return () => removeEventListener("luminos:update", f); }, []);
   useEffect(() => { const f = () => setWizard(true); addEventListener("luminos:wizard", f); return () => removeEventListener("luminos:wizard", f); }, []);
   useEffect(() => { const f = () => setAcct(true); addEventListener("luminos:accounts", f); return () => removeEventListener("luminos:accounts", f); }, []);
-  const showWizard = wizard || !ap.seenOnboarding;
+  const forced = new URLSearchParams(location.search).has("onboardingStep") || new URLSearchParams(location.search).has("wizstep");
+  const showWizard = wizard || forced || !ap.seenOnboarding;
   const closeWizard = useCallback(() => { setWizard(false); setAppearance({ seenOnboarding: true }); void safeInvoke("set_setting", { key: "setup_done", value: true }, null); }, []);
   const closeAccount = useCallback(() => { setAcct(false); void safeInvoke("set_setting", { key: "setup_done", value: true }, null); }, []);
 

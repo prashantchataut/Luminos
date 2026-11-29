@@ -5,9 +5,10 @@ import { Slider, Switch } from "../components/ui";
 import { MODULES, modById, type CatId, type Module, type Setting } from "../data/modules";
 import { ENGINE_STACK } from "../data/engine";
 import { cfgOf, resetModule, setCfg, setKey, toggleFav, toggleMod, useClient } from "../state/client";
+import { IconStar, IconGear } from "../components/LuminosIcons";
 
 type Pill = "all" | "hud" | "render" | "pvp" | "qol" | "fav";
-const PILLS: { id: Pill; label: string }[] = [{ id: "all", label: "All" }, { id: "hud", label: "HUD" }, { id: "render", label: "Render" }, { id: "pvp", label: "PvP" }, { id: "qol", label: "Player & QoL" }, { id: "fav", label: "Favorites ★" }];
+const PILLS: { id: Pill; label: string }[] = [{ id: "all", label: "All" }, { id: "hud", label: "HUD" }, { id: "render", label: "Render" }, { id: "pvp", label: "PvP" }, { id: "qol", label: "Player & QoL" }, { id: "fav", label: "Favorites" }];
 const inPill = (m: Module, p: Pill, fav: boolean) => p === "all" || (p === "fav" ? fav : p === "hud" ? m.cat === "hud" : p === "render" ? m.cat === "visuals" : p === "pvp" ? m.cat === "pvp" : (["world", "move", "qol"] as CatId[]).includes(m.cat));
 const CAT_LABEL: Record<CatId, string> = { world: "World", move: "Movement", visuals: "Render", hud: "HUD", pvp: "PvP", qol: "QoL" };
 const BIND_OF: Record<string, string> = { waypoints: "waypoint", minimap: "minimap", fullbright: "fullbright", togglesprint: "sprint", zoom: "zoom", freelook: "freelook", keystrokes: "keystrokes", coordinates: "coords", weatherchanger: "weather" };
@@ -92,7 +93,7 @@ function SlideOver({ id, onClose }: { id: string; onClose: () => void }) {
         <button aria-label="Close settings" className="grid place-items-center w-8 h-8 rounded-lg t hover:bg-white/5" onClick={onClose}><Icon n="close" s={16} /></button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-3.5">
-        <div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Enabled</span><div className="flex items-center gap-3"><button aria-pressed={c.favs.includes(id)} aria-label={fav ? "Remove from favorites" : "Add to favorites"} onClick={() => toggleFav(id)} className="text-[17px] t" style={{ color: fav ? "var(--warn)" : "var(--faint)" }}>★</button><Switch on={!!c.on[id]} onChange={(v) => toggleMod(id, v)} label={`Enable ${m.name}`} /></div></div>
+        <div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Enabled</span><div className="flex items-center gap-3"><button aria-pressed={c.favs.includes(id)} aria-label={fav ? "Remove from favorites" : "Add to favorites"} onClick={() => toggleFav(id)} className="text-[17px] t" style={{ color: fav ? "var(--warn)" : "var(--faint)" }}><IconStar size={20} filled={fav} /></button><Switch on={!!c.on[id]} onChange={(v) => toggleMod(id, v)} label={`Enable ${m.name}`} /></div></div>
         {m.settings.length === 0 && <div className="text-[12.5px] py-2" style={{ color: "var(--mute)" }}>{m.name} has no extra options. Switch it on or off above.</div>}
         {m.settings.map((st) => <SettingRow key={st.k} id={id} st={st} />)}
         <div className="space-y-2 pt-1" style={{ borderTop: "1px solid var(--line)" }}><div className="text-[12.5px] font-medium pt-4">Keybind</div><KeybindRecorder id={id} /></div>
@@ -117,7 +118,7 @@ const Card = memo(function Card({ m, on, sel, onOpen }: { m: Module; on: boolean
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md" style={{ background: "var(--surface-2)", color: "var(--mute)" }}>{CAT_LABEL[m.cat]}</span>
         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-          <button aria-label={`${m.name} settings`} title="Settings" onClick={() => onOpen(m.id)} className="grid place-items-center w-7 h-7 rounded-[8px] t hover:bg-white/10 text-[14px]" style={{ color: "var(--mute)" }}>⚙</button>
+          <button aria-label={`${m.name} settings`} title="Settings" onClick={() => onOpen(m.id)} className="grid place-items-center w-7 h-7 rounded-[8px] t hover:bg-white/10 text-[14px]" style={{ color: "var(--mute)" }}><IconGear size={16} /></button>
           <button role="switch" aria-checked={on} aria-label={`${m.name} ${on ? "enabled" : "disabled"}`} onClick={() => toggleMod(m.id, !on)} className="sw" />
         </div>
       </div>
@@ -151,7 +152,7 @@ export default function Mods() {
         ) : (
           <div className="space-y-2" data-testid="engine-stack">
             <div className="pg-card px-5 h-12 flex items-center gap-3 text-[12.5px] mb-3"><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: "var(--ok)" }} /><span className="font-semibold">Engine active</span><span style={{ color: "var(--mute)" }}>These mods are installed by the launch pipeline and managed by your engine preset ({c.prefs.enginePreset}). They stay out of the gameplay toggles.</span></div>
-            <div className="grid grid-cols-3 gap-3">{eng.map((m, i) => <div key={m.name} className="pg-card p-4 h-[96px] flex flex-col justify-between"><div className="flex items-start justify-between gap-2"><div className="text-[13px] font-semibold leading-tight">{m.name}</div><span className="mono text-[10px]" style={{ color: "var(--faint)" }}>{String(ENGINE_STACK.indexOf(m) + 1).padStart(2, "0")}</span></div><div className="text-[11.5px] leading-snug line-clamp-2" style={{ color: "var(--mute)" }}>{m.role}</div><div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--accent-hover)" }}>{m.area}</span><span className="text-[10.5px] font-semibold" style={{ color: "var(--ok)" }}>● Bundled</span></div></div>)}</div>
+            <div className="grid grid-cols-3 gap-3">{eng.map((m, i) => <div key={m.name} className="pg-card p-4 h-[96px] flex flex-col justify-between"><div className="flex items-start justify-between gap-2"><div className="text-[13px] font-semibold leading-tight">{m.name}</div><span className="mono text-[10px]" style={{ color: "var(--faint)" }}>{String(ENGINE_STACK.indexOf(m) + 1).padStart(2, "0")}</span></div><div className="text-[11.5px] leading-snug line-clamp-2" style={{ color: "var(--mute)" }}>{m.role}</div><div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--accent-hover)" }}>{m.area}</span><span className="text-[10.5px] font-semibold" style={{ color: "var(--ok)" }}><span className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle" style={{ background: "var(--ok)" }} />Bundled</span></div></div>)}</div>
           </div>
         )}
       </Page>

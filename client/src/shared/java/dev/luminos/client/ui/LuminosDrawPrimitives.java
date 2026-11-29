@@ -129,7 +129,7 @@ public final class LuminosDrawPrimitives {
 	}
 
 	// ------------------------------------------------------------------ switches
-	/** OneConfig pill switch. {@code anim} 0 = off position, 1 = on position (eased by the caller). */
+	/** Pill switch. {@code anim} 0 = off position, 1 = on position (eased by the caller). */
 	public static void drawToggleSwitch(Gfx g, int x, int y, int w, int h, boolean enabled, float anim) {
 		int accent = UiTheme.accent();
 		float a = Math.max(0, Math.min(1, anim));

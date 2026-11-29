@@ -26,7 +26,7 @@ export default function Legal({ page }: { page: "privacy" | "license" }) {
     <main className="min-h-screen px-6 pb-28 pt-32 md:px-10">
       <div className="mx-auto max-w-[760px]">
         <a href="#" className="inline-flex items-center gap-2 text-sm text-mute hover:text-fg">
-          <span aria-hidden="true">←</span> Back to the site
+          Back to the site
         </a>
         <div className="mt-8">
           <Wordmark />
@@ -86,7 +86,7 @@ export default function Legal({ page }: { page: "privacy" | "license" }) {
           <article className="mt-10">
             <h1 className="display text-[clamp(2.6rem,6vw,4rem)]">License</h1>
             <p className="mt-6 text-base leading-relaxed text-mute">
-              Luminos is proprietary, source-available software. Copyright © 2026 Prashant Chataut. All rights reserved.
+              Luminos is proprietary, source-available software. Copyright 2026 Prashant Chataut. All rights reserved.
               The binding text is the{" "}
               <a className="text-accent underline underline-offset-4" href={`${REPO_URL}/blob/main/LICENSE`}>
                 LICENSE file

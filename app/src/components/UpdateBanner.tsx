@@ -45,7 +45,7 @@ export default function UpdateBanner({ u, onOpen }: { u: ReturnType<typeof useAp
   return (
     <button onClick={onOpen} role="status" className="shrink-0 px-8 h-[44px] flex items-center gap-4 w-full text-left t" style={{ background: "#12203F", borderBottom: "1px solid #24407A" }}>
       <span className="text-[13px] font-semibold text-white">Luminos v{u.info.latestVersion} is available — Click to Auto-Update &amp; Restart</span>
-      <span className="text-[12px] text-white/50">v{u.info.currentVersion} → v{u.info.latestVersion}</span>
+      <span className="text-[12px] text-white/50">v{u.info.currentVersion} to v{u.info.latestVersion}</span>
       <span className="ml-auto h-7 px-3 rounded-[8px] text-[12px] font-semibold text-white grid place-items-center" style={{ background: "#2B6BFF" }}>Update now</span>
     </button>
   );

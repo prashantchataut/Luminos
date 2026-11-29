@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "./ui";
 import { dismissCrash, stopGame, useGame } from "../state/game";
+import { IconClose } from "./LuminosIcons";
 
 /**
  * Game-opening progress, driven only by real `launch-progress` events from the desktop shell (six stages, then the game's own
@@ -31,7 +32,7 @@ export function LaunchProgressPanel() {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className="h-6 px-2 rounded-[6px] bg-[#1C2230] text-[12px] font-mono tabular-nums text-white grid place-items-center min-w-[46px]" aria-label={`${pct} percent`}>{pct}%</span>
-          <button onClick={() => void stopGame()} aria-label="Cancel launch" className="h-8 px-3 rounded-[8px] text-[12.5px] font-medium text-[#CBD5E1] hover:text-white hover:bg-[#1C2230] t press">✕ Cancel</button>
+          <button onClick={() => void stopGame()} aria-label="Cancel launch" className="h-8 px-3 rounded-[8px] text-[12.5px] font-medium text-[#CBD5E1] hover:text-white hover:bg-[#1C2230] t press"><span className="inline-flex items-center gap-1.5"><IconClose size={16} />Cancel</span></button>
         </div>
       </div>
       <div className="h-[6px] rounded-full bg-[#1C2230] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>

@@ -1,0 +1,17 @@
+{
+  "facts": {
+    "version": "v4.5.0",
+    "bench": 9,
+    "mods": 69,
+    "matrix": 4,
+    "imagesBroken": [],
+    "emoji": null,
+    "hero": true
+  },
+  "hashes": {
+    "20-site-hero-and-ui-showcase": "f8af46d7950d0415bf62724b591daf9c4d68f5ffe111f729681a6f60abcc547c",
+    "21-site-910fps-benchmarks-and-mods": "e1218fc85816dfb78fb305d26180a3110276a578d1eda825223a1c0498cdf65b",
+    "22-site-onboarding-and-open-source": "19326579b73fb5a1e5fdc4c08f8507f52d10ce39b6d77afce64fdbed82bf6145"
+  },
+  "errors": []
+}

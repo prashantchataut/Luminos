@@ -35,7 +35,7 @@ export default function MicrosoftSignIn({ onDone }: { onDone: (name: string) => 
     <div className="rounded-[12px] p-5 space-y-4" style={{ background: "var(--surface)" }}>
       {phase === "idle" || phase === "starting" || phase === "err" ? (
         <>
-          <p className="m-0 text-[13px] leading-relaxed mute">Sign in with your Microsoft account to play on online-mode servers and use your real skin. You approve it on microsoft.com; Luminos never sees your password.</p>
+          <p className="text-[13px] leading-relaxed mute">Sign in with your Microsoft account to play on online-mode servers and use your real skin. You approve it on microsoft.com; Luminos never sees your password.</p>
           {err && <div role="alert" className="text-[12.5px] leading-snug" style={{ color: "var(--bad)" }}>{err}</div>}
           <button className="btn-primary" disabled={phase === "starting"} onClick={() => void start()}>{phase === "starting" ? "Contacting Microsoft…" : phase === "err" ? "Try again" : "Sign in with Microsoft"}</button>
         </>

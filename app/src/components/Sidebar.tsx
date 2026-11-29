@@ -7,6 +7,7 @@ import { stopGame, useGame } from "../state/game";
 import { ENGINE_PRESETS, MC_VERSIONS, PRESET_LABEL } from "../data/launcher";
 import { STAGES, launchGame } from "../state/launch";
 import type { Inst } from "../api";
+import { IconPlay, IconCheck, IconChevronDown, IconClose, IconStop } from "./LuminosIcons";
 
 export const NAV: { id: string; label: string; sub: string; icon: string }[] = [
   { id: "home", label: "Home", sub: "Dashboard & Quick Launch", icon: "home" },
@@ -70,8 +71,8 @@ export function LaunchDock({ instances, version }: { instances: Inst[]; version:
               </ul>
             </Pop>
           </div>
-          <button onClick={() => void launchGame(instances)} data-testid="launch-cta" className="w-full h-[44px] rounded-[10px] text-[12.5px] font-bold tracking-wide flex items-center justify-center gap-2 t press hover:brightness-110" style={{ background: "var(--accent)", color: "#fff", boxShadow: "0 6px 22px var(--accent-soft)" }}>
-            <span aria-hidden>▶</span>LAUNCH LUMINOS {c.prefs.gameVersion}
+          <button onClick={() => void launchGame(instances)} data-testid="launch-cta" className="w-full h-[44px] rounded-[10px] text-[12.5px] font-bold tracking-wide flex items-center justify-center gap-2 t press hover:brightness-110" style={{ background: "var(--accent)", color: "var(--accent-fg)", boxShadow: "0 6px 22px var(--accent-soft)" }}>
+            <IconPlay size={16} />LAUNCH LUMINOS {c.prefs.gameVersion}
           </button>
         </>
       )}
@@ -82,19 +83,19 @@ export function LaunchDock({ instances, version }: { instances: Inst[]; version:
           <ol className="m-0 p-0 list-none space-y-1">
             {STAGES.map((s, i) => (
               <li key={s} className="flex items-center gap-2 text-[10.5px]" style={{ color: i + 1 < step ? "var(--ok)" : i + 1 === step ? "var(--fg)" : "var(--faint)" }}>
-                <span className="mono w-3">{i + 1 < step ? "✓" : i + 1 === step ? "›" : "·"}</span>{i + 1}/6 {s}
+                <span className="mono w-4 inline-flex">{i + 1 < step ? <IconCheck size={16} /> : i + 1 === step ? "›" : "·"}</span>{i + 1}/6 {s}
               </li>
             ))}
           </ol>
-          <button onClick={() => setDrawer(!drawer)} aria-expanded={drawer} className="text-[10.5px] t hover:text-white" style={{ color: "var(--mute)" }}>{drawer ? "▾ Hide JVM log" : "▸ Show JVM log"}</button>
+          <button onClick={() => setDrawer(!drawer)} aria-expanded={drawer} className="text-[10.5px] t hover:text-white" style={{ color: "var(--mute)" }}><span className="inline-flex items-center gap-1"><IconChevronDown size={16} style={{ transform: drawer ? "none" : "rotate(-90deg)" }} />{drawer ? "Hide JVM log" : "Show JVM log"}</span></button>
           {drawer && <pre className="m-0 mono text-[10px] leading-snug h-[84px] overflow-y-auto p-2 rounded-[8px] whitespace-pre-wrap break-all" style={{ background: "var(--bg)", color: "var(--mute)" }}>{log.join("\n") || "Waiting for the first message…"}</pre>}
-          <button onClick={() => void stopGame()} className="w-full h-8 rounded-[8px] text-[11.5px] font-semibold t" style={{ color: "var(--mute)", border: "1px solid var(--line)" }}>✕ Cancel launch</button>
+          <button onClick={() => void stopGame()} className="w-full h-8 rounded-[8px] text-[11.5px] font-semibold t" style={{ color: "var(--mute)", border: "1px solid var(--line)" }}><span className="inline-flex items-center justify-center gap-1.5"><IconClose size={16} />Cancel launch</span></button>
         </div>
       )}
       {running && (
         <div className="space-y-2" role="status">
           <div className="h-[40px] rounded-[10px] px-3 flex items-center gap-2 text-[12px] font-semibold" style={{ background: "rgba(52,211,153,.14)", border: "1px solid rgba(52,211,153,.35)", color: "var(--ok)" }}><span aria-hidden className="w-2 h-2 rounded-full bg-current" />6/6: Game Running{g.pid ? <span className="mono text-[10px] opacity-70">PID {g.pid}</span> : null}</div>
-          <button data-testid="quit-game" onClick={() => void stopGame()} className="w-full h-[40px] rounded-[10px] text-[12.5px] font-bold flex items-center justify-center gap-2 t press hover:brightness-110" style={{ background: "var(--bad)", color: "#fff" }}>■ Quit Game</button>
+          <button data-testid="quit-game" onClick={() => void stopGame()} className="w-full h-[40px] rounded-[10px] text-[12.5px] font-bold flex items-center justify-center gap-2 t press hover:brightness-110" style={{ background: "var(--bad)", color: "#fff" }}><IconStop size={16} />Quit Game</button>
         </div>
       )}
     </div>

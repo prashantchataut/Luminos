@@ -33,7 +33,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Headless render + input verification of the three in-game Luminos screens (startup menu, OneConfig mod menu, HUD studio).
+ * Headless render + input verification of the three in-game Luminos screens (startup menu, in-game mod menu, HUD studio).
  *
  * <p>What this really exercises: {@link StartupMenu}, {@link OneConfigPanel} and {@link HudStudio}, the classes the Minecraft {@code Screen}
  * subclasses delegate every paint, click, drag, scroll and key to, painted through the Java2D {@link BufferedImageBackend} Gfx at GUI size 640x360 scaled x3, which

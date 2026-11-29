@@ -1,0 +1,148 @@
+{
+  "round": "3",
+  "screens": {
+    "01-onboarding-welcome": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "1",
+      "stepLabel": "Step 1 of 8",
+      "dotField": "on",
+      "svgIcons": 8
+    },
+    "02-onboarding-language-density": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "2",
+      "stepLabel": "Step 2 of 8",
+      "dotField": "on",
+      "svgIcons": 9
+    },
+    "03-onboarding-account": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "3",
+      "stepLabel": "Step 3 of 8",
+      "dotField": "on",
+      "svgIcons": 11
+    },
+    "04-onboarding-appearance": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "4",
+      "stepLabel": "Step 4 of 8",
+      "dotField": "on",
+      "svgIcons": 10
+    },
+    "05-onboarding-bundles": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "5",
+      "stepLabel": "Step 5 of 8",
+      "dotField": "on",
+      "svgIcons": 17
+    },
+    "06-onboarding-java-memory": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "6",
+      "stepLabel": "Step 6 of 8",
+      "dotField": "on",
+      "svgIcons": 12
+    },
+    "07-onboarding-import": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "7",
+      "stepLabel": "Step 7 of 8",
+      "dotField": "on",
+      "svgIcons": 17
+    },
+    "08-onboarding-summary": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "8",
+      "stepLabel": "Step 8 of 8",
+      "dotField": "on",
+      "svgIcons": 9
+    },
+    "09-launcher-home": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 7
+    },
+    "10-launcher-mods": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 47
+    },
+    "11-launcher-mods-subsettings": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 48
+    },
+    "12-launcher-instances": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 6
+    },
+    "13-launcher-hud-studio": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 11
+    },
+    "14-launcher-capes-3d": {
+      "banned": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 6
+    }
+  },
+  "errors": [],
+  "hashes": {
+    "01-onboarding-welcome": "c59e2e79190cb93122944272ea32e9632cabe58b73f8415180125fa1b8fae411",
+    "02-onboarding-language-density": "a2cc9820722a579ee7c2e382f1d35d744e50f57961cc1c223e0598a7406f5666",
+    "03-onboarding-account": "269e569184d02f68efb75e4dc832dbafdd889ece45420cb1c3d8ea8e8f6a60e5",
+    "04-onboarding-appearance": "c6f7152a22c50ec9010c7a41b5886d2c8bb2e0ad46fd6ec75a741fcd7bc66ad0",
+    "05-onboarding-bundles": "8278591c1029bf4b017c72ea262b130a959ad137bf27e677d85f8488b6ed62c0",
+    "06-onboarding-java-memory": "4f47ed7025e9652fd406d82f23ea7d7354db237f586d9c9a50974caed32c3d6c",
+    "07-onboarding-import": "542a92ffaba45ce1dd164a1d767db3aa552b28d90d7a4b50e81b93a2f72e1535",
+    "08-onboarding-summary": "a8868f4fc26850b757196a3b480db381c512dfbb281d45db9481add19eeddd2a",
+    "09-launcher-home": "cdf404f6af86d6556fe7b3ab066845e614f0195efee89f79dee13bc467175ce1",
+    "10-launcher-mods": "eedaf92f0419c1381ef053f1361e72ce40961204b7ff9a08c098cd2ec1d98824",
+    "11-launcher-mods-subsettings": "1b92c6e62cb8b0afa5ad716124a943ef964a7a06714edceace9443495b61daf4",
+    "12-launcher-instances": "ac02bcc8005ccbfd29660f7cbb294c2926e43186b937d592c86bdcdce50fc4c8",
+    "13-launcher-hud-studio": "b4a17f4af943ed60a7103147578ed3743cfc81d0184893613a7325df1bd521aa",
+    "14-launcher-capes-3d": "f6112dbf0362e7caa324274279ed86d0e22bcfd615abf5d19bd4c6a3c33fb09e"
+  }
+}
