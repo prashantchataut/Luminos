@@ -76,7 +76,7 @@ public final class Config {
 	}
 
 	/** The Fabric config folder; without a running Fabric Loader (the offscreen preview renderer) the {@code luminos.config.dir} property is used. */
-	private static Path configDir() {
+	static Path configDir() {
 		var loader = FabricLoader.getInstance();
 		Path dir = null;
 		if (loader != null) {

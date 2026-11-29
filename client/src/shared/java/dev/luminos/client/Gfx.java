@@ -7,6 +7,8 @@ import net.minecraft.world.item.ItemStack;
 /** The few drawing operations the HUD and panels need. Each Minecraft line implements this over its own renderer. */
 public interface Gfx {
 	void text(String s, int x, int y, int color);
+	/** Same as {@link #text} without the vanilla drop shadow: crisp flat type for the v5 menus. */
+	default void textFlat(String s, int x, int y, int color) { text(s, x, y, color); }
 	void fill(int x0, int y0, int x1, int y1, int color);
 	void outline(int x, int y, int w, int h, int color);
 	void item(ItemStack stack, int x, int y);

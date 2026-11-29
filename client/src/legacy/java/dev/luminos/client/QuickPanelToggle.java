@@ -38,6 +38,7 @@ public final class QuickPanelToggle {
 	public static boolean press(int keyCode) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc == null || !applicable(mc)) return false;
+		if (mc.screen instanceof LuminosQuickPanelScreen q && q.recording()) return false;   // a keybind recorder is waiting: record the key instead
 		long now = System.nanoTime();
 		if (now - lastNs < DEBOUNCE_NS) return true;   // the same physical press, already handled by another hook
 		lastNs = now;
@@ -48,6 +49,15 @@ public final class QuickPanelToggle {
 			LuminosClient.LOGGER.info("[luminos] quick panel opened via key {} on {}", keyCode, s == null ? "world" : s.getClass().getSimpleName());
 			mc.setScreen(new LuminosQuickPanelScreen(Panel.Tab.MODULES, keyCode == Hotkeys.RIGHT_SHIFT, s));
 		}
+		return true;
+	}
+
+	/** H in the world (no screen open) opens the HUD studio; closing it returns to the game. @return true when consumed. */
+	public static boolean pressHud() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc == null || mc.screen != null || mc.player == null || mc.level == null) return false;
+		LuminosClient.LOGGER.info("[luminos] HUD studio opened with H");
+		mc.setScreen(new HudEditorScreen(null));
 		return true;
 	}
 }

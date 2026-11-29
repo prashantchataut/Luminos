@@ -39,7 +39,7 @@ final class LauncherSync {
 		} catch (Exception ignored) { /* retry next second */ }
 	}
 
-	static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("luminos").resolve("config.json"); }
+	static Path file() { return Config.configDir().resolve("luminos").resolve("config.json"); }
 
 	static int keyCode(String name) {
 		if (name == null) return -1;
