@@ -21,6 +21,12 @@ sourceSets {
 
 loom {
 	accessWidenerPath = file('src/main/resources/luminos.accesswidener')
+	// Mixin refmap: Loom's annotation processor writes luminos.refmap.json (Mojang name -> intermediary class_*/method_* name) into the jar,
+	// and remapJar keeps it. Loom 1.19 additionally rewrites the annotation strings inside the remapped bytecode, so the two agree.
+	mixin {
+		useLegacyMixinAp = true
+		defaultRefmapName = 'luminos.refmap.json'
+	}
 }
 
 dependencies {

@@ -1,30 +1,51 @@
 package dev.luminos.client;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.luminos.client.preview.PreviewMain.J2D;
 import dev.luminos.client.preview.WorldBackdrop;
+import dev.luminos.client.ui.HudLayout;
+import dev.luminos.client.ui.HudStudio;
+import dev.luminos.client.ui.LuminosModuleRegistry;
+import dev.luminos.client.ui.LuminosModuleRegistry.Module;
+import dev.luminos.client.ui.LuminosModuleRegistry.Setting;
+import dev.luminos.client.ui.LuminosUiScaler;
+import dev.luminos.client.ui.OneConfigPanel;
+import dev.luminos.client.ui.OneConfigPanel.Section;
+import dev.luminos.client.ui.StartupMenu;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Headless input + render verification of the three in-game Luminos screens.
+ * Headless render + input verification of the three in-game Luminos screens (startup menu, OneConfig mod menu, HUD studio).
  *
- * <p>What this really exercises: {@link MainMenuView}, {@link ModPanelView} and {@link HudEditor}, the classes that LuminosMainMenuScreen,
- * LuminosQuickPanelScreen and HudEditorScreen delegate every paint, click, drag, scroll and key to, painted through the Java2D {@link J2D} Gfx.
- * What it does not exercise: the thin {@code Screen} subclasses and the Mixins themselves (they need a live Minecraft with a window); those are
- * covered by source/registration checks here and by the CI smoke launch, never by a claim that they were seen running.
+ * <p>What this really exercises: {@link StartupMenu}, {@link OneConfigPanel} and {@link HudStudio}, the classes the Minecraft {@code Screen}
+ * subclasses delegate every paint, click, drag, scroll and key to, painted through the Java2D {@link J2D} Gfx at GUI size 640x360 scaled x3, which
+ * is exactly what vanilla GUI scale 3 does on a 1920x1080 window (the PNGs are 1920x1080). Clicks are sent in <i>GUI</i> coordinates and go through
+ * {@code LuminosUiScaler}, so hit-testing alignment is part of what is verified.
+ *
+ * <p>What it does not exercise: the thin Screen subclasses and the Mixins (they need a live Minecraft with a window). Those are covered by
+ * source/registration checks and by the remapped-jar refmap check in the build, never by a claim that they were seen running. The world behind the
+ * menus is {@link WorldBackdrop}, a composed stand-in, not a capture of the game.
  */
 class ClientScreenRenderAndInputTest {
-	static final int GUI_W = 640, GUI_H = 400, SCALE = 4;   // 1280 x 800 logical window at 2x device pixels = 2560 x 1600 PNG
+	static final int GUI_W = 640, GUI_H = 360, SCALE = 3;   // 1920 x 1080 output
 
 	@BeforeAll
 	static void boot() throws Exception {
@@ -32,290 +53,528 @@ class ClientScreenRenderAndInputTest {
 		System.setProperty("luminos.config.dir", Files.createTempDirectory("luminos-test").toString());
 		net.minecraft.SharedConstants.tryDetectVersion();
 		net.minecraft.server.Bootstrap.bootStrap();
-		for (Feature f : Features.ALL) f.set.accept(false);
-		headlessMc();   // installs the preview size + text metrics every HUD-touching test relies on
+		headlessMc();
+	}
+
+	@BeforeEach
+	void freshState() {
+		Config.replace(new Config());
+		LuminosModuleRegistry.applyProfile(0);
 	}
 
 	// ------------------------------------------------------------------ helpers
-	record Exits(AtomicInteger closed, AtomicInteger editor, AtomicInteger advanced) {
-		static Exits none() { return new Exits(new AtomicInteger(), new AtomicInteger(), new AtomicInteger()); }
-		int total() { return closed.get() + editor.get() + advanced.get(); }
+	static net.minecraft.client.Minecraft MC;
+
+	static net.minecraft.client.Minecraft headlessMc() throws Exception {
+		var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+		f.setAccessible(true);
+		Hud.previewSize(GUI_W, GUI_H);
+		HudModule.previewMeasure(new J2D(1, 1, 1)::textWidth);
+		MC = (net.minecraft.client.Minecraft) ((sun.misc.Unsafe) f.get(null)).allocateInstance(net.minecraft.client.Minecraft.class);
+		return MC;
 	}
 
-	static ModPanelView panel(Exits e) {
-		return new ModPanelView(e.closed::incrementAndGet, e.editor::incrementAndGet, e.advanced::incrementAndGet);
-	}
+	record Exits(AtomicInteger closed, AtomicInteger editor) { static Exits none() { return new Exits(new AtomicInteger(), new AtomicInteger()); } }
 
-	static J2D frame(ModPanelView v, int mx, int my) throws Exception {
-		J2D g = null;
-		for (int i = 0; i < 2; i++) { g = new J2D(GUI_W, GUI_H, 1); v.render(g, mx, my); }   // second pass: rects and hover settled
+	static OneConfigPanel panel(Exits e) { return new OneConfigPanel(e.closed::incrementAndGet, e.editor::incrementAndGet); }
+
+	static J2D newFrame(boolean world) throws Exception {
+		J2D g = new J2D(GUI_W, GUI_H, SCALE);
+		if (world) WorldBackdrop.draw(g);
 		return g;
 	}
 
-	static int[] mid(int[] r) { assertNotNull(r, "rectangle was not registered by the last frame"); return new int[] { r[0] + r[2] / 2, r[1] + r[3] / 2 }; }
-
-	/** Click the named rectangle exactly where it was drawn; re-render afterwards the way the game does every frame. */
-	static void click(ModPanelView v, String key, int button) throws Exception {
-		int[] m = mid(v.rect(key));
-		frame(v, m[0], m[1]);
-		assertTrue(v.click(m[0], m[1], button));
-		frame(v, m[0], m[1]);
+	/** Renders the panel twice over the stand-in world (second pass: regions + hover + eased switches settled). */
+	static J2D frame(OneConfigPanel p, int guiX, int guiY) throws Exception {
+		J2D g = null;
+		for (int i = 0; i < 3; i++) { g = newFrame(true); HudLayout.drawAll(g, MC, true, m -> false); p.render(g, guiX, guiY); }
+		return g;
 	}
 
-	// ------------------------------------------------------------------ Test 1: startup screen
-	@Test
-	void titleScreenInterception() throws Exception {
-		List<String> fired = new ArrayList<>();
-		MainMenuView menu = new MainMenuView(fired::add);
-		J2D g = null;
-		for (int i = 0; i < 6; i++) { g = new J2D(GUI_W, GUI_H, 1); menu.render(g, -1, -1, 0, "PlayerOne", 144, "1.21.11", "Sodium + Native Engine Active"); }
+	static float[] guiOf(LuminosUiScaler.Space s, double vx, double vy) { return new float[] { s.toGuiX(vx), s.toGuiY(vy) }; }
 
-		assertEquals(7, menu.regions().size(), "the startup screen has exactly seven actions");
-		assertEquals(Set.of("single", "multi", "panel", "hud", "capes", "options", "quit"), Set.copyOf(menu.regions().stream().map(MainMenuView.HitRegion::id).toList()));
+	static float[] centerOf(OneConfigPanel p, String key) {
+		int[] r = p.rect(key);
+		assertNotNull(r, "rectangle '" + key + "' was not registered by the last frame");
+		return guiOf(p.space(), r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
+	}
+
+	/** Click the named rectangle exactly where it was drawn, in GUI coordinates; re-render afterwards like the game does every frame. */
+	static void click(OneConfigPanel p, String key, int button) throws Exception {
+		frame(p, -1, -1);
+		float[] c = centerOf(p, key);
+		assertTrue(p.click(c[0], c[1], button), "click on " + key + " was not handled");
+		frame(p, Math.round(c[0]), Math.round(c[1]));
+	}
+
+	static Path src(String rel) { return Path.of(System.getProperty("luminos.src.dir", "."), "src", rel); }
+
+	static String read(String rel) throws Exception { return Files.readString(src(rel)); }
+
+	// ------------------------------------------------------------------ Test 1: mixin config + refmap wiring
+	@Test
+	void test1_BytecodeRefmapAndMixinConfigValid() throws Exception {
+		Set<String> onDisk = new HashSet<>();
+		for (String dir : List.of("shared/java/dev/luminos/client/mixin", "legacy/java/dev/luminos/client/mixin"))
+			try (Stream<Path> s = Files.list(src(dir))) { s.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".java")).forEach(n -> onDisk.add(n.replace(".java", ""))); }
+		assertTrue(onDisk.size() >= 19, "mixin classes found: " + onDisk);
+
+		Set<String> listed = new HashSet<>();
+		for (String cfg : List.of("main/resources/luminos.mixins.json", "legacy/resources/luminos-legacy.mixins.json")) {
+			JsonObject o = JsonParser.parseString(read(cfg)).getAsJsonObject();   // throws when the JSON is invalid
+			assertEquals("luminos.refmap.json", o.get("refmap").getAsString(), cfg + " names the refmap Loom generates");
+			assertEquals("JAVA_21", o.get("compatibilityLevel").getAsString());
+			assertEquals("dev.luminos.client.mixin", o.get("package").getAsString());
+			for (String key : List.of("client", "mixins")) {
+				if (!o.has(key)) continue;
+				for (JsonElement e : (JsonArray) o.get(key)) {
+					listed.add(e.getAsString());
+					assertTrue(onDisk.contains(e.getAsString()), cfg + " lists " + e.getAsString() + " but no such mixin class exists");
+				}
+			}
+		}
+		assertEquals(onDisk, listed, "every Mixin class on disk is registered in a mixin config (an unregistered Mixin silently never applies)");
+
+		String gradle = Files.readString(Path.of(System.getProperty("luminos.src.dir", "."), "build.gradle"));
+		assertTrue(gradle.contains("defaultRefmapName = 'luminos.refmap.json'") && gradle.contains("useLegacyMixinAp = true"), "Loom generates luminos.refmap.json");
+		String mod = read("main/resources/fabric.mod.json");
+		assertTrue(mod.contains("luminos.mixins.json") && mod.contains("luminos-legacy.mixins.json"));
+	}
+
+	// ------------------------------------------------------------------ Test 2: startup screen
+	static StartupMenu.Telemetry telemetry() { return new StartupMenu.Telemetry("PlayerOne", "Microsoft", 842, 1126, 4096, true, "1.21.11", "Fabric  |  KnotClient", 11); }
+
+	@Test
+	void test2_StartupScreenButtonsAndNavigation() throws Exception {
+		List<String> fired = new ArrayList<>();
+		StartupMenu menu = new StartupMenu(fired::add);
+		J2D g = null;
+		for (int i = 0; i < 6; i++) { g = new J2D(GUI_W, GUI_H, SCALE); menu.render(g, -1, -1, telemetry()); }
 		assertTrue(g.hasTexture(TitleScene.BG), "the custom title artwork is bundled");
 		assertTrue(g.hasTexture(TitleScene.LOGO), "the dithered-moon emblem is bundled");
 		assertEquals(0, g.blurCalls, "no blur pass may touch the custom menu");
 
-		// every row is hit-testable at its own centre, nothing overlaps, nothing leaves the screen
-		for (String id : List.of("single", "multi", "panel", "hud", "capes", "options", "quit")) {
+		List<String> main = List.of("single", "multi", "panel", "hud", "capes", "options", "quit");
+		assertTrue(menu.regions().stream().map(StartupMenu.Hit::id).toList().containsAll(main), "all seven actions exist");
+		assertEquals(9, menu.regions().size(), "seven buttons + quick join + theme pills");
+
+		// virtual-space geometry from the design: 360x48 rows, 174-wide pairs
+		assertArrayEquals(new int[] { 780, 380, 360, 48 }, menu.rect("single"));
+		assertArrayEquals(new int[] { 780, 496, 360, 48 }, menu.rect("panel"));
+		assertEquals(174, menu.rect("hud")[2]);
+		assertEquals(174, menu.rect("quit")[2]);
+
+		for (String id : main) {
 			int[] r = menu.rect(id);
-			assertTrue(r[0] >= 0 && r[1] >= 0 && r[0] + r[2] <= GUI_W && r[1] + r[3] <= GUI_H, id + " is on screen");
-			assertTrue(menu.click(r[0] + r[2] / 2.0, r[1] + r[3] / 2.0, 0));
+			float[] c = guiOf(menu.space(), r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
+			assertTrue(menu.click(c[0], c[1], 0));
 			assertEquals(id, fired.get(fired.size() - 1));
 		}
-		assertFalse(menu.click(2, GUI_H / 2.0, 0), "a click on empty artwork is not an action");
-		assertFalse(menu.click(menu.rect("panel")[0] + 5, menu.rect("panel")[1] + 5, 1), "right click does nothing on the menu");
+		assertFalse(menu.click(2, GUI_H / 2.0, 0), "empty artwork is not an action");
 
-		// keyboard: Down x3 reaches the Mod Panel row, Enter fires it, H opens the HUD studio
-		MainMenuView kb = new MainMenuView(fired::add);
-		kb.render(new J2D(GUI_W, GUI_H, 1), -1, -1, 0, "P", 60, "1.21.11", "x");
+		// the layout is the same at every GUI scale: 480x270 (x4), 640x360 (x3), 960x540 (x2), 1920x1080 (x1)
+		for (int[] size : new int[][] { { 480, 270 }, { 640, 360 }, { 960, 540 }, { 1920, 1080 } }) {
+			fired.clear();
+			StartupMenu m = new StartupMenu(fired::add);
+			J2D gg = new J2D(size[0], size[1], 1);
+			m.render(gg, -1, -1, telemetry());
+			assertArrayEquals(new int[] { 780, 496, 360, 48 }, m.rect("panel"), "virtual rect is independent of the window / GUI scale at " + size[0]);
+			float[] c = guiOf(m.space(), 960, 520);
+			assertTrue(m.click(c[0], c[1], 0));
+			assertEquals("panel", fired.get(0), "click maps 1:1 at " + size[0] + "x" + size[1]);
+		}
+		assertEquals(LuminosUiScaler.compute(1920, 1080).scale(), 1f);
+		assertEquals(0.25f, LuminosUiScaler.compute(480, 270).scale());
+		var wide = LuminosUiScaler.compute(2560, 1080);   // ultrawide: letterboxed, never stretched
+		assertEquals(1f, wide.scale());
+		assertEquals(320f, wide.offX());
+		assertEquals(960f, LuminosUiScaler.toVirtualX(1280, 2560, 1080), 0.01);
+
+		// keyboard: Down x3 reaches the Mods & Settings row, Enter fires it, H opens the HUD studio
+		StartupMenu kb = new StartupMenu(fired::add);
+		kb.render(new J2D(GUI_W, GUI_H, 1), -1, -1, telemetry());
 		fired.clear();
-		assertFalse(kb.key(257), "Enter with nothing focused does nothing");
+		assertFalse(kb.key(257));
 		for (int i = 0; i < 3; i++) assertTrue(kb.key(264));
 		assertEquals(2, kb.focusIndex());
 		assertTrue(kb.key(257));
 		assertEquals(List.of("panel"), fired);
 		assertTrue(kb.key(72));
 		assertEquals("hud", fired.get(fired.size() - 1));
-		assertTrue(kb.key(265) && kb.focusIndex() == 1, "Up moves back");
 
-		// The click on "Luminos Mod Panel" lands in LuminosMainMenuScreen.run(PANEL) -> new LuminosQuickPanelScreen(...): checked in source.
-		String screen = Files.readString(src("legacy/java/dev/luminos/client/LuminosMainMenuScreen.java"));
-		assertTrue(screen.contains("case MainMenuView.PANEL -> mc.setScreen(new LuminosQuickPanelScreen("), "PANEL opens the quick panel screen");
-		assertTrue(screen.contains("public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}"), "renderBackground is a no-op (no 1.21 blur)");
-		assertTrue(screen.contains("case MainMenuView.SINGLE -> mc.setScreen(new SelectWorldScreen(this))"));
-		assertTrue(screen.contains("case MainMenuView.MULTI -> mc.setScreen(new JoinMultiplayerScreen(this))"));
-		assertTrue(screen.contains("case MainMenuView.OPTIONS -> mc.setScreen(new OptionsScreen(this, mc.options))"));
+		// the click on Luminos Mods & Settings lands in LuminosMainMenuScreen.run(PANEL) -> new LuminosQuickPanelScreen(...)
+		String screen = read("legacy/java/dev/luminos/client/LuminosMainMenuScreen.java");
+		assertTrue(screen.contains("case StartupMenu.PANEL -> mc.setScreen(new LuminosQuickPanelScreen("));
+		assertTrue(screen.contains("public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}"), "renderBackground is a no-op: no 1.21 menu blur");
+		assertTrue(screen.contains("case StartupMenu.SINGLE -> mc.setScreen(new SelectWorldScreen(this))"));
+		assertTrue(screen.contains("case StartupMenu.MULTI, StartupMenu.QUICK -> mc.setScreen(new JoinMultiplayerScreen(this))"));
+		assertTrue(screen.contains("case StartupMenu.OPTIONS -> mc.setScreen(new OptionsScreen(this, mc.options))"));
+		assertTrue(screen.contains("case StartupMenu.HUD -> mc.setScreen(new HudEditorScreen(this))"));
+		assertTrue(screen.contains("Section.CAPES"), "3D Capes opens the quick panel on the Capes tab");
+		String mc = read("legacy/java/dev/luminos/client/mixin/MinecraftClientMixin.java");
+		assertTrue(mc.contains("@ModifyVariable(method = \"setScreen\", at = @At(\"HEAD\"), argsOnly = true)") && mc.contains("screen instanceof TitleScreen"));
+		assertTrue(read("legacy/java/dev/luminos/client/mixin/TitleScreenGuardMixin.java").contains("method = \"init\""));
 	}
 
-	@Test
-	void mixinsAreRegisteredAndPresent() throws Exception {
-		String legacy = Files.readString(src("legacy/resources/luminos-legacy.mixins.json"));
-		String shared = Files.readString(src("main/resources/luminos.mixins.json"));
-		String mod = Files.readString(src("main/resources/fabric.mod.json"));
-		assertTrue(mod.contains("\"luminos.mixins.json\"") && mod.contains("\"luminos-legacy.mixins.json\""));
-		assertTrue(shared.contains("\"TitleScreenMixin\""));
-		for (String m : List.of("MinecraftClientMixin", "KeyboardMixin", "TitleScreenGuardMixin")) {
-			assertTrue(legacy.contains("\"" + m + "\""), m + " is listed in luminos-legacy.mixins.json");
-			assertTrue(Files.exists(src("legacy/java/dev/luminos/client/mixin/" + m + ".java")));
-		}
-		assertTrue(Files.readString(src("legacy/java/dev/luminos/client/mixin/MinecraftClientMixin.java")).contains("@ModifyVariable(method = \"setScreen\""));
-		assertTrue(Files.readString(src("legacy/java/dev/luminos/client/mixin/MinecraftClientMixin.java")).contains("glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL)"));
-		assertTrue(Files.readString(src("legacy/java/dev/luminos/client/mixin/KeyboardMixin.java")).contains("@Inject(method = \"keyPress\", at = @At(\"HEAD\"), cancellable = true)"));
-		assertTrue(Files.readString(src("legacy/java/dev/luminos/client/mixin/TitleScreenGuardMixin.java")).contains("method = \"init\""));
-		// the quick panel owns no vanilla widget that could swallow a click or navigate away
-		String qp = Files.readString(src("legacy/java/dev/luminos/client/LuminosQuickPanelScreen.java"));
-		assertFalse(qp.contains("addRenderableWidget") || qp.contains("addDrawableChild"), "no invisible vanilla widgets in the quick panel");
-		assertTrue(qp.contains("public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}"));
-	}
-
-	// ------------------------------------------------------------------ Test 2: Right Ctrl
-	/** A tiny model of "what screen is open", driven by the exact pure rule the key hook, the poll and the screens all call. */
+	// ------------------------------------------------------------------ Test 3: Right Shift / Right Ctrl
 	static final class Game {
-		PanelRouting.Where where; boolean inWorld; PanelRouting.Where underPanel;
+		PanelRouting.Where where; final boolean inWorld; PanelRouting.Where under;
 		Game(PanelRouting.Where w, boolean inWorld) { this.where = w; this.inWorld = inWorld; }
-		/** @return whether the key event is consumed */
 		boolean press(int key) {
 			if (!Hotkeys.opensPanel(key)) return false;
 			switch (PanelRouting.route(where, inWorld)) {
-				case OPEN -> { underPanel = where; where = PanelRouting.Where.PANEL; return true; }
-				case CLOSE -> { where = underPanel == null ? PanelRouting.Where.WORLD : underPanel; underPanel = null; return true; }
+				case OPEN -> { under = where; where = PanelRouting.Where.PANEL; return true; }
+				case CLOSE -> { where = under; return true; }
 				default -> { return false; }
 			}
 		}
 	}
 
 	@Test
-	void rightCtrlToggle() {
-		assertTrue(Hotkeys.opensPanel(345) && Hotkeys.opensPanel(344), "Right Ctrl and Right Shift open the panel");
-		assertFalse(Hotkeys.opensPanel(341), "Left Ctrl does not");
-		for (PanelRouting.Where start : List.of(PanelRouting.Where.MAIN_MENU, PanelRouting.Where.WORLD, PanelRouting.Where.TITLE, PanelRouting.Where.PAUSE)) {
-			Game gm = new Game(start, true);
-			assertTrue(gm.press(345), "open from " + start);
-			assertEquals(PanelRouting.Where.PANEL, gm.where);
-			assertTrue(gm.press(345), "close again");
-			assertEquals(start, gm.where, "closing returns to " + start);
+	void test3_RightShiftAndRightCtrlToggleQuickPanel() throws Exception {
+		assertEquals(344, Hotkeys.RIGHT_SHIFT);
+		assertEquals(345, Hotkeys.RIGHT_CTRL);
+		assertEquals(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT, Hotkeys.RIGHT_SHIFT);
+		assertEquals(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL, Hotkeys.RIGHT_CTRL);
+		assertFalse(Hotkeys.opensPanel(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT) || Hotkeys.opensPanel(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL), "left keys never open it");
+		for (int key : new int[] { org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL }) {
+			Game world = new Game(PanelRouting.Where.WORLD, true);
+			assertTrue(world.press(key));
+			assertEquals(PanelRouting.Where.PANEL, world.where, "opens in the world");
+			assertTrue(world.press(key));
+			assertEquals(PanelRouting.Where.WORLD, world.where, "pressing it again closes it cleanly, back to the game");
+			Game menu = new Game(PanelRouting.Where.MAIN_MENU, false);
+			assertTrue(menu.press(key));
+			assertEquals(PanelRouting.Where.PANEL, menu.where, "opens over the Luminos main menu");
+			assertTrue(menu.press(key));
+			assertEquals(PanelRouting.Where.MAIN_MENU, menu.where);
+			assertFalse(new Game(PanelRouting.Where.WORLD, false).press(key), "no world, no bare in-game panel");
+			assertFalse(new Game(PanelRouting.Where.OTHER, true).press(key), "chat / inventory are never hijacked");
 		}
-		assertFalse(new Game(PanelRouting.Where.WORLD, false).press(345), "no world loaded: nothing to open over");
-		assertFalse(new Game(PanelRouting.Where.OTHER, true).press(345), "chat/inventory/options are never hijacked");
+		// the real hooks: raw key mixin (consuming), per-frame rising-edge poll, H opens the HUD studio, recorder is not hijacked
+		String kb = read("legacy/java/dev/luminos/client/mixin/KeyboardMixin.java");
+		assertTrue(kb.contains("@Inject(method = \"keyPress\", at = @At(\"HEAD\"), cancellable = true)"));
+		assertTrue(kb.contains("GLFW.GLFW_KEY_H") && kb.contains("QuickPanelToggle.pressHud()"));
+		String poll = read("legacy/java/dev/luminos/client/mixin/MinecraftClientMixin.java");
+		assertTrue(poll.contains("glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_CONTROL)") && poll.contains("glfwGetKey(handle, GLFW.GLFW_KEY_RIGHT_SHIFT)") && poll.contains("!luminos$rCtrlWasDown"), "rising-edge poll");
+		String toggle = read("legacy/java/dev/luminos/client/QuickPanelToggle.java");
+		assertTrue(toggle.contains("q.recording()") && toggle.contains("mc.screen != null"), "H only with no screen open; the recorder wins over the open/close key");
+		String qp = read("legacy/java/dev/luminos/client/LuminosQuickPanelScreen.java");
+		assertTrue(qp.contains("view.key(code, ctrl)") && !qp.contains("addRenderableWidget"), "Ctrl+K reaches the view; no vanilla widgets underneath");
 	}
 
-	// ------------------------------------------------------------------ Test 3: tabs
+	// ------------------------------------------------------------------ Test 4: sidebar + search
 	@Test
-	void quickPanelTabSwitch() throws Exception {
-		Exits e = Exits.none();
-		ModPanelView v = panel(e);
-		frame(v, -1, -1);
-		assertEquals(ModPanelView.Cat.ALL, v.cat);
-		frame(v, -1, -1);
-		for (int i = 0; i < 6; i++) v.scroll(GUI_W / 2.0, GUI_H / 2.0, -3);   // scroll the grid first
-		frame(v, -1, -1);
-		assertTrue(v.scrollOffsetPx() > 0 || v.maxScrollPx() == 0, "grid scrolled (or fits without scrolling)");
-		for (ModPanelView.Cat c : List.of(ModPanelView.Cat.HUD, ModPanelView.Cat.RENDER, ModPanelView.Cat.PVP, ModPanelView.Cat.FPS, ModPanelView.Cat.ALL)) {
-			click(v, "tab:" + c.name(), 0);
-			assertEquals(c, v.cat, "tab " + c + " selected by a real click");
-			assertEquals(0f, v.scrollOffsetPx(), "switching tab resets the scroll");
-			assertNull(v.expanded());
-			List<Feature> shown = v.visible();
-			assertFalse(shown.isEmpty(), c + " has modules");
-			assertTrue(shown.stream().allMatch(c::has), "list filtered to " + c);
-			if (c != ModPanelView.Cat.ALL) assertTrue(shown.size() < Features.ALL.size(), c + " is a strict subset");
-			for (int i = 0; i < 4; i++) v.scroll(GUI_W / 2.0, GUI_H / 2.0, -2);
-			frame(v, -1, -1);
-			assertTrue(v.visible().stream().allMatch(c::has), "still filtered after scrolling");
+	void test4_OneConfigSidebarCategorySwitchingAndSearch() throws Exception {
+		assertEquals(42, LuminosModuleRegistry.ALL.size());
+		OneConfigPanel p = panel(Exits.none());
+		frame(p, -1, -1);
+		int[] expected = { 42, 18, 10, 7, 7 };
+		Section[] mods = { Section.ALL, Section.HUD, Section.RENDER, Section.PVP, Section.QOL };
+		for (int i = 0; i < mods.length; i++) {
+			click(p, "nav:" + mods[i].name(), 0);
+			assertEquals(mods[i], p.section());
+			assertEquals(expected[i], p.visibleModules().size(), mods[i].label);
+			if (i > 0) for (Module m : p.visibleModules()) assertEquals(mods[i].name(), m.cat.name(), m.id + " is in " + mods[i]);
 		}
-		assertEquals(0, e.total(), "tab clicks never leave the panel");
+		click(p, "nav:CAPES", 0);
+		assertEquals(Section.CAPES, p.section());
+		assertNotNull(p.rect("cape:0"), "cape cards are listed");
+		click(p, "cape:2", 0);
+		assertEquals(2f, Config.num("v5.cape", -1));
+		assertNull(p.activeSettingsModule());
+
+		click(p, "nav:ALL", 0);
+		click(p, "star:fps", 0);
+		click(p, "star:zoom", 0);
+		click(p, "nav:FAVORITES", 0);
+		assertEquals(Section.FAVORITES, p.section());
+		assertEquals(Set.of("fps", "zoom"), new HashSet<>(p.visibleModules().stream().map(m -> m.id).toList()));
+		click(p, "nav:KEYBINDS", 0);
+		assertEquals(Section.KEYBINDS, p.section());
+		assertNotNull(p.rect("keyrow:zoom.key"), "the keybind overview lists the Zoom recorder");
+		assertNotNull(p.rect("keyrow:freelook.key"));
+
+		// search: Ctrl+K focuses, typing filters modules AND settings live
+		click(p, "nav:ALL", 0);
+		assertFalse(p.searchFocused());
+		assertTrue(p.key(75, true), "Ctrl+K");
+		assertTrue(p.searchFocused());
+		for (char ch : "Keystrokes".toCharArray()) assertTrue(p.type(ch));
+		assertEquals("Keystrokes", p.query());
+		assertEquals(List.of("keystrokes"), p.visibleModules().stream().map(m -> m.id).toList());
+		frame(p, -1, -1);
+		assertNotNull(p.rect("card:keystrokes"));
+		assertNull(p.rect("card:fps"), "filtered cards are not even registered");
+		p.setQuery("pressed color");   // a setting label, not a module name
+		assertEquals(List.of("keystrokes"), p.visibleModules().stream().map(m -> m.id).toList(), "search reaches into settings");
+		p.setQuery("zzz");
+		assertTrue(p.visibleModules().isEmpty());
+		p.setQuery("");
+		assertEquals(42, p.visibleModules().size());
+		click(p, "profile", 0);   // profile pill cycles presets and applies them in one click
+		assertEquals(1, LuminosModuleRegistry.profileIndex());
+		assertTrue(LuminosModuleRegistry.byId("fullbright").enabled() && !LuminosModuleRegistry.byId("keystrokes").enabled(), "Max FPS profile applied");
 	}
 
-	// ------------------------------------------------------------------ Test 4: in-place toggle, no pop-out
+	// ------------------------------------------------------------------ Test 5: in-place toggles
 	@Test
-	void quickPanelInPlaceToggleNoPopOut() throws Exception {
-		Exits e = Exits.none();
-		ModPanelView v = panel(e);
-		String perf = Features.ALL.stream().filter(f -> f.group == Feature.Group.PERFORMANCE).findFirst().orElseThrow().id;
-		for (String id : List.of(perf, "fullbright", "keystrokes", "cps", "zoom")) {
-			Feature f = Features.byId(id);
-			assertNotNull(f, id);
-			v.setCategory(ModPanelView.Cat.ALL);
-			v.setQuery(f.name);                      // brings the card to the top of the grid
-			frame(v, -1, -1);
-			boolean before = f.on();
-			click(v, "card:" + id, 0);
-			assertEquals(!before, f.on(), id + " flipped on the first click");
-			click(v, "card:" + id, 0);
-			assertEquals(before, f.on(), id + " flipped back on the second click");
-			click(v, "toggle:" + id, 0);
-			assertEquals(!before, f.on(), id + " switch flips it too");
-			click(v, "toggle:" + id, 0);
-			assertEquals(before, f.on());
-			assertEquals(0, e.total(), "no exit callback (= no other screen) fired for " + id);
+	void test5_InPlaceToggleAndFavoriteNeverPopOutScreen() throws Exception {
+		Exits exits = Exits.none();
+		OneConfigPanel p = panel(exits);
+		frame(p, -1, -1);
+		for (String id : List.of("fps", "keystrokes", "fullbright", "zoom", "toggle_sprint", "freelook", "raw_input", "chatting")) {
+			Module m = LuminosModuleRegistry.byId(id);
+			p.revealModule(id);
+			frame(p, -1, -1);
+			float scrollBefore = p.scrollPx();
+			boolean before = m.enabled();
+			int[] sw = p.rect("toggle:" + id);
+			assertEquals(40, sw[2]); assertEquals(22, sw[3]);
+			click(p, "toggle:" + id, 0);
+			assertEquals(!before, m.enabled(), id + " flipped in place");
+			assertNull(p.activeSettingsModule(), id + ": the toggle never opens sub-settings");
+			assertEquals(scrollBefore, p.scrollPx(), "no scroll jump");
+			click(p, "toggle:" + id, 0);
+			assertEquals(before, m.enabled(), id + " flips back");
 		}
+		assertEquals(0, exits.closed().get() + exits.editor().get(), "no screen change callback ran: the menu never popped out");
+
+		// favourites: in place, scroll offset untouched
+		p.revealModule("ping");
+		frame(p, -1, -1);
+		float sc = p.scrollPx();
+		boolean fav = LuminosModuleRegistry.byId("ping").favorite();
+		click(p, "star:ping", 0);
+		assertEquals(!fav, LuminosModuleRegistry.byId("ping").favorite());
+		assertEquals(sc, p.scrollPx(), "favouriting does not jump the scroll offset");
+		assertNull(p.activeSettingsModule());
+		assertTrue(Config.get().favourites.contains("ping"));
+
+		// right click on a switch is swallowed (never reaches the card's right-click handler underneath)
+		boolean fpsOn = LuminosModuleRegistry.byId("fps").enabled();
+		p.revealModule("fps");
+		frame(p, -1, -1);
+		float[] c = centerOf(p, "toggle:fps");
+		assertTrue(p.click(c[0], c[1], 1));
+		assertNull(p.activeSettingsModule());
+		assertEquals(fpsOn, LuminosModuleRegistry.byId("fps").enabled());
+
+		// a card scrolled half under the header cannot receive a click aimed at the header area (strict 174..970 clipping)
+		p.setSection(Section.ALL);
+		p.scrollVirtual(1000, 500, -2.5);   // 150 px down
+		frame(p, -1, -1);
+		int[] t = p.rect("toggle:fps");
+		assertTrue(t[1] < OneConfigPanel.VIEW_TOP, "this toggle now sits under the header: y=" + t[1]);
+		boolean before = LuminosModuleRegistry.byId("fps").enabled();
+		float[] hid = guiOf(p.space(), t[0] + 20, t[1] + 11);
+		p.click(hid[0], hid[1], 0);
+		assertEquals(before, LuminosModuleRegistry.byId("fps").enabled(), "clipped card is not clickable above 174");
+		assertEquals(0, exits.closed().get(), "and the header area did not close the menu either");
 	}
 
-	// ------------------------------------------------------------------ Test 5: inline drawer
+	// ------------------------------------------------------------------ Test 6: inline settings + HUD studio
 	@Test
-	void quickPanelInlineSettingsDrawer() throws Exception {
-		Exits e = Exits.none();
-		ModPanelView v = panel(e);
-		v.setQuery("keystrokes");
-		frame(v, -1, -1);
-		click(v, "card:keystrokes", 1);   // right click opens the drawer
-		assertNotNull(v.expanded());
-		assertEquals("keystrokes", v.expanded().id);
-		click(v, "gear:keystrokes", 0);   // the gear closes it again
-		assertNull(v.expanded());
-		click(v, "gear:keystrokes", 0);   // and opens it
-		assertEquals("keystrokes", v.expanded().id);
-		assertEquals(0, e.total(), "the drawer is inline: nothing was opened");
+	void test6_InlineSubSettingsPanelAndHudEditorDragSnap() throws Exception {
+		Exits exits = Exits.none();
+		OneConfigPanel p = panel(exits);
+		frame(p, -1, -1);
+		p.revealModule("keystrokes");
+		click(p, "card:keystrokes", 0);
+		assertNotNull(p.activeSettingsModule());
+		assertEquals("keystrokes", p.activeSettingsModule().id, "the card body opens the inline pane in the same modal");
+		assertEquals(0, exits.closed().get() + exits.editor().get(), "no screen change");
+		Module ks = LuminosModuleRegistry.byId("keystrokes");
 
-		// drag the real Scale slider (bound to the widget's saved scale) from 10% to 90% of its track
-		int[] r = v.rect("slider:@scale");
-		assertNotNull(r, "Scale slider is drawn in the drawer");
-		HudModule ks = Modules.ALL.stream().filter(m -> m.id().equals("keystrokes")).findFirst().orElseThrow();
-		int y = r[1] + r[3] / 2, x10 = r[0] + 4 + (int) ((r[2] - 8) * 0.10), x90 = r[0] + 4 + (int) ((r[2] - 8) * 0.90);
-		assertTrue(v.click(x10, y, 0));
-		float low = Config.get().of(ks).scale;
-		assertTrue(v.drag(x90, y));
-		v.release();
-		float high = Config.get().of(ks).scale;
-		assertTrue(low <= 0.7f && high >= 1.7f && high > low, "slider moved the scale: " + low + " -> " + high);
-		frame(v, -1, -1);
-		assertEquals("keystrokes", v.expanded().id);
-		assertEquals(0, e.total());
-		Config.get().of(ks).scale = 1f;
+		// slider: click-to-jump, then drag
+		Setting fade = ks.settings.stream().filter(s -> s.key.equals("fade")).findFirst().orElseThrow();
+		frame(p, -1, -1);
+		int[] tr = p.rect("slider:keystrokes.fade");
+		float[] a = guiOf(p.space(), tr[0] + 12 + (tr[2] - 24) * 0.20, tr[1] + 20);
+		assertTrue(p.click(a[0], a[1], 0));
+		assertEquals(20f, ks.get(fade), 5f, "click-to-jump");
+		float[] b = guiOf(p.space(), tr[0] + 12 + (tr[2] - 24) * 0.80, tr[1] + 20);
+		assertTrue(p.drag(b[0], b[1]));
+		p.release();
+		assertEquals(80f, ks.get(fade), 5f, "dragged to 80%");
+		frame(p, Math.round(b[0]), Math.round(b[1]));
+
+		// scale slider writes the engine's own HUD scale (wired setting, not a decoration)
+		Setting scale = ks.settings.get(0);
+		assertTrue(ks.engineBound(scale));
+		frame(p, -1, -1);
+		int[] st = p.rect("slider:keystrokes.@scale");
+		float[] sc = guiOf(p.space(), st[0] + 12 + (st[2] - 24) * 1.0, st[1] + 20);
+		p.click(sc[0], sc[1], 0); p.release();
+		assertEquals(2.0f, Config.get().of(HudLayout.specWidgets().stream().filter(w -> w.id.equals("keystrokes")).findFirst().orElseThrow().module).scale, 0.001f);
+
+		// colour picker: hue, saturation/brightness, preset swatch, live hex
+		Setting pressed = ks.settings.stream().filter(s -> s.key.equals("pressed")).findFirst().orElseThrow();
+		frame(p, -1, -1);
+		click(p, "swatch:keystrokes.pressed:1", 0);
+		assertEquals("#38BDF8FF", ks.hex(pressed));
+		frame(p, -1, -1);
+		int[] sv = p.rect("sv:keystrokes.pressed");
+		float[] corner = guiOf(p.space(), sv[0] + sv[2] - 1, sv[1] + 1);
+		p.click(corner[0], corner[1], 0); p.release();
+		float[] hsba = ks.hsba(pressed);
+		assertEquals(1f, hsba[1], 0.02f); assertEquals(1f, hsba[2], 0.02f);
+
+		// keybind recorder
+		click(p, "key:keystrokes.vis", 0);
+		assertTrue(p.recording());
+		assertTrue(p.key(86, false));
+		assertFalse(p.recording());
+		Setting vis = ks.settings.stream().filter(s -> s.key.equals("vis")).findFirst().orElseThrow();
+		assertEquals("V", ks.valueText(vis));
+		click(p, "key:keystrokes.vis", 0);
+		p.key(256, false);   // ESC clears
+		assertEquals("None", ks.valueText(vis));
+
+		// copy / paste / reset
+		click(p, "copy", 0);
+		ks.set(fade, 10);
+		click(p, "paste", 0);
+		assertEquals(80f, ks.get(fade), 5f, "paste restores the copied value");
+		click(p, "reset", 0);
+		assertEquals(fade.def, ks.get(fade), 0.01f, "reset to default");
+
+		boolean masterBefore = ks.enabled();
+		click(p, "master", 0);   // master switch in the sub-settings header, still in place
+		assertEquals(!masterBefore, ks.enabled());
+		assertNotNull(p.activeSettingsModule(), "the master switch does not leave the inline pane");
+		click(p, "back", 0);
+		assertNull(p.activeSettingsModule(), "Back to Mods");
+		assertEquals(0, exits.closed().get() + exits.editor().get());
+
+		// ---- HUD studio: drag with magnetic centre snap, scroll scaling, right-click menu
+		AtomicReference<String> configured = new AtomicReference<>();
+		AtomicInteger adds = new AtomicInteger(), done = new AtomicInteger();
+		HudStudio st2 = new HudStudio(done::incrementAndGet, configured::set, adds::incrementAndGet);
+		LuminosModuleRegistry.byId("keystrokes").setEnabled(true);
+		for (int i = 0; i < 2; i++) { J2D g = newFrame(true); st2.render(g, MC, -1, -1); }
+		HudLayout.Widget w = st2.widget("keystrokes");
+		int[] bb = st2.bounds(MC, w);
+		LuminosUiScaler.Space sp = st2.space();
+		float[] press = guiOf(sp, bb[0] + bb[2] / 2.0, bb[1] + bb[3] / 2.0);
+		assertTrue(st2.click(press[0], press[1], 0), "pressing the widget starts a drag");
+		// the widget was grabbed at its centre: move the pointer so its centre lands 3 virtual px right of the screen centre line
+		float[] mv = guiOf(sp, 963, 700 + bb[3] / 2.0);
+		assertTrue(st2.drag(mv[0], mv[1]));
+		int[] snapped = st2.bounds(MC, w);
+		assertEquals(960 - snapped[2] / 2, snapped[0], "magnetic centre snap: x == 960 - width/2");
+		assertTrue(st2.guideAt(true, 960), "the vertical centre guide is drawn");
+		for (int i = 0; i < 2; i++) { J2D g = newFrame(true); st2.render(g, MC, Math.round(mv[0]), Math.round(mv[1])); }
+		st2.release();
+
+		float s0 = w.scale();
+		float[] over = guiOf(sp, snapped[0] + snapped[2] / 2.0, snapped[1] + snapped[3] / 2.0);
+		assertTrue(st2.scroll(over[0], over[1], 1));
+		assertEquals(s0 + 0.1f, w.scale(), 0.001f, "scroll up scales up");
+		for (int i = 0; i < 40; i++) st2.scroll(over[0], over[1], 1);
+		assertEquals(2.5f, w.scale(), 0.001f, "clamped to 2.50x");
+		for (int i = 0; i < 60; i++) st2.scroll(over[0], over[1], -1);
+		assertEquals(0.5f, w.scale(), 0.001f, "clamped to 0.50x");
+		w.setScale(1f);
+
+		// right-click context menu: Configure HUD Settings hands the widget's module id to the quick panel
+		for (int i = 0; i < 2; i++) { J2D g = newFrame(true); st2.render(g, MC, -1, -1); }
+		int[] fb = st2.bounds(MC, st2.widget("fps"));
+		float[] fc = guiOf(sp, fb[0] + fb[2] / 2.0, fb[1] + fb[3] / 2.0);
+		assertTrue(st2.click(fc[0], fc[1], 1));
+		assertTrue(st2.menuOpen());
+		{ J2D g = newFrame(true); st2.render(g, MC, -1, -1); }
+		int[] m0 = st2.rect("menu:0");
+		assertNotNull(m0);
+		assertNotNull(st2.rect("menu:1"));
+		assertNotNull(st2.rect("menu:2"));
+		float[] mc0 = guiOf(sp, m0[0] + m0[2] / 2.0, m0[1] + m0[3] / 2.0);
+		assertTrue(st2.click(mc0[0], mc0[1], 0));
+		assertEquals("fps", configured.get());
+		// toolbar
+		{ J2D g = newFrame(true); st2.render(g, MC, -1, -1); }
+		float[] dn = guiOf(sp, st2.rect("done")[0] + 20, st2.rect("done")[1] + 16);
+		assertTrue(st2.click(dn[0], dn[1], 0));
+		assertEquals(1, done.get());
+		boolean snapBefore = st2.snap();
+		float[] sn = guiOf(sp, st2.rect("snap")[0] + 20, st2.rect("snap")[1] + 16);
+		st2.click(sn[0], sn[1], 0);
+		assertEquals(!snapBefore, st2.snap());
 	}
 
-	// ------------------------------------------------------------------ renders
-	static Path src(String rel) { return Path.of(System.getProperty("luminos.src.dir", "."), "src", rel); }
-
+	// ------------------------------------------------------------------ the six renders
 	static File out(String name) throws Exception {
 		File dir = new File(System.getProperty("luminos.rounds.dir", "build/renders"));
 		dir.mkdirs();
-		return new File(dir, name + "-" + System.getProperty("luminos.round", "1") + ".png");
-	}
-
-	/** A Minecraft object with no window, player or level: the HUD modules fall back to their built-in sample data, exactly like the editor preview. */
-	static net.minecraft.client.Minecraft headlessMc() throws Exception {
-		var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-		f.setAccessible(true);
-		Hud.previewSize(GUI_W, GUI_H);
-		J2D metrics = new J2D(1, 1, 1);
-		HudModule.previewMeasure(metrics::textWidth);
-		return (net.minecraft.client.Minecraft) ((sun.misc.Unsafe) f.get(null)).allocateInstance(net.minecraft.client.Minecraft.class);
+		return new File(dir, "mc-r" + System.getProperty("luminos.round", "1") + "-" + name + ".png");
 	}
 
 	static void believableState() {
-		for (Feature f : Features.ALL) {
-			String n = f.name.toLowerCase();
-			f.set.accept(n.contains("keystroke") || n.contains("cps") || n.contains("fps") || n.contains("coordinates") || n.contains("fullbright") || n.contains("zoom") || n.contains("armor") || n.contains("minimap") || n.contains("sprint") || n.contains("potion") || n.contains("health"));
-		}
+		LuminosModuleRegistry.applyProfile(0);
+		for (String id : List.of("coords", "minimap", "server_ip", "scoreboard")) LuminosModuleRegistry.byId(id).setEnabled(true);
+		for (String id : List.of("fps", "keystrokes", "fullbright", "freelook")) { Module m = LuminosModuleRegistry.byId(id); if (!m.favorite()) m.toggleFavorite(); }
 	}
 
 	@Test
-	void renderStartupScreen() throws Exception {
+	void renderSixClientStates() throws Exception {
 		believableState();
-		MainMenuView menu = new MainMenuView(id -> {});
+		// 1. startup
+		StartupMenu menu = new StartupMenu(id -> {});
 		J2D g = null;
-		int[] panelRow = null;
-		for (int i = 0; i < 8; i++) {
-			g = new J2D(GUI_W, GUI_H, SCALE);
-			menu.render(g, panelRow == null ? -1 : panelRow[0] + panelRow[2] / 2, panelRow == null ? -1 : panelRow[1] + panelRow[3] / 2, 0, "PlayerOne", 144, "1.21.11", "Sodium + Luminos Native Mixins");
-			panelRow = menu.rect("panel");
-		}
-		g.save(out("mc-startup-screen"));
-	}
+		for (int i = 0; i < 8; i++) { g = new J2D(GUI_W, GUI_H, SCALE); float[] hov = guiOf(menu.space(), 960, 522); menu.render(g, Math.round(hov[0]), Math.round(hov[1]), telemetry()); }
+		g.save(out("01-mc-startup-screen"));
 
-	@Test
-	void renderQuickPanel() throws Exception {
-		believableState();
-		var mc = headlessMc();
-		ModPanelView v = panel(Exits.none());
-		v.openSettings("keystrokes");
-		J2D g = null;
-		for (int i = 0; i < 2; i++) { g = new J2D(GUI_W, GUI_H, SCALE); WorldBackdrop.draw(g); Hud.drawAll(g, mc, true); v.render(g, -1, -1); }
-		int[] cps = mid(v.rect("card:cps"));   // hover a card, as a player's cursor would
-		for (int i = 0; i < 2; i++) { g = new J2D(GUI_W, GUI_H, SCALE); WorldBackdrop.draw(g); Hud.drawAll(g, mc, true); v.render(g, cps[0], cps[1]); }
-		g.save(out("mc-quick-panel"));
-	}
+		// 2. all mods, a card hovered
+		OneConfigPanel p = panel(Exits.none());
+		frame(p, -1, -1);
+		int[] cps = p.rect("card:cps");
+		float[] hc = guiOf(p.space(), cps[0] + 200, cps[1] + 40);
+		frame(p, Math.round(hc[0]), Math.round(hc[1])).save(out("02-mc-oneconfig-all-mods"));
 
-	@Test
-	void renderHudStudio() throws Exception {
+		// 3. PvP filtered, search focused
+		p.setSection(Section.PVP);
+		p.focusSearch();
+		frame(p, -1, -1).save(out("03-mc-oneconfig-pvp-filtered"));
+
+		// 4. inline sub-settings for Keystrokes
+		OneConfigPanel q = panel(Exits.none());
+		q.openSettings("keystrokes");
+		Module ks = LuminosModuleRegistry.byId("keystrokes");
+		ks.set(ks.settings.stream().filter(s -> s.key.equals("fade")).findFirst().orElseThrow(), 72);
+		ks.setArgb(ks.settings.stream().filter(s -> s.key.equals("pressed")).findFirst().orElseThrow(), 0xFF5B7CFF);
+		ks.set(ks.settings.stream().filter(s -> s.key.equals("vis")).findFirst().orElseThrow(), 86);
+		frame(q, -1, -1).save(out("04-mc-oneconfig-subsettings"));
+
+		// 5. HUD studio: Keystrokes dragged onto the centre line, context menu open on Ping
+		HudStudio st = new HudStudio(() -> {}, id -> {}, () -> {});
+		LuminosModuleRegistry.byId("speed").setEnabled(true);
+		for (int i = 0; i < 2; i++) st.render(newFrame(true), MC, -1, -1);
+		HudLayout.Widget w = st.widget("keystrokes");
+		int[] bb = st.bounds(MC, w);
+		float[] press = guiOf(st.space(), bb[0] + bb[2] / 2.0, bb[1] + bb[3] / 2.0);
+		st.click(press[0], press[1], 0);
+		float[] mv = guiOf(st.space(), 963, 640);
+		st.drag(mv[0], mv[1]);
+		for (int i = 0; i < 2; i++) st.render(newFrame(true), MC, -1, -1);
+		int[] pb = st.bounds(MC, st.widget("ping"));
+		float[] pc = guiOf(st.space(), pb[0] + pb[2] / 2.0, pb[1] + pb[3] / 2.0);
+		st.click(pc[0], pc[1], 1);
+		J2D sg = null;
+		for (int i = 0; i < 2; i++) { sg = newFrame(true); st.render(sg, MC, -1, -1); }
+		sg.save(out("05-mc-hud-editor-studio"));
+		st.release();
+		Config.replace(new Config());
 		believableState();
-		var mc = headlessMc();
-		HudEditor ed = new HudEditor(() -> {});
-		J2D g = null;
-		// really grab the Keystrokes widget and drag it toward the centre line, so the magnetic guide is drawn by the editor itself
-		HudModule ks = Modules.ALL.stream().filter(m -> m.id().equals("keystrokes")).findFirst().orElseThrow();
-		for (int i = 0; i < 2; i++) { g = new J2D(GUI_W, GUI_H, SCALE); WorldBackdrop.draw(g); ed.render(g, mc, -1, -1); }
-		int[] b = Hud.bounds(mc, ks, Config.get().of(ks));
-		int px = b[0] + b[2] / 2, py = b[1] + b[3] / 2;
-		assertTrue(ed.click(mc, px, py, 0), "pressing the widget starts a drag");
-		int tx = GUI_W / 2 + 3, ty = GUI_H / 2 + 60;   // 3 px off centre: inside the magnet, so it must snap
-		assertTrue(ed.drag(mc, tx, ty));
-		for (int i = 0; i < 2; i++) { g = new J2D(GUI_W, GUI_H, SCALE); WorldBackdrop.draw(g); ed.render(g, mc, tx, ty); }
-		int[] snapped = Hud.bounds(mc, ks, Config.get().of(ks));
-		assertEquals(GUI_W / 2, snapped[0] + snapped[2] / 2, 2, "the widget snapped its centre onto the centre guide");
-		g.save(out("mc-hud-studio"));
-		ed.release();
+
+		// 6. gameplay: widgets over the world, no menu open
+		for (String id : List.of("armor", "potions", "ping")) LuminosModuleRegistry.byId(id).setEnabled(true);
+		J2D gp = null;
+		for (int i = 0; i < 2; i++) { gp = newFrame(true); HudLayout.drawAll(gp, MC, true, m -> false); }
+		gp.save(out("06-mc-ingame-gameplay-hud"));
+		for (String n : List.of("01-mc-startup-screen", "02-mc-oneconfig-all-mods", "03-mc-oneconfig-pvp-filtered", "04-mc-oneconfig-subsettings", "05-mc-hud-editor-studio", "06-mc-ingame-gameplay-hud"))
+			assertTrue(out(n).length() > 20_000, n + " rendered");
+		var img = javax.imageio.ImageIO.read(out("01-mc-startup-screen"));
+		assertEquals(1920, img.getWidth());
+		assertEquals(1080, img.getHeight());
 	}
 }

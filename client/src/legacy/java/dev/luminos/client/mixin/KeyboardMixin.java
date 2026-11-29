@@ -23,6 +23,7 @@ public abstract class KeyboardMixin {
 		if (mc == null || mc.getWindow() == null || window != mc.getWindow().handle()) return;
 		if (action != GLFW.GLFW_PRESS) return;
 		int key = event.key();
+		if (key == GLFW.GLFW_KEY_H && (event.modifiers() & 7) == 0 && QuickPanelToggle.pressHud()) { ci.cancel(); return; }
 		if (key != GLFW.GLFW_KEY_RIGHT_CONTROL && key != GLFW.GLFW_KEY_RIGHT_SHIFT && !QuickPanelToggle.isPanelKey(key)) return;
 		if (QuickPanelToggle.press(key)) ci.cancel();
 	}

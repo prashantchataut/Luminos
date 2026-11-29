@@ -1,12 +1,15 @@
 package dev.luminos.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.luminos.client.ui.OneConfigPanel;
+import dev.luminos.client.ui.StartupMenu;
+import dev.luminos.client.ui.UiTheme;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -18,11 +21,12 @@ import net.minecraft.sounds.SoundEvents;
  * The Luminos startup screen. It is not a layer on vanilla's TitleScreen: {@code MinecraftClientMixin} swaps every TitleScreen for this
  * class in {@code setScreen}, and {@code TitleScreenGuardMixin} redirects {@code TitleScreen.init} here as a safety net.
  *
- * <p>No widgets are registered. {@link MainMenuView} paints every control and registers its hit rectangle in the same call, so a click
- * can only land on what was drawn. Vanilla's background (panorama / blur) is suppressed with a no-op {@link #renderBackground}.
+ * <p>No widgets are registered. {@link StartupMenu} paints every control in the virtual 1920x1080 space and registers its hit rectangle in
+ * the same call, so a click can only land on what was drawn. Vanilla's background (panorama / blur) is suppressed with a no-op
+ * {@link #renderBackground}.
  */
 public final class LuminosMainMenuScreen extends Screen {
-	private final MainMenuView view = new MainMenuView(this::run);
+	private final StartupMenu view = new StartupMenu(this::run);
 	private long lastFrame = System.nanoTime();
 	private float fps = 60f;
 
@@ -39,13 +43,14 @@ public final class LuminosMainMenuScreen extends Screen {
 	private void run(String id) {
 		Minecraft mc = Minecraft.getInstance();
 		switch (id) {
-			case MainMenuView.SINGLE -> mc.setScreen(new SelectWorldScreen(this));
-			case MainMenuView.MULTI -> mc.setScreen(new JoinMultiplayerScreen(this));
-			case MainMenuView.PANEL -> mc.setScreen(new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this));
-			case MainMenuView.HUD -> mc.setScreen(new HudEditorScreen(this));
-			case MainMenuView.CAPES -> mc.setScreen(new LuminosCosmeticsScreen(this));
-			case MainMenuView.OPTIONS -> mc.setScreen(new OptionsScreen(this, mc.options));
-			case MainMenuView.QUIT -> mc.stop();
+			case StartupMenu.SINGLE -> mc.setScreen(new SelectWorldScreen(this));
+			case StartupMenu.MULTI, StartupMenu.QUICK -> mc.setScreen(new JoinMultiplayerScreen(this));
+			case StartupMenu.PANEL -> mc.setScreen(new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this));
+			case StartupMenu.HUD -> mc.setScreen(new HudEditorScreen(this));
+			case StartupMenu.CAPES -> mc.setScreen(new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this).showSection(OneConfigPanel.Section.CAPES));
+			case StartupMenu.OPTIONS -> mc.setScreen(new OptionsScreen(this, mc.options));
+			case StartupMenu.QUIT -> mc.stop();
+			case StartupMenu.THEME -> UiTheme.cycleTheme();
 			default -> { }
 		}
 	}
@@ -60,9 +65,12 @@ public final class LuminosMainMenuScreen extends Screen {
 		fps += ((1e9f / Math.max(1, now - lastFrame)) - fps) * 0.05f;
 		lastFrame = now;
 		String who = minecraft.getUser() == null ? "" : minecraft.getUser().getName();
-		boolean sodium = FabricLoader.getInstance().isModLoaded("sodium");
-		String engine = sodium ? "Sodium + Native Engine Active" : "Native Engine Active";   // only claims Sodium when it is really loaded
-		view.render(new Adapter(g), mx, my, System.currentTimeMillis(), who, Math.round(fps), WindowBrand.mcVersion(), engine);
+		Runtime rt = Runtime.getRuntime();
+		int perf = 0;
+		for (Feature f : Features.ALL) if (f.group == Feature.Group.PERFORMANCE && f.on()) perf++;
+		var t = new StartupMenu.Telemetry(who, "Session", Math.round(fps), (rt.totalMemory() - rt.freeMemory()) >> 20, rt.maxMemory() >> 20,
+				Config.flag("input_sampling.on", true), WindowBrand.mcVersion(), "Fabric  |  KnotClient" + (FabricLoader.getInstance().isModLoaded("sodium") ? "  +  Sodium" : ""), perf);
+		view.render(new Adapter(g), mx, my, t);
 	}
 
 	@Override

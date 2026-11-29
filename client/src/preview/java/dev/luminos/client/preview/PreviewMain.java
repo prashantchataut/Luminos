@@ -115,9 +115,13 @@ public final class PreviewMain {
 
 		static int shadow(int argb) { return (argb & 0xFF000000) | (((argb >> 16 & 0xFF) / 4) << 16) | (((argb >> 8 & 0xFF) / 4) << 8) | ((argb & 0xFF) / 4); }
 
-		public void text(String s, int x, int y, int color) {
+		public void textFlat(String s, int x, int y, int color) { draw(s, x, y, color, false); }
+		public void text(String s, int x, int y, int color) { draw(s, x, y, color, true); }
+		private void draw(String s, int x, int y, int color, boolean shadowed) {
 			if ((color >>> 24) == 0) color |= 0xFF000000;
-			for (int pass = 0; pass < 2; pass++) {
+			double sc = g.getTransform().getScaleX() / scale;
+			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, Math.abs(sc - Math.round(sc)) < 0.02 ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+			for (int pass = shadowed ? 0 : 1; pass < 2; pass++) {
 				int cx = x + (pass == 0 ? 1 : 0);
 				int col = pass == 0 ? shadow(color) : color;
 				int px = cx;

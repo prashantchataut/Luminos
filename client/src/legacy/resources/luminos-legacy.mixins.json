@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "dev.luminos.client.mixin",
   "compatibilityLevel": "JAVA_21",
+  "refmap": "luminos.refmap.json",
   "client": [
     "MinecraftClientMixin",
     "KeyboardMixin",

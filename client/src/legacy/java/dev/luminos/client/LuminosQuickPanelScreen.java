@@ -1,5 +1,6 @@
 package dev.luminos.client;
 
+import dev.luminos.client.ui.OneConfigPanel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -21,7 +22,7 @@ public final class LuminosQuickPanelScreen extends Screen {
 	private final boolean focusSearch;
 	private final boolean legacy;
 	private Panel panel;
-	private final ModPanelView view;
+	private final OneConfigPanel view;
 
 	public LuminosQuickPanelScreen(Panel.Tab tab, boolean focusSearch, Screen parent) { this(tab, focusSearch, parent, tab != Panel.Tab.MODULES); }
 
@@ -31,12 +32,19 @@ public final class LuminosQuickPanelScreen extends Screen {
 		this.tab = tab;
 		this.focusSearch = focusSearch;
 		this.legacy = legacy;
-		this.view = new ModPanelView(this::onClose,
-				() -> Nav.open(Minecraft.getInstance(), new HudEditorScreen(this)),
-				() -> Nav.open(Minecraft.getInstance(), new LuminosQuickPanelScreen(Panel.Tab.MODULES, true, parent, true)));
+		this.view = new OneConfigPanel(this::onClose, () -> Nav.open(Minecraft.getInstance(), new HudEditorScreen(this)));
 		this.view.setClickSound(() -> Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f)));
-		this.view.focusSearch(true);
+		if (focusSearch) this.view.focusSearch();
 	}
+
+	/** Opens the menu on a sidebar section (for example Capes & Cosmetics). */
+	public LuminosQuickPanelScreen showSection(OneConfigPanel.Section section) { view.setSection(section); return this; }
+
+	/** Opens the inline settings pane of one module inside this same screen. */
+	public LuminosQuickPanelScreen showModule(String moduleId) { view.openSettings(moduleId); return this; }
+
+	/** True while a keybind recorder is waiting for a key: Right Ctrl / Right Shift must then be recorded, not close the menu. */
+	public boolean recording() { return view.recording(); }
 
 	/** For the CI smoke tour, which drives the classic panel without a mouse. */
 	public Panel panel() {
@@ -74,8 +82,9 @@ public final class LuminosQuickPanelScreen extends Screen {
 			if (code == 256 || code == pk) { onClose(); return true; }
 			return false;
 		}
-		if (code == 256 && view.popoverOpen()) { view.closePopover(); return true; }   // Esc closes the settings popover first
-		if (view.key(code)) return true;
+		if (view.recording()) { view.key(code, false); return true; }   // the recorder takes any key, Right Ctrl / Right Shift and Esc included
+		boolean ctrl = (e.modifiers() & 2) != 0;   // GLFW_MOD_CONTROL
+		if (view.key(code, ctrl)) return true;   // Ctrl+K focuses search; Esc steps back out of inline settings / clears the query
 		if (Hotkeys.opensPanel(code) || code == pk) { QuickPanelToggle.press(code); return true; }   // de-duplicated with the raw keyboard hook
 		if (code == 256) { onClose(); return true; }
 		return false;

@@ -6,13 +6,9 @@ import net.minecraft.client.Minecraft;
 public final class Hud {
 	private Hud() {}
 
+	/** In-game HUD pass: one batched sweep in the virtual 1920x1080 space (see {@link dev.luminos.client.ui.HudLayout}). */
 	public static void drawAll(Gfx g, Minecraft mc, boolean preview) {
-		for (HudModule m : Modules.ALL) {
-			Config.ModuleCfg c = Config.get().of(m);
-			if (!c.enabled) continue;
-			if (m.complianceFlagged() && Compliance.restricted(mc)) continue;   // a server may count it as an advantage: hidden, with the reason shown in the panel
-			drawOne(g, mc, m, c, preview);
-		}
+		dev.luminos.client.ui.HudLayout.drawAll(g, mc, preview, m -> m.complianceFlagged() && Compliance.restricted(mc));   // a server may count flagged HUDs as an advantage
 	}
 
 	public static void drawOne(Gfx g, Minecraft mc, HudModule m, Config.ModuleCfg c, boolean preview) {

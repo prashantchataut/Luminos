@@ -18,6 +18,7 @@ final class Adapter implements Gfx {
 	Adapter(GuiGraphics g) { this.g = g; }
 
 	public void text(String s, int x, int y, int color) { g.drawString(mc.font, s, x, y, color); }
+	public void textFlat(String s, int x, int y, int color) { g.drawString(mc.font, s, x, y, color, false); }
 	public void fill(int x0, int y0, int x1, int y1, int color) { g.fill(x0, y0, x1, y1, color); }
 	public void outline(int x, int y, int w, int h, int color) { g.renderOutline(x, y, w, h, color); }
 	public void item(ItemStack s, int x, int y) { g.renderItem(s, x, y); }
