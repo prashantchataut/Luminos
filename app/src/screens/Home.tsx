@@ -4,12 +4,13 @@ import { Icon } from "../components/Icon";
 import { Modal } from "../components/ui";
 import { LaunchProgressPanel } from "../components/LaunchProgress";
 import { MODULES } from "../data/modules";
-import { useClient, writeGameConfigNow } from "../state/client";
-import { PresetSelect, VersionSelect, WindowModeToggle } from "../components/LaunchSelectors";
-import { APP_VERSION } from "../components/UpdateBanner";
-import { markIdle, markPreparing, notify, stopGame, useGame } from "../state/game";
+import { setLaunchChoice, useClient } from "../state/client";
+import { stopGame, useGame } from "../state/game";
 import { isTauri, safeInvoke } from "../lib/tauri-bridge";
 import type { Boot } from "../App";
+import { launchGame } from "../state/launch";
+import { ENGINE_PRESETS, MC_VERSIONS, PRESET_LABEL, WINDOW_MODES } from "../data/launcher";
+
 
 /** What is really on this PC: worlds from saves/ (level.dat + icon.png) and servers from servers.dat. */
 type World = { name: string; folder: string; path: string; last_played: number; game_mode: string; hardcore: boolean; version?: string | null; icon?: string | null; source: string; source_dir: string; instance_id?: string | null };
@@ -86,24 +87,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4200); return () => clearTimeout(t); }, [toast]);
   useEffect(() => { if (g.message) setToast(g.message); }, [g.msgSeq]);
 
-  const launch = async (t?: Target) => {
-    if (g.status !== "idle") return;
-    if (!isTauri()) { setToast("Launching runs in the desktop app."); return; }
-    markPreparing();
-    await writeGameConfigNow(); // the game starts with exactly the modules and keys shown in the launcher
-    // The instance must be Fabric AND the exact Minecraft version selected in the launch bar; otherwise one is created for it.
-    const want = c.prefs.gameVersion;
-    let id = t?.instanceId ?? boot.instances.find((i) => i.loader === "Fabric" && i.mc === want)?.id;
-    if (!id) {
-      setToast(`Setting up Luminos for Minecraft ${want}…`);
-      const made = await safeInvoke<{ instance?: { id: string } } | null>("create_instance", { name: `Luminos ${want}`, mc: want, withPreset: true }, null, 180000);
-      id = made?.instance?.id;
-      if (!id) { markIdle(); setToast("Could not create a Luminos instance. Check your connection and try again."); return; }
-    }
-    const r = await safeInvoke<unknown>("launch_instance", { id, quick: t?.quick ?? null, worldPath: t?.worldPath ?? null, mcVersion: t?.instanceId ? null : want, enginePreset: c.prefs.enginePreset, windowMode: c.prefs.windowMode }, "__failed__", 20000);
-    if (r === "__failed__") { markIdle(); notify("Minecraft did not start. If it is already running, use Stop Game first."); return; }
-    setToast(t ? `Starting ${t.label}…` : "Starting Minecraft…");
-  };
+  const launch = async (t?: Target) => { if (g.status !== "idle") return; await launchGame(boot.instances, t, setToast); };
   const playWorld = (w: World) => void launch({ label: w.name, quick: `world:${w.folder}`, instanceId: w.instance_id ?? undefined, worldPath: w.instance_id ? undefined : w.path });
   const playServer = (s: Server) => void launch({ label: s.name, quick: s.ip });
   const addServer = async () => {
@@ -121,36 +105,34 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
   return (
     <Page>
       <div className="space-y-8">
-        <section className="relative min-h-[300px] rounded-[16px] flex items-end justify-start px-9 py-8" style={{ background: "var(--surface)" }}>
-          <div aria-hidden className="absolute inset-0 rounded-[16px] overflow-hidden">{/* only the art is clipped, so the pickers can open over the page */}
-            <img src="/art/hero-blue-hour.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-right" decoding="async" />
-            <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(11,13,18,0.95) 0%, rgba(11,13,18,0.65) 48%, rgba(11,13,18,0) 82%)" }} />
-          </div>
-          <div className="relative max-w-[840px] space-y-3">
-            <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase" style={{ color: "#8FA2FF" }}><span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: "#34D399" }} />Luminos Client v{APP_VERSION} · MC {c.prefs.gameVersion} · {c.prefs.enginePreset}</span>
-            <h1 className="m-0 !mt-2 text-[32px] font-bold leading-tight text-white">Luminos Client <span style={{ color: "#8FA2FF" }}>{APP_VERSION.split(".").slice(0, 2).join(".")}</span></h1>
-            {!preparing && <p className="m-0 !mt-2 max-w-[560px] text-[13.5px] leading-relaxed" style={{ color: "#94A3B8" }}>{MODULES.length} built-in PvP and survival modules, with the performance stack and the Luminos Asset Verifier already inside. Press Right Ctrl in game for the quick panel.</p>}
-            <div className="pt-2 flex items-center gap-3 flex-wrap">
-              {g.status === "idle" && (
-                <button onClick={() => void launch()} className="h-[46px] px-8 rounded-[10px] text-white text-[14px] font-semibold flex items-center gap-2.5 t press" style={{ background: "#2B4BFF", boxShadow: "0 4px 20px rgba(43,75,255,0.35)" }}>
-                  <span aria-hidden>▶</span>LAUNCH LUMINOS
-                </button>
-              )}
-              {preparing && <LaunchProgressPanel />}
-              {running && (
-                <>
-                  <span role="status" className="h-[46px] px-5 rounded-[10px] text-[14px] font-semibold flex items-center gap-2.5 text-white" style={{ background: "#16A34A" }}>
-                    <span aria-hidden className="w-2 h-2 rounded-full bg-white" />In-Game (Luminos {boot.version}){g.pid ? ` • PID ${g.pid}` : ""}
-                  </span>
-                  <StopGameButton />
-                </>
-              )}
-              {g.status === "idle" && <VersionSelect up={false} />}
-              {g.status === "idle" && <PresetSelect up={false} />}
-              {g.status === "idle" && <button onClick={() => setHost(true)} className="h-[46px] px-4 rounded-[10px] text-[13px] font-medium t hover:!text-white" style={{ background: "rgba(22,27,38,.9)", color: "#94A3B8" }}>Host World</button>}
+        <section className="relative min-h-[252px] rounded-[16px] overflow-hidden flex items-end px-9 py-7" style={{ background: "var(--surface)", border: "1px solid var(--line)" }} data-testid="hero">
+          <img src="/art/hero-blue-hour.webp" alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover object-right" decoding="async" />
+          <div aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(14,16,19,0.96) 0%, rgba(14,16,19,0.72) 46%, rgba(14,16,19,0) 84%)" }} />
+          <div className="relative w-full flex items-end justify-between gap-8">
+            <div className="space-y-3 max-w-[640px]">
+              <span className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] uppercase" style={{ color: "var(--accent-hover)" }}><span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--ok)" }} />LUMINOS CLIENT v5.0</span>
+              <h1 className="m-0 text-[32px] font-bold leading-tight text-white pb-1">Play faster. Look sharper.</h1>
+              <span className="inline-flex items-center h-7 px-3 mt-1.5 rounded-full mono text-[11.5px]" style={{ background: "var(--accent-fill)", border: "1px solid var(--accent-soft)", color: "var(--fg)" }} data-testid="cluster-badge">MC {c.prefs.gameVersion} · Fabric 0.16.10 · 27 Perf Mods + {MODULES.length} Modules</span>
+              <div className="flex items-center gap-2 flex-wrap pt-3">
+                {([["Configure Mods", "mods"], ["Edit HUD", "hud"], ["Switch Version", "instances"]] as const).map(([l, r]) => <button key={l} onClick={() => go(r)} className="h-8 px-3.5 rounded-full text-[12px] font-medium t press hover:brightness-125" style={{ background: "rgba(24,27,34,.86)", border: "1px solid var(--line-strong)", color: "var(--fg)" }}>{l}</button>)}
+              </div>
             </div>
-            {g.status === "idle" && <div className="pt-1"><WindowModeToggle /></div>}
+            <div className="shrink-0 w-[300px]">
+              {preparing && <LaunchProgressPanel />}
+              {running && <div className="flex items-center gap-3"><span role="status" className="h-[46px] px-5 rounded-[10px] text-[13px] font-semibold flex items-center gap-2.5" style={{ background: "rgba(52,211,153,.16)", border: "1px solid rgba(52,211,153,.4)", color: "var(--ok)" }}><span aria-hidden className="w-2 h-2 rounded-full bg-current" />Game running{g.pid ? ` · PID ${g.pid}` : ""}</span><StopGameButton /></div>}
+              {g.status === "idle" && <button onClick={() => void launch()} data-testid="home-launch" className="w-full h-[50px] rounded-[12px] text-white text-[14px] font-bold tracking-wide flex items-center justify-center gap-2.5 t press hover:brightness-110" style={{ background: "var(--accent)", boxShadow: "0 8px 28px var(--accent-soft)" }}><span aria-hidden>▶</span>LAUNCH LUMINOS {c.prefs.gameVersion}</button>}
+            </div>
           </div>
+        </section>
+
+        <section className="pg-card p-5 space-y-4" aria-label="Active cluster" data-testid="cluster-switcher">
+          <div className="flex items-center justify-between gap-4"><h2 className="m-0 text-[14px] font-semibold">Active cluster</h2><div className="flex items-center gap-1.5" role="group" aria-label="Engine preset">{ENGINE_PRESETS.map((p) => <button key={p.id} aria-pressed={c.prefs.enginePreset === p.id} onClick={() => setLaunchChoice({ enginePreset: p.id })} className="pill !h-7 !text-[11.5px] press">{PRESET_LABEL[p.id] ?? p.id}</button>)}</div></div>
+          <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Minecraft version">{MC_VERSIONS.map((v) => <button key={v.id} aria-pressed={c.prefs.gameVersion === v.id} title={v.tag} onClick={() => setLaunchChoice({ gameVersion: v.id })} className="pill mono !h-8 press" style={c.prefs.gameVersion === v.id ? { boxShadow: "0 0 0 3px var(--accent-soft)" } : undefined}>{v.id}</button>)}</div>
+        </section>
+
+        <section className="grid grid-cols-4 gap-4" aria-label="Telemetry" data-testid="telemetry">
+          {([["Target engine", "~910 FPS peak", "Sodium + ImmediatelyFast + EntityCulling + Luminos Mixins"], ["Java runtime", "Portable Java 21", "64-bit, auto-managed"], ["Memory", "512M min / safe max", "Clamped to free RAM at launch"]] as const).map(([k, v, d]) => <div key={k} className="pg-card p-4 min-h-[96px]"><div className="eyebrow">{k}</div><div className="mono text-[14.5px] font-semibold mt-1.5">{v}</div><div className="text-[11px] mt-1 leading-snug" style={{ color: "var(--mute)" }}>{d}</div></div>)}
+          <div className="pg-card p-4 min-h-[96px]"><div className="eyebrow">Window mode</div><div className="flex flex-col gap-1 mt-2" role="group" aria-label="Window mode">{WINDOW_MODES.map((m) => <button key={m} aria-pressed={c.prefs.windowMode === m} onClick={() => setLaunchChoice({ windowMode: m })} className="h-6 px-2 rounded-md text-left text-[11px] t" style={{ background: c.prefs.windowMode === m ? "var(--accent-fill)" : "transparent", color: c.prefs.windowMode === m ? "var(--fg)" : "var(--mute)", boxShadow: c.prefs.windowMode === m ? "inset 2px 0 0 var(--accent)" : "none" }}>{m.split(" (")[0]}</button>)}</div></div>
         </section>
 
         <section className="space-y-4">
@@ -165,14 +147,15 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
           </div>
           {scanned && cards === 0 ? (
             <div className="card rounded-[14px] p-8 flex items-center justify-between gap-8" data-testid="quickplay-empty">
-              <div className="max-w-[560px] space-y-2">
-                <h3 className="m-0 text-[16px] font-semibold">No Local Worlds or Saved Servers Yet</h3>
+              <div className="max-w-[640px] space-y-2">
+                <h3 className="m-0 text-[16px] font-semibold whitespace-nowrap">No Local Worlds or Saved Servers Yet</h3>
                 <p className="m-0 text-[13px] leading-relaxed mute">Worlds created in Singleplayer (.minecraft/saves) and servers added in Multiplayer (.minecraft/servers.dat) will appear here automatically for one-click Quickplay.</p>
               </div>
               <div className="flex items-center gap-3 shrink-0 flex-wrap justify-end">
-                <button onClick={() => void launch()} disabled={g.status !== "idle"} className="h-[42px] px-5 rounded-[10px] text-white text-[13px] font-semibold flex items-center gap-2 t press" style={{ background: "#2B4BFF" }}><Icon n="play" s={12} fill />Launch Minecraft</button>
+                <button onClick={() => void launch()} disabled={g.status !== "idle"} className="h-[42px] px-5 rounded-[10px] text-white text-[13px] font-semibold flex items-center gap-2 t press" style={{ background: "var(--accent)" }}><Icon n="play" s={12} fill />Launch Minecraft</button>
                 <button onClick={() => setAddOpen(true)} className="h-[42px] px-4 rounded-[10px] text-[13px] font-medium t press card">+ Add Server</button>
-                <button onClick={() => void browse()} className="h-[42px] px-4 rounded-[10px] text-[13px] font-medium t press card">Browse .minecraft Folder</button>
+                <button onClick={() => void browse()} className="h-[42px] px-4 rounded-[10px] text-[13px] font-medium t press card">Open Saves Folder</button>
+                <button onClick={() => { void refresh(); setToast("Scanned .minecraft, Prism, Modrinth App and MultiMC folders."); }} className="h-[42px] px-4 rounded-[10px] text-[13px] font-medium t press card">Import from .minecraft</button>
               </div>
             </div>
           ) : (

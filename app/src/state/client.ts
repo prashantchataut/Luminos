@@ -114,7 +114,7 @@ export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]) {
 /** Version / engine preset / window mode: saved at once to localStorage AND to launcher.json through Rust (`save_launcher_config`). */
 export function setLaunchChoice(patch: Partial<Pick<Prefs, "gameVersion" | "enginePreset" | "windowMode">>) {
   const prefs = { ...state.prefs, ...patch };
-  if (patch.enginePreset) prefs.engine = patch.enginePreset === "Max FPS Engine" ? "Max FPS" : "Balanced";
+  if (patch.enginePreset) prefs.engine = patch.enginePreset === "Max FPS Engine" || patch.enginePreset === "Vanilla+" ? "Max FPS" : "Balanced";
   commit({ ...state, prefs });
   void safeInvoke("save_launcher_config", { config: { selectedVersion: prefs.gameVersion, enginePreset: prefs.enginePreset, windowMode: prefs.windowMode } }, null);
 }

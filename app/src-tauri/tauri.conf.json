@@ -23,7 +23,7 @@
         "fullscreen": false,
         "center": true,
         "decorations": false,
-        "backgroundColor": "#0B0D12",
+        "backgroundColor": "#0E1013",
         "maximizable": true,
         "minimizable": true,
         "closable": true,
