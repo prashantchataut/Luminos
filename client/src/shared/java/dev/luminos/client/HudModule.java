@@ -60,6 +60,11 @@ public abstract class HudModule {
 	private static java.util.function.ToIntFunction<String> previewMeasure;
 	public static void previewMeasure(java.util.function.ToIntFunction<String> f) { previewMeasure = f; }
 
+	/** Headless preview/tests only: a frozen clock so time-driven effects (the low-duration potion blink) render the same every run. */
+	private static java.util.function.LongSupplier clock = System::currentTimeMillis;
+	public static void previewClock(java.util.function.LongSupplier c) { clock = c == null ? System::currentTimeMillis : c; }
+	protected static long nowMs() { return clock.getAsLong(); }
+
 	public static int textWidth(String s) { return tw(s); }
 
 	protected static int tw(String s) { return previewMeasure != null ? previewMeasure.applyAsInt(s) : Minecraft.getInstance().font.width(s); }

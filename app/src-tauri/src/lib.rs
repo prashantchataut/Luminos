@@ -286,6 +286,10 @@ async fn launch_instance(app: AppHandle, state: tauri::State<'_, game::GameProce
     if let Some(p) = engine_preset.as_deref() { std::env::set_var("LUMINOS_ENGINE_PRESET", p); }
     if let Some(m) = window_mode.as_deref() { std::env::set_var("LUMINOS_WINDOW_MODE", m); }
     let gen = state.begin(&inst.id)?;
+    {
+        use tauri::Manager;
+        if let Some(win) = app.get_webview_window("main") { fit_window(&win); }
+    }
     let _ = app.emit("game-state", json!({ "status": "preparing", "pid": null, "instance": inst.id }));
     std::thread::spawn(move || {
         let emit = |v: Value| {
@@ -692,6 +696,9 @@ fn app_ready() {
 /// Largest share of the monitor the launcher window may take, so it never reaches the Windows taskbar (88%).
 const MAX_WORK_AREA_SHARE: f64 = 0.88;
 
+/// Smallest logical window (matches `minWidth`/`minHeight` in tauri.conf.json).
+const MIN_WINDOW: (f64, f64) = (940.0, 560.0);
+
 /// Pure sizing rule, unit-tested: a logical size that fits inside `share` of a monitor but never drops below the window minimum.
 pub fn clamp_to_monitor(want: (f64, f64), monitor_logical: (f64, f64), share: f64, min: (f64, f64)) -> (f64, f64) {
     let w = want.0.min(monitor_logical.0 * share).max(min.0.min(monitor_logical.0));
@@ -702,15 +709,21 @@ pub fn clamp_to_monitor(want: (f64, f64), monitor_logical: (f64, f64), share: f6
 /// Startup rules for the main window: never always-on-top, never fullscreen, never taller than 88% of the monitor, centered.
 /// (A 1080p laptop at 150% scaling has only 720 logical px of height; a fixed 800 px window used to cover the taskbar.)
 fn fit_main_window(app: &mut tauri::App) {
-    use tauri::{LogicalSize, Manager};
+    use tauri::Manager;
     let Some(win) = app.get_webview_window("main") else { return };
+    fit_window(&win);
+}
+
+/// The same rules re-applied when a game launch starts (the launcher must never end up above the game or over the taskbar).
+fn fit_window(win: &tauri::WebviewWindow) {
+    use tauri::LogicalSize;
     let _ = win.set_always_on_top(false);
     let _ = win.set_fullscreen(false);
     if let Ok(Some(mon)) = win.current_monitor() {
         let scale = mon.scale_factor().max(0.5);
         let size = mon.size();
         let logical = (size.width as f64 / scale, size.height as f64 / scale);
-        let (w, h) = clamp_to_monitor((1200.0, 720.0), logical, MAX_WORK_AREA_SHARE, (960.0, 580.0));
+        let (w, h) = clamp_to_monitor((1200.0, 720.0), logical, MAX_WORK_AREA_SHARE, MIN_WINDOW);
         let _ = win.set_size(LogicalSize::new(w, h));
     }
     let _ = win.center();
@@ -737,16 +750,16 @@ mod window_tests {
     use super::clamp_to_monitor;
     #[test]
     fn fits_1080p_at_150_percent() {
-        // 1920x1080 @150% = 1280x720 logical: 88% -> 1126x633, still above the 960x580 minimum.
-        assert_eq!(clamp_to_monitor((1200.0, 720.0), (1280.0, 720.0), 0.88, (960.0, 580.0)), (1126.0, 633.0));
+        // 1920x1080 @150% = 1280x720 logical: 88% -> 1126x633, still above the 940x560 minimum.
+        assert_eq!(clamp_to_monitor((1200.0, 720.0), (1280.0, 720.0), 0.88, (940.0, 560.0)), (1126.0, 633.0));
     }
     #[test]
     fn leaves_big_monitors_alone() {
-        assert_eq!(clamp_to_monitor((1200.0, 720.0), (2560.0, 1440.0), 0.88, (960.0, 580.0)), (1200.0, 720.0));
+        assert_eq!(clamp_to_monitor((1200.0, 720.0), (2560.0, 1440.0), 0.88, (940.0, 560.0)), (1200.0, 720.0));
     }
     #[test]
     fn never_below_minimum_on_tiny_screens() {
-        assert_eq!(clamp_to_monitor((1200.0, 720.0), (1024.0, 600.0), 0.88, (960.0, 580.0)), (960.0, 580.0));
+        assert_eq!(clamp_to_monitor((1200.0, 720.0), (1024.0, 600.0), 0.88, (940.0, 560.0)), (940.0, 560.0));
     }
 }
 

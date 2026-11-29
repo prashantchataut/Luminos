@@ -30,7 +30,7 @@ public final class HudEditorScreen extends Screen {
 	public void renderBackground(GuiGraphics g, int mx, int my, float pt) {}
 
 	@Override
-	public void render(GuiGraphics g, int mx, int my, float pt) { studio.render(new Adapter(g), minecraft, mx, my); }
+	public void render(GuiGraphics g, int mx, int my, float pt) { studio.render(new DrawContextBackend(g), minecraft, mx, my); }
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean dbl) { return studio.click(e.x(), e.y(), e.button()); }

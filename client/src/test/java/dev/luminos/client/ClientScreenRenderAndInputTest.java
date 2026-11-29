@@ -4,7 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.luminos.client.preview.PreviewMain.J2D;
+import dev.luminos.client.preview.BufferedImageBackend;
 import dev.luminos.client.preview.WorldBackdrop;
 import dev.luminos.client.ui.HudLayout;
 import dev.luminos.client.ui.HudStudio;
@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Headless render + input verification of the three in-game Luminos screens (startup menu, OneConfig mod menu, HUD studio).
  *
  * <p>What this really exercises: {@link StartupMenu}, {@link OneConfigPanel} and {@link HudStudio}, the classes the Minecraft {@code Screen}
- * subclasses delegate every paint, click, drag, scroll and key to, painted through the Java2D {@link J2D} Gfx at GUI size 640x360 scaled x3, which
+ * subclasses delegate every paint, click, drag, scroll and key to, painted through the Java2D {@link BufferedImageBackend} Gfx at GUI size 640x360 scaled x3, which
  * is exactly what vanilla GUI scale 3 does on a 1920x1080 window (the PNGs are 1920x1080). Clicks are sent in <i>GUI</i> coordinates and go through
  * {@code LuminosUiScaler}, so hit-testing alignment is part of what is verified.
  *
@@ -69,7 +69,8 @@ class ClientScreenRenderAndInputTest {
 		var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
 		f.setAccessible(true);
 		Hud.previewSize(GUI_W, GUI_H);
-		HudModule.previewMeasure(new J2D(1, 1, 1)::textWidth);
+		HudModule.previewMeasure(new BufferedImageBackend(1, 1, 1)::textWidth);
+		HudModule.previewClock(() -> 0L);   // frozen: the render must not depend on when it runs
 		MC = (net.minecraft.client.Minecraft) ((sun.misc.Unsafe) f.get(null)).allocateInstance(net.minecraft.client.Minecraft.class);
 		return MC;
 	}
@@ -78,15 +79,15 @@ class ClientScreenRenderAndInputTest {
 
 	static OneConfigPanel panel(Exits e) { return new OneConfigPanel(e.closed::incrementAndGet, e.editor::incrementAndGet); }
 
-	static J2D newFrame(boolean world) throws Exception {
-		J2D g = new J2D(GUI_W, GUI_H, SCALE);
+	static BufferedImageBackend newFrame(boolean world) throws Exception {
+		BufferedImageBackend g = new BufferedImageBackend(GUI_W, GUI_H, SCALE);
 		if (world) WorldBackdrop.draw(g);
 		return g;
 	}
 
 	/** Renders the panel twice over the stand-in world (second pass: regions + hover + eased switches settled). */
-	static J2D frame(OneConfigPanel p, int guiX, int guiY) throws Exception {
-		J2D g = null;
+	static BufferedImageBackend frame(OneConfigPanel p, int guiX, int guiY) throws Exception {
+		BufferedImageBackend g = null;
 		for (int i = 0; i < 3; i++) { g = newFrame(true); HudLayout.drawAll(g, MC, true, m -> false); p.render(g, guiX, guiY); }
 		return g;
 	}
@@ -148,8 +149,8 @@ class ClientScreenRenderAndInputTest {
 	void test2_StartupScreenButtonsAndNavigation() throws Exception {
 		List<String> fired = new ArrayList<>();
 		StartupMenu menu = new StartupMenu(fired::add);
-		J2D g = null;
-		for (int i = 0; i < 6; i++) { g = new J2D(GUI_W, GUI_H, SCALE); menu.render(g, -1, -1, telemetry()); }
+		BufferedImageBackend g = null;
+		for (int i = 0; i < 6; i++) { g = new BufferedImageBackend(GUI_W, GUI_H, SCALE); menu.render(g, -1, -1, telemetry()); }
 		assertTrue(g.hasTexture(TitleScene.BG), "the custom title artwork is bundled");
 		assertTrue(g.hasTexture(TitleScene.LOGO), "the dithered-moon emblem is bundled");
 		assertEquals(0, g.blurCalls, "no blur pass may touch the custom menu");
@@ -176,7 +177,7 @@ class ClientScreenRenderAndInputTest {
 		for (int[] size : new int[][] { { 480, 270 }, { 640, 360 }, { 960, 540 }, { 1920, 1080 } }) {
 			fired.clear();
 			StartupMenu m = new StartupMenu(fired::add);
-			J2D gg = new J2D(size[0], size[1], 1);
+			BufferedImageBackend gg = new BufferedImageBackend(size[0], size[1], 1);
 			m.render(gg, -1, -1, telemetry());
 			assertArrayEquals(new int[] { 780, 496, 360, 48 }, m.rect("panel"), "virtual rect is independent of the window / GUI scale at " + size[0]);
 			float[] c = guiOf(m.space(), 960, 520);
@@ -192,7 +193,7 @@ class ClientScreenRenderAndInputTest {
 
 		// keyboard: Down x3 reaches the Mods & Settings row, Enter fires it, H opens the HUD studio
 		StartupMenu kb = new StartupMenu(fired::add);
-		kb.render(new J2D(GUI_W, GUI_H, 1), -1, -1, telemetry());
+		kb.render(new BufferedImageBackend(GUI_W, GUI_H, 1), -1, -1, telemetry());
 		fired.clear();
 		assertFalse(kb.key(257));
 		for (int i = 0; i < 3; i++) assertTrue(kb.key(264));
@@ -452,7 +453,7 @@ class ClientScreenRenderAndInputTest {
 		AtomicInteger adds = new AtomicInteger(), done = new AtomicInteger();
 		HudStudio st2 = new HudStudio(done::incrementAndGet, configured::set, adds::incrementAndGet);
 		LuminosModuleRegistry.byId("keystrokes").setEnabled(true);
-		for (int i = 0; i < 2; i++) { J2D g = newFrame(true); st2.render(g, MC, -1, -1); }
+		for (int i = 0; i < 2; i++) { BufferedImageBackend g = newFrame(true); st2.render(g, MC, -1, -1); }
 		HudLayout.Widget w = st2.widget("keystrokes");
 		int[] bb = st2.bounds(MC, w);
 		LuminosUiScaler.Space sp = st2.space();
@@ -464,7 +465,7 @@ class ClientScreenRenderAndInputTest {
 		int[] snapped = st2.bounds(MC, w);
 		assertEquals(960 - snapped[2] / 2, snapped[0], "magnetic centre snap: x == 960 - width/2");
 		assertTrue(st2.guideAt(true, 960), "the vertical centre guide is drawn");
-		for (int i = 0; i < 2; i++) { J2D g = newFrame(true); st2.render(g, MC, Math.round(mv[0]), Math.round(mv[1])); }
+		for (int i = 0; i < 2; i++) { BufferedImageBackend g = newFrame(true); st2.render(g, MC, Math.round(mv[0]), Math.round(mv[1])); }
 		st2.release();
 
 		float s0 = w.scale();
@@ -478,12 +479,12 @@ class ClientScreenRenderAndInputTest {
 		w.setScale(1f);
 
 		// right-click context menu: Configure HUD Settings hands the widget's module id to the quick panel
-		for (int i = 0; i < 2; i++) { J2D g = newFrame(true); st2.render(g, MC, -1, -1); }
+		for (int i = 0; i < 2; i++) { BufferedImageBackend g = newFrame(true); st2.render(g, MC, -1, -1); }
 		int[] fb = st2.bounds(MC, st2.widget("fps"));
 		float[] fc = guiOf(sp, fb[0] + fb[2] / 2.0, fb[1] + fb[3] / 2.0);
 		assertTrue(st2.click(fc[0], fc[1], 1));
 		assertTrue(st2.menuOpen());
-		{ J2D g = newFrame(true); st2.render(g, MC, -1, -1); }
+		{ BufferedImageBackend g = newFrame(true); st2.render(g, MC, -1, -1); }
 		int[] m0 = st2.rect("menu:0");
 		assertNotNull(m0);
 		assertNotNull(st2.rect("menu:1"));
@@ -492,7 +493,7 @@ class ClientScreenRenderAndInputTest {
 		assertTrue(st2.click(mc0[0], mc0[1], 0));
 		assertEquals("fps", configured.get());
 		// toolbar
-		{ J2D g = newFrame(true); st2.render(g, MC, -1, -1); }
+		{ BufferedImageBackend g = newFrame(true); st2.render(g, MC, -1, -1); }
 		float[] dn = guiOf(sp, st2.rect("done")[0] + 20, st2.rect("done")[1] + 16);
 		assertTrue(st2.click(dn[0], dn[1], 0));
 		assertEquals(1, done.get());
@@ -520,8 +521,8 @@ class ClientScreenRenderAndInputTest {
 		believableState();
 		// 1. startup
 		StartupMenu menu = new StartupMenu(id -> {});
-		J2D g = null;
-		for (int i = 0; i < 8; i++) { g = new J2D(GUI_W, GUI_H, SCALE); float[] hov = guiOf(menu.space(), 960, 522); menu.render(g, Math.round(hov[0]), Math.round(hov[1]), telemetry()); }
+		BufferedImageBackend g = null;
+		for (int i = 0; i < 8; i++) { g = new BufferedImageBackend(GUI_W, GUI_H, SCALE); float[] hov = guiOf(menu.space(), 960, 522); menu.render(g, Math.round(hov[0]), Math.round(hov[1]), telemetry()); }
 		g.save(out("01-mc-startup-screen"));
 
 		// 2. all mods, a card hovered
@@ -559,7 +560,7 @@ class ClientScreenRenderAndInputTest {
 		int[] pb = st.bounds(MC, st.widget("ping"));
 		float[] pc = guiOf(st.space(), pb[0] + pb[2] / 2.0, pb[1] + pb[3] / 2.0);
 		st.click(pc[0], pc[1], 1);
-		J2D sg = null;
+		BufferedImageBackend sg = null;
 		for (int i = 0; i < 2; i++) { sg = newFrame(true); st.render(sg, MC, -1, -1); }
 		sg.save(out("05-mc-hud-editor-studio"));
 		st.release();
@@ -568,7 +569,7 @@ class ClientScreenRenderAndInputTest {
 
 		// 6. gameplay: widgets over the world, no menu open
 		for (String id : List.of("armor", "potions", "ping")) LuminosModuleRegistry.byId(id).setEnabled(true);
-		J2D gp = null;
+		BufferedImageBackend gp = null;
 		for (int i = 0; i < 2; i++) { gp = newFrame(true); HudLayout.drawAll(gp, MC, true, m -> false); }
 		gp.save(out("06-mc-ingame-gameplay-hud"));
 		for (String n : List.of("01-mc-startup-screen", "02-mc-oneconfig-all-mods", "03-mc-oneconfig-pvp-filtered", "04-mc-oneconfig-subsettings", "05-mc-hud-editor-studio", "06-mc-ingame-gameplay-hud"))
@@ -576,5 +577,62 @@ class ClientScreenRenderAndInputTest {
 		var img = javax.imageio.ImageIO.read(out("01-mc-startup-screen"));
 		assertEquals(1920, img.getWidth());
 		assertEquals(1080, img.getHeight());
+	}
+
+	// ------------------------------------------------------------------ Test 8: ONE render path for in-game and test
+	static String srcOf(String module, String rel) throws Exception {
+		Path root = Path.of(System.getProperty("luminos.src.dir"));
+		return Files.readString(module.equals("client26") ? root.resolve("../client26/src/main/java/dev/luminos/client").resolve(rel) : root.resolve("src/legacy/java/dev/luminos/client").resolve(rel));
+	}
+
+	@Test
+	void test8_OneUnifiedRenderPathInGameAndInTests() throws Exception {
+		// (1) both backends are the same interface, on the same virtual 1920x1080 canvas
+		assertTrue(LuminosRenderBackend.class.isAssignableFrom(BufferedImageBackend.class));
+		assertEquals(1920, LuminosRenderBackend.VIRTUAL_WIDTH);
+		assertEquals(1080, LuminosRenderBackend.VIRTUAL_HEIGHT);
+		BufferedImageBackend b = new BufferedImageBackend(GUI_W, GUI_H, SCALE);
+		assertEquals("BufferedImage", b.kind());
+		assertEquals(LuminosRenderBackend.VIRTUAL_WIDTH, b.image().getWidth());
+		assertEquals(LuminosRenderBackend.VIRTUAL_HEIGHT, b.image().getHeight());
+		for (String line : new String[] { "legacy", "client26" }) {
+			String dcb = srcOf(line, "DrawContextBackend.java");
+			assertTrue(dcb.contains("implements LuminosRenderBackend"), line + ": DrawContextBackend must implement LuminosRenderBackend");
+			assertTrue(dcb.contains("return \"DrawContext\""));
+		}
+		// (2) the four screens paint ONLY through DrawContextBackend: no direct GuiGraphics drawing in them
+		for (String screen : new String[] { "LuminosMainMenuScreen.java", "LuminosQuickPanelScreen.java", "HudEditorScreen.java" }) {
+			String code = srcOf("legacy", screen);
+			assertTrue(code.contains("new DrawContextBackend(g)"), screen + " must hand its GuiGraphics to DrawContextBackend");
+			for (String direct : new String[] { "g.fill(", "g.drawString(", "g.blit(", "g.renderOutline(", "g.drawCenteredString(", "g.pose()" })
+				assertFalse(code.contains(direct), screen + " draws directly with " + direct + " instead of through the shared view");
+		}
+		assertTrue(srcOf("legacy", "HudEditorScreen.java").contains("studio.render(new DrawContextBackend(g)"));
+		// (3) the shared views never reference Minecraft's renderer or Java2D: they can only draw through the interface
+		for (String view : new String[] { "StartupMenu", "OneConfigPanel", "HudStudio", "HudLayout" }) {
+			String code = read("shared/java/dev/luminos/client/ui/" + view + ".java");
+			// java.awt.Color.HSBtoRGB is colour math in the picker, not drawing; any drawing API would be a leak
+			assertFalse(code.contains("GuiGraphics") || code.contains("java.awt.Graphics") || code.contains("BufferedImage"), view + " must be backend-agnostic");
+		}
+		// (4) same view code + same input => identical pixels, run to run
+		java.util.function.Supplier<String> hash = () -> {
+			try {
+				StartupMenu menu = new StartupMenu(id -> { });
+				BufferedImageBackend g = null;
+				for (int i = 0; i < 6; i++) { g = new BufferedImageBackend(GUI_W, GUI_H, SCALE); menu.render(g, -1, -1, telemetry()); }
+				return sha256(g.image());
+			} catch (Exception e) { throw new RuntimeException(e); }
+		};
+		assertEquals(hash.get(), hash.get(), "rendering is deterministic");
+	}
+
+	static String sha256(java.awt.image.BufferedImage img) throws Exception {
+		var md = java.security.MessageDigest.getInstance("SHA-256");
+		int[] row = new int[img.getWidth()];
+		for (int y = 0; y < img.getHeight(); y++) {
+			img.getRGB(0, y, row.length, 1, row, 0, row.length);
+			for (int v : row) { md.update((byte) (v >>> 24)); md.update((byte) (v >>> 16)); md.update((byte) (v >>> 8)); md.update((byte) v); }
+		}
+		return java.util.HexFormat.of().formatHex(md.digest());
 	}
 }

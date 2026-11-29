@@ -19,7 +19,7 @@ public final class HudEditorScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-		editor.render(new Adapter(g), minecraft, mx, my);
+		editor.render(new DrawContextBackend(g), minecraft, mx, my);
 	}
 
 	@Override

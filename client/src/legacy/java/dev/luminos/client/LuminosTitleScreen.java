@@ -34,7 +34,7 @@ public final class LuminosTitleScreen extends Screen {
 		@Override
 		protected void renderContents(GuiGraphics g, int mx, int my, float pt) {
 			hoverAnim = Math.max(0f, Math.min(1f, hoverAnim + (isHoveredOrFocused() ? 0.25f : -0.25f)));
-			TitleScene.paintButton(new Adapter(g), spec, hoverAnim);
+			TitleScene.paintButton(new DrawContextBackend(g), spec, hoverAnim);
 		}
 	}
 
@@ -49,7 +49,7 @@ public final class LuminosTitleScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics g, int mx, int my, float pt) {
-		Gfx gx = new Adapter(g);
+		Gfx gx = new DrawContextBackend(g);
 		long now = System.nanoTime();
 		fps += ((1e9f / Math.max(1, now - lastFrame)) - fps) * 0.05f;
 		lastFrame = now;

@@ -24,7 +24,7 @@ public final class LuminosQuickPanelScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-		panel.render(new Adapter(g), minecraft, mx, my);
+		panel.render(new DrawContextBackend(g), minecraft, mx, my);
 	}
 
 	/** For the CI smoke tour, which drives the panel without a mouse. */
@@ -59,10 +59,10 @@ public final class LuminosQuickPanelScreen extends Screen {
 	@Override
 	public void onClose() {
 		Config.save();
-		Adapter.restoreBlur();
+		DrawContextBackend.restoreBlur();
 		Nav.open(minecraft, parent);
 	}
 
 	@Override
-	public void removed() { Adapter.restoreBlur(); super.removed(); }
+	public void removed() { DrawContextBackend.restoreBlur(); super.removed(); }
 }

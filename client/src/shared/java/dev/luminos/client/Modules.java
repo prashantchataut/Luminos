@@ -220,7 +220,7 @@ public final class Modules {
 				if (opt("level", true) && e.amp > 0) Glass.text(g, ROMAN[Math.min(e.amp, 9)], 3 + 16 - Math.round(tw(ROMAN[Math.min(e.amp, 9)]) * Glass.LABEL), 11, Glass.LABEL, 0xFFFFFFFF);
 				if (opt("time", true)) {
 					boolean low = !e.inf && e.ticks < 20 * 10;
-					boolean blink = low && (System.currentTimeMillis() / 400) % 2 == 0;
+					boolean blink = low && (nowMs() / 400) % 2 == 0;
 					Glass.text(g, time(e), 23, 5.5f, Glass.LABEL, blink ? Glass.WARN : Glass.INK2);
 				}
 				g.pop();

@@ -9,13 +9,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.ItemStack;
 
-/** Minecraft 1.21.x (Mojang-mapped) implementation of {@link Gfx}. */
-final class Adapter implements Gfx {
+/** Minecraft 1.21.x (Mojang-mapped) implementation of {@link LuminosRenderBackend}. */
+final class DrawContextBackend implements LuminosRenderBackend {
+	public String kind() { return "DrawContext"; }
 	private static int savedBlur = -1;
 	private final GuiGraphics g;
 	private final Minecraft mc = Minecraft.getInstance();
 
-	Adapter(GuiGraphics g) { this.g = g; }
+	DrawContextBackend(GuiGraphics g) { this.g = g; }
 
 	public void text(String s, int x, int y, int color) { g.drawString(mc.font, s, x, y, color); }
 	public void textFlat(String s, int x, int y, int color) { g.drawString(mc.font, s, x, y, color, false); }

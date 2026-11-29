@@ -58,8 +58,8 @@ public final class LuminosQuickPanelScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics g, int mx, int my, float pt) {
-		if (legacy) panel().render(new Adapter(g), minecraft, mx, my);
-		else view.render(new Adapter(g), mx, my);
+		if (legacy) panel().render(new DrawContextBackend(g), minecraft, mx, my);
+		else view.render(new DrawContextBackend(g), mx, my);
 	}
 
 	@Override
@@ -102,10 +102,10 @@ public final class LuminosQuickPanelScreen extends Screen {
 	@Override
 	public void onClose() {
 		Config.save();
-		Adapter.restoreBlur();
+		DrawContextBackend.restoreBlur();
 		Nav.open(minecraft, parent);
 	}
 
 	@Override
-	public void removed() { Adapter.restoreBlur(); super.removed(); }
+	public void removed() { DrawContextBackend.restoreBlur(); super.removed(); }
 }

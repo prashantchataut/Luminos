@@ -101,7 +101,7 @@ public final class StartupMenu {
 		pill(g, 36, 82, textWidth(g, v, 12) + 36, 34, 0xE61A1D24);
 		textMid(g, v, 54, 82, 34, 12, INK, false);
 		// engine
-		String e = "Luminos Engine  |  " + t.optimizations() + " Perf Optimizations Active";
+		String e = "Luminos Engine  |  " + t.optimizations() + " performance features on";
 		int ew = textWidth(g, e, 12) + 80;
 		pill(g, 36, 124, ew, 34, 0xE61A1D24);
 		icon(g, "bolt", 50, 132, 18, STAR);
@@ -148,7 +148,7 @@ public final class StartupMenu {
 		if (!g.texture(TitleScene.LOGO, 924, 170, 72, 72, 64, 64)) drawCircle(g, 960, 206, 34, ac);
 		int tw = spacedWidth(g, "LUMINOS", 40, 14);
 		textSpaced(g, "LUMINOS", 960 - tw / 2f, 262, 40, INK, 14);
-		String sub = "OPEN-SOURCE PERFORMANCE CLIENT  |  v5.0";
+		String sub = "OPEN-SOURCE PERFORMANCE CLIENT  |  v5.0.0";
 		int sw = textWidth(g, sub, 12) + 32;
 		drawRoundedRect(g, 960 - sw / 2, 318, sw, 28, 14, 0x66101318);
 		drawRoundedBorder(g, 960 - sw / 2, 318, sw, 28, 14, 0x14FFFFFF);

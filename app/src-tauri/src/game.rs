@@ -473,7 +473,10 @@ pub fn ensure_client(app: &AppHandle, inst: &Instance) -> Value {
             return json!({ "ok": false, "source": source, "jar": jar_name, "note": format!("Fabric API could not be installed ({why}). The Luminos Client needs it.") });
         }
     }
-    json!({ "ok": true, "source": source, "jar": jar_name, "purged": purged, "appVersion": env!("CARGO_PKG_VERSION"), "note": "Luminos Client is in the mods folder." })
+    // Modrinth performance stack (fabric-api, sodium, lithium, ferrite-core, immediatelyfast, entityculling, moreculling, modernfix) plus the
+    // tuned sodium-options.json / immediatelyfast.json. Non-fatal and offline-safe: whatever cannot be fetched is listed, never raised.
+    let perf = luminos_core::mods::install_perf_stack(&inst.game_dir(), &inst.mc_version, &luminos_core::download::Progress::new());
+    json!({ "ok": true, "perfInstalled": perf.installed, "perfKept": perf.kept, "perfSkipped": perf.skipped, "source": source, "jar": jar_name, "purged": purged, "appVersion": env!("CARGO_PKG_VERSION"), "note": "Luminos Client is in the mods folder." })
 }
 
 /// Last check before the JVM is spawned: exactly one Luminos Client jar may be in `<game dir>/mods`, and it is `expected`.

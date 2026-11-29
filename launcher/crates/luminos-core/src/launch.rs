@@ -18,6 +18,65 @@ use std::{
     thread,
 };
 
+/// The six stages the launch engine reports to the UI (`Progress::stage()` reads "[3/6] Libraries and natives").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LaunchStage {
+    Java,
+    Version,
+    Assets,
+    Natives,
+    Mods,
+    Spawn,
+}
+
+impl LaunchStage {
+    pub const ALL: [LaunchStage; 6] = [Self::Java, Self::Version, Self::Assets, Self::Natives, Self::Mods, Self::Spawn];
+    pub fn index(self) -> usize {
+        Self::ALL.iter().position(|s| *s == self).unwrap_or(0) + 1
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Java => "Java runtime",
+            Self::Version => "Minecraft version and Fabric profile",
+            Self::Assets => "Game assets",
+            Self::Natives => "Libraries and natives",
+            Self::Mods => "Mods",
+            Self::Spawn => "Starting the game",
+        }
+    }
+}
+
+/// Publish `[n/6] label` (plus optional detail) to the UI.
+pub fn announce(p: &Progress, stage: LaunchStage, detail: &str) {
+    let d = if detail.is_empty() { String::new() } else { format!(": {detail}") };
+    p.set_stage(format!("[{}/{}] {}{}", stage.index(), LaunchStage::ALL.len(), stage.label(), d));
+}
+
+/// Windows `CREATE_NO_WINDOW`: no console flashes up when the game process starts.
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Every JVM argument that is about stability, not about the game: heap, GC, natives, Fabric and logging switches.
+/// `-Xmx` never exceeds 55% of free physical RAM, `-Xms` is a fixed 512M and `AlwaysPreTouch` is never emitted (not even from user flags).
+pub fn engine_jvm_args(natives_dir: &std::path::Path, requested_mb: u32, available_mb: Option<u64>, user_flags: &str, java_major: u32) -> Vec<String> {
+    let xmx = crate::memguard::safe_xmx_mb(requested_mb, available_mb);
+    let mut out: Vec<String> = vec![format!("-Xmx{xmx}M"), format!("-Xms{}M", crate::memguard::XMS_MB)];
+    out.extend(crate::jvmflags::effective(user_flags, java_major).split_whitespace().map(String::from));
+    out.extend([
+        "-XX:+UseG1GC".to_string(),
+        "-XX:MaxGCPauseMillis=50".to_string(),
+        format!("-Djava.library.path={}", natives_dir.display()),
+        "-DFabricMcEmu=net.minecraft.client.main.Main".to_string(),
+        "-Dlog4j2.formatMsgNoLookups=true".to_string(),
+        "-Djava.net.preferIPv4Stack=true".to_string(),
+    ]);
+    out.retain(|a| !a.contains("AlwaysPreTouch"));
+    // De-duplicate identical tokens (the G1 flags appear in both the preset and the mandatory list); a differing
+    // `-XX:MaxGCPauseMillis` from the user's own flags is left alone, the JVM takes the last one.
+    let mut seen = std::collections::HashSet::new();
+    out.retain(|a| seen.insert(a.clone()));
+    out
+}
+
 pub struct Prepared {
     pub version: mojang::VersionJson,
     pub java: PathBuf,
@@ -41,7 +100,7 @@ struct AssetObject {
 /// Download the client, libraries, assets and Java; extract natives. Idempotent and fast on re-runs.
 pub fn prepare(inst: &Instance, settings: &Settings, p: &Progress) -> Result<Prepared> {
     p.reset_counts();
-    p.set_stage(format!("Resolving Minecraft {}…", inst.mc_version));
+    announce(p, LaunchStage::Version, &inst.mc_version);
     let version = mojang::resolve(inst)?;
     let mut tasks: Vec<Task> = vec![];
 
@@ -81,10 +140,11 @@ pub fn prepare(inst: &Instance, settings: &Settings, p: &Progress) -> Result<Pre
             }
         }
     }
-    classpath.push(client_jar);
+    // Knot needs fabric-loader, intermediary, ASM + Mixin first and the game JAR last (see fabric.rs).
+    let classpath = crate::fabric::order_paths(classpath, &client_jar);
 
     // asset index (needed before we know the object list)
-    p.set_stage("Fetching asset index…");
+    announce(p, LaunchStage::Assets, "index");
     let ai = version
         .asset_index
         .clone()
@@ -120,11 +180,11 @@ pub fn prepare(inst: &Instance, settings: &Settings, p: &Progress) -> Result<Pre
         });
     }
 
-    p.set_stage(format!("Downloading game files ({})…", tasks.len()));
+    announce(p, LaunchStage::Assets, &format!("{} files", tasks.len()));
     download::download_all(tasks, settings.download_threads, p)?;
 
     // natives
-    p.set_stage("Preparing natives…");
+    announce(p, LaunchStage::Natives, "extracting LWJGL .dll files");
     let natives_dir = inst.dir().join("natives");
     let _ = fs::remove_dir_all(&natives_dir);
     fs::create_dir_all(&natives_dir)?;
@@ -160,9 +220,10 @@ pub fn prepare(inst: &Instance, settings: &Settings, p: &Progress) -> Result<Pre
         .filter(|m| *m > 0)
         .unwrap_or(8);
     let preferred = inst.java_path.as_deref().or(settings.java_path.as_deref());
+    announce(p, LaunchStage::Java, &format!("Java {major}"));
     let java = java::ensure(major, preferred, p)?;
     // Fabric refuses to start when any mod's `fabric.mod.json` is unsatisfied. Check and repair first.
-    p.set_stage("Checking mods against this Minecraft version…");
+    announce(p, LaunchStage::Mods, "checking against this Minecraft version");
     let mod_report = match crate::resolve::env_for(inst, major) {
         Ok(env) => crate::resolve::prelaunch(
             inst,
@@ -313,13 +374,10 @@ pub fn build_command_ext(
     cmd.env("LUMINOS_INSTANCE", &inst.name);
     // Heap sizing that cannot crash the JVM at start-up (hs_err_pid / os::commit_memory): small fixed -Xms512M, no AlwaysPreTouch
     // anywhere, and -Xmx capped at 55% of the RAM that is free *right now* (see memguard.rs).
-    let (xms_arg, xmx_arg, _xmx_mb) = crate::memguard::heap_args(requested_mb);
-    cmd.arg(xmx_arg).arg(xms_arg);
-    let base_flags = crate::jvmflags::effective(&settings.jvm_args, prep.java_major);
-    for a in base_flags
-        .split_whitespace()
-        .chain(inst.jvm_args.split_whitespace())
-    {
+    for a in engine_jvm_args(&prep.natives_dir, requested_mb, crate::memguard::available_memory_mb(), &settings.jvm_args, prep.java_major) {
+        cmd.arg(a);
+    }
+    for a in inst.jvm_args.split_whitespace().filter(|a| !a.contains("AlwaysPreTouch")) {
         cmd.arg(a);
     }
 

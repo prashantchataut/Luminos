@@ -3,12 +3,14 @@
 //! a CLI, tests, or any other front-end.
 pub mod accounts;
 pub mod agent;
+pub mod assets;
 pub mod authlib;
 pub mod backup;
 pub mod config;
 pub mod content;
 pub mod crash;
 pub mod dedup;
+pub mod fabric;
 pub mod deps;
 pub mod download;
 pub mod http;
@@ -19,7 +21,9 @@ pub mod launch;
 pub mod livemod;
 pub mod memguard;
 pub mod modrinth;
+pub mod mods;
 pub mod mojang;
+pub mod natives;
 pub mod mojang_skin;
 pub mod mrpack;
 pub mod msauth;

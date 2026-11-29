@@ -30,7 +30,7 @@ import static dev.luminos.client.ui.UiTheme.*;
  */
 public final class OneConfigPanel {
 	public enum Section {
-		ALL("All Mods", "grid"), HUD("HUD (Evergreen)", "hud"), RENDER("Render & Visual", "sun"), PVP("PvP & Combat", "sword"), QOL("Player & QoL", "user"),
+		ALL("All Mods", "grid"), HUD("HUD Widgets", "hud"), RENDER("Render & Visual", "sun"), PVP("PvP & Combat", "sword"), QOL("Player & QoL", "user"),
 		CAPES("Capes & Cosmetics", "crown"), FAVORITES("Favorites", "star"), KEYBINDS("Keybinds", "keyboard");
 		public final String label, icon;
 		Section(String l, String i) { label = l; icon = i; }

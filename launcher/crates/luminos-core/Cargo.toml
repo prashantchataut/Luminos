@@ -22,7 +22,9 @@ tar = "0.4"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 [dev-dependencies]
+ab_glyph = "0.2"
 luminos-auth = { path = "../luminos-auth" }
+png = "0.17"
 tokio = { version = "1", features = ["rt-multi-thread", "net"] }
 
 # OS secure store for account tokens (Windows Credential Manager, macOS Keychain, Linux kernel keyring).
