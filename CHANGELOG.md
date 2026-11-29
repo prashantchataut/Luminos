@@ -305,3 +305,9 @@ Versión previa del launcher para Android: instala y gestiona instancias; Minecr
 - Website /privacy is generated from that same list.
 - 29 original voxel icons (versions, loaders, game modes, items, mod categories) in `brand/icons/`.
 - Fixed stale live test for the first-party client install.
+
+## 5.1.0 - Human-craft launcher overhaul
+- Desktop launcher restyled: floating island sidebar, pill navigation, PolyGlass depth (surface steps and specular edges instead of 1px boxes), spring easing everywhere.
+- Onboarding rebuilt as a single floating stage with parallax and a live visual composition per step. Java table replaced by a memory slider and "Java 21 Auto-Configured".
+- Home: full-bleed feathered hero, floating launch capsule, Bento cards. Instances: cluster cards. HUD Studio: bezel and glass toolbar. 3D Capes: pedestal stage.
+- Developer jargon removed from primary screens. Mods layout and the in-game client are unchanged.

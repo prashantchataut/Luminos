@@ -29,7 +29,7 @@ function Pop({ open, onClose, children, w = 276, up = true }: { open: boolean; o
     return () => { removeEventListener("mousedown", f); removeEventListener("keydown", k); };
   }, [open, onClose]);
   if (!open) return null;
-  return <div ref={ref} className="pop absolute left-0 z-40 rounded-[12px] p-1.5 max-h-[340px] overflow-y-auto" style={{ width: w, [up ? "bottom" : "top"]: "calc(100% + 8px)", background: "var(--elev)", border: "1px solid var(--line-strong)", boxShadow: "0 16px 48px rgba(0,0,0,.6)" }}>{children}</div>;
+  return <div ref={ref} className="pop absolute left-0 z-40 rounded-[20px] p-2 max-h-[340px] overflow-y-auto glass" style={{ width: w, [up ? "bottom" : "top"]: "calc(100% + 10px)", background: "rgba(24,28,40,.92)" }}>{children}</div>;
 }
 
 export function LaunchDock({ instances, version }: { instances: Inst[]; version: string }) {
@@ -44,35 +44,35 @@ export function LaunchDock({ instances, version }: { instances: Inst[]; version:
       {!preparing && !running && (
         <>
           <div className="relative">
-            <button data-testid="version-select" aria-haspopup="listbox" aria-expanded={vOpen} aria-label="Minecraft version" onClick={() => setV(!vOpen)} className="w-full h-[38px] px-3 rounded-[10px] flex items-center justify-between t press" style={{ background: "var(--surface)", border: "1px solid var(--line)" }}>
-              <span className="flex items-baseline gap-2"><span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--faint)" }}>Version</span><span className="mono text-[12.5px] font-semibold">{c.prefs.gameVersion}</span></span><Icon n="chev" s={14} />
+            <button data-testid="version-select" aria-haspopup="listbox" aria-expanded={vOpen} aria-label="Minecraft version" onClick={() => setV(!vOpen)} className="w-full h-[40px] px-4 flex items-center justify-between t press" style={{ background: "var(--surface)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.08)" }}>
+              <span className="flex items-baseline gap-2"><span className="text-[12.5px] font-semibold">Minecraft {c.prefs.gameVersion}</span></span><Icon n="chev" s={14} />
             </button>
             <Pop open={vOpen} onClose={() => setV(false)}>
               <ul role="listbox" aria-label="Minecraft version" className="m-0 p-0 list-none">
                 {MC_VERSIONS.map((v) => (
-                  <li key={v.id}><button role="option" aria-selected={v.id === c.prefs.gameVersion} onClick={() => { setLaunchChoice({ gameVersion: v.id }); setV(false); }} className="w-full h-[38px] px-3 rounded-[8px] flex items-center justify-between t hover:bg-white/5">
-                    <span className="flex items-baseline gap-3"><span className="mono text-[13px] font-semibold w-[44px] text-left">{v.id}</span><span className="text-[11px]" style={{ color: "var(--mute)" }}>{v.tag}</span></span>{v.id === c.prefs.gameVersion && <Icon n="check" s={14} />}
+                  <li key={v.id}><button role="option" aria-selected={v.id === c.prefs.gameVersion} onClick={() => { setLaunchChoice({ gameVersion: v.id }); setV(false); }} className="w-full h-[40px] px-4 rounded-full flex items-center justify-between t hover:bg-white/5">
+                    <span className="flex items-baseline gap-3"><span className="text-[13px] font-semibold w-[48px] text-left">{v.id}</span><span className="text-[11px]" style={{ color: "var(--mute)" }}>{v.tag}</span></span>{v.id === c.prefs.gameVersion && <Icon n="check" s={14} />}
                   </button></li>
                 ))}
               </ul>
             </Pop>
           </div>
           <div className="relative">
-            <button data-testid="preset-select" aria-haspopup="listbox" aria-expanded={pOpen} aria-label="Engine preset" onClick={() => setP(!pOpen)} className="w-full h-[32px] px-3 rounded-full flex items-center justify-between text-[11.5px] font-medium t press" style={{ background: "var(--accent-fill)", border: "1px solid var(--accent-soft)", color: "var(--fg)" }}>
+            <button data-testid="preset-select" aria-haspopup="listbox" aria-expanded={pOpen} aria-label="Engine preset" onClick={() => setP(!pOpen)} className="w-full h-[34px] px-4 rounded-full flex items-center justify-between text-[12px] font-medium t press" style={{ background: "var(--accent-fill)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.1)", color: "var(--fg)" }}>
               <span className="flex items-center gap-2"><Icon n="bolt" s={12} />{PRESET_LABEL[c.prefs.enginePreset] ?? c.prefs.enginePreset}</span><Icon n="chev" s={12} />
             </button>
             <Pop open={pOpen} onClose={() => setP(false)}>
               <ul role="listbox" aria-label="Engine preset" className="m-0 p-0 list-none">
                 {ENGINE_PRESETS.map((p) => (
-                  <li key={p.id}><button role="option" aria-selected={p.id === c.prefs.enginePreset} onClick={() => { setLaunchChoice({ enginePreset: p.id }); setP(false); }} className="w-full px-3 py-2 rounded-[8px] text-left flex items-center justify-between gap-3 t hover:bg-white/5">
+                  <li key={p.id}><button role="option" aria-selected={p.id === c.prefs.enginePreset} onClick={() => { setLaunchChoice({ enginePreset: p.id }); setP(false); }} className="w-full px-4 py-2.5 rounded-[16px] text-left flex items-center justify-between gap-3 t hover:bg-white/5">
                     <span><span className="block text-[12.5px] font-semibold">{PRESET_LABEL[p.id] ?? p.id}</span><span className="block text-[10.5px] leading-snug" style={{ color: "var(--mute)" }}>{p.blurb}</span></span>{p.id === c.prefs.enginePreset && <Icon n="check" s={14} />}
                   </button></li>
                 ))}
               </ul>
             </Pop>
           </div>
-          <button onClick={() => void launchGame(instances)} data-testid="launch-cta" className="w-full h-[44px] rounded-[10px] text-[12.5px] font-bold tracking-wide flex items-center justify-center gap-2 t press hover:brightness-110" style={{ background: "var(--accent)", color: "var(--accent-fg)", boxShadow: "0 6px 22px var(--accent-soft)" }}>
-            <IconPlay size={16} />LAUNCH LUMINOS {c.prefs.gameVersion}
+          <button onClick={() => void launchGame(instances)} data-testid="launch-cta" className="w-full h-[46px] text-[13px] font-semibold flex items-center justify-center gap-2 t press" style={{ color: "#fff" }}>
+            <IconPlay size={16} />Play Minecraft {c.prefs.gameVersion}
           </button>
         </>
       )}
@@ -106,19 +106,19 @@ export default function Sidebar({ page, go, name, skin, kind, version, instances
   const [acc, setAcc] = useState(false);
   const badge = kind === "MICROSOFT" ? "Microsoft" : kind === "ELY.BY" ? "Ely.by" : "Offline";
   return (
-    <aside aria-label="Navigation" className="w-[220px] shrink-0 flex flex-col px-3 pt-4 pb-3" style={{ background: "var(--side)", borderRight: "1px solid var(--line)" }}>
-      <div className="px-2 pb-4"><LuminosLogo size={30} /></div>
-      <nav className="flex-1 min-h-0 space-y-1" aria-label="Primary">
+    <aside aria-label="Navigation" className="island w-[224px] shrink-0 flex flex-col px-3 pt-5 pb-3">
+      <div className="px-3 pb-5"><LuminosLogo size={30} /></div>
+      <nav className="flex-1 min-h-0 space-y-1.5" aria-label="Primary">
         {NAV.map((n) => (
           <button key={n.id} className="nav-row" aria-current={page === n.id ? "page" : undefined} onClick={() => go(n.id)} data-testid={`nav-${n.id}`} title={n.sub}>
-            <Icon n={n.icon} s={18} /><span className="truncate">{n.label}</span>
+            <Icon n={n.icon} s={18} w={1.75} /><span className="truncate">{n.label}</span>
           </button>
         ))}
       </nav>
-      <div className="space-y-3 pt-3" style={{ borderTop: "1px solid var(--line)" }}>
+      <div className="space-y-3 pt-3">
         <LaunchDock instances={instances} version={version} />
         <div className="relative">
-          <button onClick={() => setAcc(!acc)} aria-haspopup="menu" aria-expanded={acc} data-testid="account-card" className="w-full h-[52px] px-2.5 rounded-[12px] flex items-center gap-2.5 text-left t hover:bg-white/5" style={{ background: "var(--surface)", border: "1px solid var(--line)" }}>
+          <button onClick={() => setAcc(!acc)} aria-haspopup="menu" aria-expanded={acc} data-testid="account-card" className="w-full h-[54px] px-2.5 flex items-center gap-2.5 text-left t hover:brightness-125">
             <Head src={skin} size={32} radius={8} />
             <span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold truncate">{name}</span><span className="inline-block mt-0.5 px-1.5 rounded-[5px] text-[9.5px] font-bold uppercase tracking-wider" style={{ background: kind === "MICROSOFT" ? "rgba(91,124,255,.2)" : "var(--surface-2)", color: kind === "MICROSOFT" ? "var(--accent-hover)" : "var(--mute)" }}>{badge}</span></span>
             <Icon n="chev" s={14} />

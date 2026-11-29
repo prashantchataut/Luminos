@@ -23,6 +23,12 @@ Luminos is a light, fast, **all-Rust** Minecraft Java launcher with a dithered-b
 ## Status legend
 ✅ done & verified · 🟡 written, not yet verified end-to-end · ⬜ planned
 
+## Session 5.1.0: human-craft launcher overhaul (branch feat/v5.1-human-curvy-launcher-overhaul)
+- Done and run: `tsc` + `vite build` for app and site, `npm test` in app, 3 Playwright rounds (`docs/design/rounds/v5.1-r*`), final renders in `docs/renders/v5.1-launcher/` and `site/public/renders/v5/`. Critique: `docs/design/v5.1-human-craft-critique.md`.
+- 🟡 Not run here: `cargo test --workspace`, `./gradlew test build` (no cargo or JDK in this sandbox), the Tauri shell on real Windows. `client/` is unchanged.
+- 🟡 `node scripts/verify-zero-slop.mjs`: 0 emojis, 0 slop phrases, 0 hits in `app/`; 25 "OneConfig" identifier hits remain in `client/` Java (same count on main, left alone to keep the in-game client intact).
+- New: `app/src/themes/craft.css` (loaded after index.css from main.tsx), `components/Arc.tsx`, `tools/rounds-v51.mjs`.
+
 ## Session 4.5.0: window fix, version/preset switcher, headless client tests
 - Done and run: client `./gradlew build` on JDK 25 (9 JUnit tests pass, jar built), 3 render rounds in `docs/design/rounds/mc-*-{1,2,3}.png` (viewed, distinct hashes), app `tsc` + `vite build`, site `vite build`.
 - Launcher: custom title bar (decorations off) with minimize/maximize/close + drag region; window 1200x720 (min 960x580), always-on-top off and re-asserted, clamped to 88% of the monitor in Rust; Version (1.21.4..1.19.4) / Engine preset / Window mode selectors on Home and Preferences, saved via `save_launcher_config`; launch now resolves/creates the Fabric instance for the exact selected version.

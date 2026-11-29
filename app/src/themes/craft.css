@@ -1,0 +1,105 @@
+/* Luminos v5.1 "Craft" layer: the human-smoothness pass.
+   Loaded last. Surfaces step in luminance instead of being boxed in 1px wireframes, corners are squircles / pills,
+   every lift uses one spring curve, and light comes from the top edge. Mods keeps its layout; only curves and depth change. */
+:root[data-style="polyglass"] {
+  --bg: #0B0D11; --island: #12151E; --side: #12151E; --head: #0B0D11; --surface: #1A1E29; --surface-2: #232938; --hover: #212636; --elev: #161A24;
+  --line: transparent; --line-strong: rgba(255,255,255,0.10);
+  --r-card: 20px; --r-ctl: 14px; --r-stage: 28px;
+  --spec: inset 0 1px 0 0 rgba(255,255,255,0.11), 0 18px 40px -15px rgba(0,0,0,0.65);
+  --glass: rgba(22,26,36,0.68);
+}
+:root { --spring: cubic-bezier(0.22, 1, 0.36, 1); --dur: 220ms; --ease: cubic-bezier(0.22, 1, 0.36, 1); --mouse-x: 50%; --mouse-y: 30%; }
+html, body, #root { background: #0B0D11; }
+body { font-family: "Poppins", "Inter Variable", "Inter", system-ui, sans-serif; }
+
+/* App canvas: ambient light that follows the pointer */
+.app-canvas { position: relative; background: #0B0D11; }
+.app-canvas::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(640px circle at var(--mouse-x) var(--mouse-y), rgba(91,124,255,0.10), transparent 70%); }
+
+/* Kill the wireframe: any hairline border built from --line disappears; depth comes from surface steps */
+[style*="solid var(--line)"] { border-color: transparent !important; }
+.card, .pg-card, .pg-elev { border: 0; border-radius: var(--r-card); box-shadow: var(--spec); }
+.card { transition: transform var(--dur) var(--spring), background-color var(--dur) ease-out, box-shadow var(--dur) var(--spring); }
+.card:hover { background: var(--hover); transform: translateY(-2px); box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.16), 0 24px 44px -16px rgba(0,0,0,0.7), 0 0 0 1px rgba(91,124,255,0.22); }
+.pg-card { background: var(--surface); }
+.pg-elev { background: var(--elev); }
+
+/* Squircle softening of the old tailwind radii so un-rewritten screens (Mods, Settings) blend in */
+.rounded-\[8px\], .rounded-\[9px\] { border-radius: 12px; }
+.rounded-\[10px\] { border-radius: 14px; }
+.rounded-\[12px\] { border-radius: 18px; }
+.rounded-\[14px\], .rounded-\[16px\] { border-radius: 22px; }
+.rounded-lg { border-radius: 12px; }
+.rounded-md { border-radius: 10px; }
+
+/* Controls: pills */
+.btn-primary, .btn-quiet { border-radius: 9999px; border: 0; padding: 0 20px; transition: transform var(--dur) var(--spring), background-color var(--dur) ease-out, box-shadow var(--dur) var(--spring), filter var(--dur) ease-out; }
+.btn-primary { background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 72%, #1b2a8c) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 10px 28px -6px var(--accent-soft); }
+.btn-primary:hover { background: linear-gradient(135deg, var(--accent-hover) 0%, var(--accent) 100%); transform: translateY(-1px); }
+.btn-quiet { background: var(--surface-2); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+.btn-quiet:hover { background: var(--hover); color: var(--fg); transform: translateY(-1px); }
+.btn-primary:active, .btn-quiet:active { transform: scale(0.97); }
+.field { border-radius: 9999px; border: 0; background: var(--surface); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); height: 40px; transition: box-shadow var(--dur) var(--spring); }
+.field:focus { box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-fill); }
+select.sel { border-radius: 9999px; background-color: var(--surface-2); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+.pill { border: 0; background: var(--surface); box-shadow: inset 0 1px 0 rgba(255,255,255,0.07); transition: transform var(--dur) var(--spring), background-color var(--dur) ease-out, color var(--dur) ease-out, box-shadow var(--dur) var(--spring); }
+.pill:hover { transform: translateY(-1px); }
+.pill[aria-pressed="true"], .pill[aria-selected="true"] { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #1b2a8c)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 18px -6px var(--accent-soft); }
+.sw { width: 44px; height: 26px; background: var(--surface-2); box-shadow: inset 0 1px 2px rgba(0,0,0,0.35); }
+.sw::after { width: 20px; height: 20px; top: 3px; left: 3px; transition: transform 380ms var(--spring); box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+.sw[aria-checked="true"] { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #1b2a8c)); }
+.sw[aria-checked="true"]::after { transform: translateX(18px); background: #fff; }
+.kbd { border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,0.1); }
+.screen { animation: craft-rise 420ms var(--spring) both; }
+.pop { animation: craft-pop 320ms var(--spring) both; transform-origin: bottom left; }
+.drawer { animation: craft-slide 460ms var(--spring) both; }
+@keyframes craft-rise { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: none; } }
+@keyframes craft-pop { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes craft-slide { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes craft-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes craft-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .screen, .pop, .drawer { animation: none; } }
+
+/* Floating island sidebar + pill-glide navigation */
+.island { margin: 10px 0 10px 10px; border-radius: 22px; background: #12151E; box-shadow: var(--spec); position: relative; z-index: 2; }
+.nav-row { height: 42px; border-radius: 9999px; padding: 0 16px; gap: 12px; position: relative; transition: background-color var(--dur) ease-out, color var(--dur) ease-out, transform var(--dur) var(--spring); }
+.nav-row:hover { background: rgba(255,255,255,0.045); color: var(--fg); transform: translateX(2px); }
+button.nav-row[aria-current="page"] { background: linear-gradient(135deg, rgba(91,124,255,0.22), rgba(56,189,248,0.10)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15); color: #fff; transform: none; }
+button.nav-row[aria-current="page"]::before { display: none; }
+[data-testid="launch-cta"], [data-testid="version-select"], [data-testid="preset-select"], [data-testid="home-launch"], [data-testid="quit-game"], [data-testid="account-card"] { border-radius: 9999px !important; }
+[data-testid="launch-cta"], [data-testid="home-launch"] { background: linear-gradient(135deg, #5B7CFF 0%, #3B5BDB 100%) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 10px 28px -6px rgba(91,124,255,0.55) !important; transition: transform var(--dur) var(--spring), box-shadow var(--dur) var(--spring); }
+[data-testid="launch-cta"]:hover, [data-testid="home-launch"]:hover { transform: translateY(-1px); filter: none !important; }
+[data-testid="account-card"] { background: var(--surface) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+
+/* PolyGlass: frosted floating things */
+.glass { background: rgba(22,26,36,0.68); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%); box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.11), 0 18px 40px -15px rgba(0,0,0,0.65); }
+.stage { border-radius: 28px; background: #12151E; box-shadow: var(--spec); overflow: hidden; }
+.feather { -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,0.65) 62%, transparent 100%), radial-gradient(130% 110% at 62% 0%, #000 58%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,0.65) 62%, transparent 100%), radial-gradient(130% 110% at 62% 0%, #000 58%, transparent 100%); mask-composite: intersect; }
+.lift { transition: transform var(--dur) var(--spring), box-shadow var(--dur) var(--spring), background-color var(--dur) ease-out; }
+.lift:hover { transform: translateY(-3px); }
+.lift:active { transform: scale(0.985); }
+.orb { width: 34px; height: 34px; border-radius: 50%; transition: transform 380ms var(--spring), box-shadow 380ms var(--spring); box-shadow: inset 0 2px 3px rgba(255,255,255,0.35), 0 6px 14px -4px rgba(0,0,0,0.6); }
+.orb:hover { transform: scale(1.12); }
+.orb[aria-pressed="true"] { transform: scale(1.1); }
+.tag { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.07); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+.eyebrow-soft { font-size: 12px; font-weight: 500; color: var(--mute); }
+
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.10); background-clip: content-box; }
+
+/* Midnight Obsidian (internal id "classic"): deeper and more matte, but just as curved */
+:root[data-style="classic"] { --bg: #07080B; --side: #0D0F14; --island: #0D0F14; --head: #07080B; --surface: #13151C; --surface-2: #1A1D26; --hover: #1D212B; --elev: #10121A; --line: transparent; --r-card: 20px; --r-ctl: 14px; }
+:root[data-style="classic"] .pg-card, :root[data-style="classic"] .card { box-shadow: var(--spec); }
+:root[data-style="classic"] .island { background: #0D0F14; }
+
+/* Fluid slider (wizard memory + elsewhere) */
+input[type="range"].fluid { height: 30px; }
+input[type="range"].fluid::-webkit-slider-runnable-track { height: 12px; border-radius: 9999px; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); background: linear-gradient(90deg, var(--accent) var(--p, 50%), rgba(255,255,255,.08) var(--p, 50%)); }
+input[type="range"].fluid::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -8px; background: radial-gradient(circle at 35% 30%, #fff, #dfe6ff); box-shadow: 0 0 0 5px var(--accent-soft), 0 8px 18px -4px rgba(0,0,0,.6); transition: box-shadow 300ms var(--spring), transform 300ms var(--spring); }
+input[type="range"].fluid:hover::-webkit-slider-thumb { transform: scale(1.1); box-shadow: 0 0 0 8px var(--accent-soft), 0 8px 18px -4px rgba(0,0,0,.6); }
+
+/* Slide-over drawers float as curved sheets instead of slabs glued to the window edge */
+[data-testid="slide-over"], [data-testid="cluster-drawer"] { top: 10px !important; bottom: 10px !important; right: 10px !important; border-radius: 26px !important; border: 0 !important; background: rgba(20,24,34,0.985) !important; backdrop-filter: blur(24px) saturate(150%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.11), 0 30px 70px -20px rgba(0,0,0,0.8) !important; overflow: hidden; }
+/* HUD Studio widgets get a soft glow instead of dashed wireframes */
+.bezel { border-radius: 28px; padding: 10px; background: #0B0D11; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 30px 70px -24px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.03); }
+.pedestal { position: absolute; left: 50%; bottom: 8%; width: 86%; height: 18%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(91,124,255,0.55), rgba(91,124,255,0.14) 62%, transparent 100%); filter: blur(2px); }
+.pedestal::after { content: ""; position: absolute; inset: 22% 14%; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.16); box-shadow: inset 0 0 24px rgba(91,124,255,0.35); }

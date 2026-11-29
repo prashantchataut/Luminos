@@ -9,7 +9,7 @@ export type Appearance = {
   style: StyleId; accent: string; density: Density; animations: boolean; parallax: boolean; lang: string;
   seenOnboarding: boolean; auth: Auth; bundle: BundleId; ramMb: number; java: boolean;
 };
-export const ACCENTS = ["#5B7CFF", "#38BDF8", "#34D399", "#F43F5E", "#FBBF24", "#E8ECFF"];
+export const ACCENTS = ["#5B7CFF", "#38BDF8", "#34D399", "#F43F5E", "#FBBF24", "#A855F7"];
 export const BUNDLES: Record<BundleId, { name: string; engine: string; pitch: string; count: number }> = {
   max: { name: "Performance Pack", engine: "Max FPS Engine", pitch: "Performance (27 Mods)", count: 27 },
   pvp: { name: "Competitive PvP", engine: "Competitive PvP", pitch: "Competitive PvP (34 Mods)", count: 34 },
