@@ -60,7 +60,7 @@ public final class LuminosClient implements ClientModInitializer {
 		HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("luminos", "input"), (g, delta) -> InputSampler.frame(Minecraft.getInstance()));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("luminos", "hud"), (g, delta) -> {
 			Minecraft mc = Minecraft.getInstance();
-			if (!(Nav.screen(mc) instanceof HudEditorScreen)) Hud.drawAll(new Adapter(g), mc, mc.player == null);
+			if (!(Nav.screen(mc) instanceof HudEditorScreen)) Hud.drawAll(new DrawContextBackend(g), mc, mc.player == null);
 			InputSampler.frameEnd(mc);
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> { InputSampler.tick(mc); Probes.tick(mc); });

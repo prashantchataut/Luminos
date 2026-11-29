@@ -7,13 +7,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.ItemStack;
 
-/** Minecraft 26.x (unobfuscated, extractRenderState pipeline) implementation of {@link Gfx}. */
-final class Adapter implements Gfx {
+/** Minecraft 26.x (unobfuscated, extractRenderState pipeline) implementation of {@link LuminosRenderBackend}. */
+final class DrawContextBackend implements LuminosRenderBackend {
+	public String kind() { return "DrawContext"; }
 	private static int savedBlur = -1;
 	private final GuiGraphicsExtractor g;
 	private final Minecraft mc = Minecraft.getInstance();
 
-	Adapter(GuiGraphicsExtractor g) { this.g = g; }
+	DrawContextBackend(GuiGraphicsExtractor g) { this.g = g; }
 
 	public void text(String s, int x, int y, int color) { g.text(mc.font, s, x, y, color); }
 	public void fill(int x0, int y0, int x1, int y1, int color) { g.fill(x0, y0, x1, y1, color); }

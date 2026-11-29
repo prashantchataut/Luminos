@@ -70,7 +70,7 @@ public final class LuminosMainMenuScreen extends Screen {
 		for (Feature f : Features.ALL) if (f.group == Feature.Group.PERFORMANCE && f.on()) perf++;
 		var t = new StartupMenu.Telemetry(who, "Session", Math.round(fps), (rt.totalMemory() - rt.freeMemory()) >> 20, rt.maxMemory() >> 20,
 				Config.flag("input_sampling.on", true), WindowBrand.mcVersion(), "Fabric  |  KnotClient" + (FabricLoader.getInstance().isModLoaded("sodium") ? "  +  Sodium" : ""), perf);
-		view.render(new Adapter(g), mx, my, t);
+		view.render(new DrawContextBackend(g), mx, my, t);
 	}
 
 	@Override

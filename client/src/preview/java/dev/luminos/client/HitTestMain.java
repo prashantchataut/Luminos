@@ -51,7 +51,7 @@ public final class HitTestMain {
 		int[] closes = new int[1], editors = new int[1], advanced = new int[1], sounds = new int[1];
 		ModPanelView v = new ModPanelView(() -> closes[0]++, () -> editors[0]++, () -> advanced[0]++);
 		v.setClickSound(() -> sounds[0]++);
-		var gfx = new PreviewMain.J2D(w, h);
+		var gfx = new dev.luminos.client.preview.BufferedImageBackend(w, h);
 		v.render(gfx, -1, -1);
 
 		// every region is inside the screen; clamped (scrolled) regions are inside the grid viewport
@@ -187,7 +187,7 @@ public final class HitTestMain {
 		MainMenuView m = new MainMenuView(got::add);
 		int[] sounds = new int[1];
 		m.setClickSound(() -> sounds[0]++);
-		var gfx = new PreviewMain.J2D(w, h);
+		var gfx = new dev.luminos.client.preview.BufferedImageBackend(w, h);
 		m.render(gfx, -1, -1, 0, "PlayerOne", 120, "1.21.11", "Native Engine Active");
 		var rs = m.regions();
 		check(tag + "9 controls registered (3 stack + 3 split + 3 top chips)", rs.size() == 9);

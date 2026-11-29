@@ -20,7 +20,7 @@ public final class LuminosTitleScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-		Gfx gx = new Adapter(g);
+		Gfx gx = new DrawContextBackend(g);
 		String mc = WindowBrand.mcVersion();
 		TitleScene.paintBackdrop(gx, width, height);
 		TitleScene.paintBrand(gx, width, height, mc);

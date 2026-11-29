@@ -26,7 +26,13 @@ pub fn safe_xmx_mb(requested_mb: u32, available_mb: Option<u64>) -> u32 {
         Some(a) => ((a as f64) * FREE_RAM_FRACTION) as u32,
         None => DEFAULT_XMX_MB,
     };
-    requested_mb.min(safe_max).clamp(MIN_XMX_MB, MAX_XMX_MB)
+    let xmx = requested_mb.min(safe_max).clamp(MIN_XMX_MB, MAX_XMX_MB);
+    // The 1 GiB floor is a convenience, never a reason to exceed 55% of what is free: on a starved PC the heap shrinks
+    // (to no less than Xms + 256 MiB, so -Xmx stays above the fixed -Xms512M) instead of asking Windows for memory it cannot give.
+    match available_mb {
+        Some(a) => xmx.min(((a as f64 * FREE_RAM_FRACTION) as u32).max(XMS_MB + 256)),
+        None => xmx,
+    }
 }
 
 /// The two heap arguments for a launch: `-Xms512M` and the clamped `-Xmx`. Probes free memory *now*.
@@ -136,8 +142,10 @@ mod tests {
         assert_eq!(safe_xmx_mb(6144, Some(8192)), 3072);
         // 4 GB free, user asks 3 GB: 55% of 4096 = 2252.
         assert_eq!(safe_xmx_mb(3072, Some(4096)), 2252);
-        // almost nothing free: never below the 1 GB floor Minecraft needs.
-        assert_eq!(safe_xmx_mb(2048, Some(900)), 1024);
+        // little free: 55% of 1800 = 990 (the 1 GB floor no longer wins over the 55% rule)
+        assert_eq!(safe_xmx_mb(2048, Some(1800)), 990);
+        // almost nothing free: 55% of 900 = 495 would sit below Xms, so the floor is Xms + 256 = 768.
+        assert_eq!(safe_xmx_mb(2048, Some(900)), 768);
         // a small request stays small
         assert_eq!(safe_xmx_mb(1536, Some(16000)), 1536);
     }

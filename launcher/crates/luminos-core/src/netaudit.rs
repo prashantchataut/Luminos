@@ -88,6 +88,8 @@ pub const REGISTRY: &[HostRule] = &[
     rule("meta.quiltmc.org", "Quilt loader versions", Category::Game, false, PLAIN),
     rule("maven.quiltmc.org", "Quilt loader libraries", Category::Game, false, PLAIN),
     rule("api.adoptium.net", "Finds the right Java runtime when none is installed (redirects to GitHub)", Category::Game, false, PLAIN),
+    rule("api.azul.com", "Finds Azul Zulu, the fallback Java runtime, if Mojang's own runtime cannot be downloaded", Category::Game, false, PLAIN),
+    rule("cdn.azul.com", "Azul Zulu runtime download (fallback only)", Category::Game, false, PLAIN),
     rule("api.github.com", "Checks whether a newer Luminos release exists (one request on start; switch it off here or in Settings)", Category::Luminos, false, PLAIN),
     rule("github.com", "Java runtime download, authlib-injector, Luminos Client releases", Category::Game, false, PLAIN),
     rule("objects.githubusercontent.com", "GitHub's file CDN for the downloads above", Category::Game, false, PLAIN),
