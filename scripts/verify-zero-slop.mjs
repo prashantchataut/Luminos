@@ -23,7 +23,14 @@ const SKIP_DIR = new Set(["node_modules", "dist", "build", ".gradle", "assets"])
 // Third-party data files copied from public registries; not our copy.
 const SKIP_FILE = /(modrinth-meta|news-cache|servers-cache|library)\.json$/;
 
-const hits = { emoji: [], slop: [], competitor: [] };
+// v5.2 "AI-coded UI" patterns (app/src and site/src only):
+//   uppercase  - ALL-CAPS tracked micro-labels (text-transform: uppercase, tracking-wider/widest/[0.x em])
+//   gradient   - indigo-cyan gradients (a gradient that names #5B7CFF, #38BDF8 or #3B5BDB)
+//   glow       - neon radial glows built from the old indigo/blue accents
+const UPPER = /\buppercase\b|text-transform:\s*uppercase|tracking-(wider|widest)\b|tracking-\[0\.\d+em\]/;
+const INDIGO_GRADIENT = /(linear|radial)-gradient\([^)]*#?(5B7CFF|38BDF8|3B5BDB)/i;
+const NEON_GLOW = /radial-gradient\([^)]*rgba\((91,\s*124,\s*255|52,\s*100,\s*255|56,\s*189,\s*248)/;
+const hits = { emoji: [], slop: [], competitor: [], uppercase: [], gradient: [], glow: [] };
 let files = 0;
 function walk(dir, competitors) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -35,13 +42,17 @@ function walk(dir, competitors) {
       const where = `${path.relative(root, p)}:${i + 1}`;
       const m = l.match(EMOJI); if (m) hits.emoji.push(`${where}  U+${m[0].codePointAt(0).toString(16).toUpperCase()}`);
       const s = l.replace(/complementary[ -]reimagined/gi, "").match(SLOP); if (s) hits.slop.push(`${where}  "${s[0]}"`);
+      const ui = /^(app|site)\//.test(where);
+      if (ui && UPPER.test(l)) hits.uppercase.push(where);
+      if (ui && INDIGO_GRADIENT.test(l)) hits.gradient.push(where);
+      if (ui && NEON_GLOW.test(l)) hits.glow.push(where);
       if (competitors) { const c = l.match(COMPETITOR); if (c) hits.competitor.push(`${where}  "${c[0]}"`); }
     });
   }
 }
 for (const { dir, competitors } of SCAN) { const d = path.join(root, dir); if (fs.existsSync(d)) walk(d, competitors); }
 for (const [k, v] of Object.entries(hits)) if (v.length) console.log(`\n${k}:\n  ` + v.slice(0, 40).join("\n  "));
-const total = hits.emoji.length + hits.slop.length + hits.competitor.length;
-console.log(`\nscanned ${files} files: ${hits.emoji.length} emojis, ${hits.slop.length} slop phrases, ${hits.competitor.length} competitor leaks`);
+const total = Object.values(hits).reduce((n, v) => n + v.length, 0);
+console.log(`\nscanned ${files} files: ${hits.emoji.length} emojis, ${hits.slop.length} slop phrases, ${hits.competitor.length} competitor leaks, ${hits.uppercase.length} uppercase labels, ${hits.gradient.length} indigo-cyan gradients, ${hits.glow.length} neon glows`);
 console.log(`${total} violations`);
 process.exit(total ? 1 : 0);

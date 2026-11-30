@@ -80,7 +80,6 @@ const modules = [
 export function Client() {
   return (
     <section id="client" className="relative scroll-mt-20 overflow-hidden py-24 md:py-36">
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[900px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(52,100,255,0.18),transparent)]" />
       <div className="relative mx-auto grid max-w-[1100px] items-center gap-16 px-6 md:px-10 lg:grid-cols-[1fr_380px]">
         <div>
           <Reveal>

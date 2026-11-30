@@ -195,6 +195,9 @@ jobs:
           cp art/android-apk/Luminos-*.apk rel/
           cp art/android-apk/apk-info.txt rel/apk-info.txt
           node scripts/gen-compat.mjs rel "$GITHUB_REF_NAME" client/client-compat.json rel/client-compat.json
+          # canonical client jar name (luminos-client-<version>.jar): the newest Minecraft build, so the name never depends on a MC version
+          V="${GITHUB_REF_NAME#v}"; J="$(ls rel/luminos-client-*-mc1.21.11.jar 2>/dev/null | head -1)"; [ -n "$J" ] || J="$(ls rel/luminos-client-*.jar | head -1)"
+          cp "$J" "rel/luminos-client-$V.jar"
           (cd rel && sha256sum Luminos-Setup.exe Luminos-Portable.zip Luminos-*.apk *.jar client-compat.json apk-info.txt > SHA256SUMS.txt && cat SHA256SUMS.txt)
           node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
           node scripts/gen-package-manifests.mjs "$GITHUB_REF_NAME" rel/SHA256SUMS.txt pkg
@@ -216,8 +219,10 @@ jobs:
           git fetch origin main && git checkout -B compat-update origin/main
           cp rel/client-compat.json client/client-compat.json
           node scripts/gen-release-json.mjs "$GITHUB_REF_NAME" rel/SHA256SUMS.txt site/src/lib/release.json
+          # the live site serves site/public/release.json (the updater reads it first): it must move with every release
+          node scripts/gen-release-json.mjs "$GITHUB_REF_NAME" rel/SHA256SUMS.txt site/public/release.json
           mkdir -p packaging && rm -rf packaging/* && cp -r pkg/* packaging/
-          git add client/client-compat.json packaging site/src/lib/release.json
+          git add client/client-compat.json packaging site/src/lib/release.json site/public/release.json
           git diff --cached --quiet && echo "nothing to commit" || { git commit -m "release ${GITHUB_REF_NAME}: client-compat.json (sha256) and winget/scoop manifests, generated from this release's SHA256SUMS.txt" && git push origin HEAD:main; }
           # a push made with GITHUB_TOKEN does not start other workflows, so ask the Pages workflow to run explicitly
           GH_TOKEN="${{ github.token }}" gh workflow run pages.yml --ref main

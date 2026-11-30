@@ -42,7 +42,7 @@ export default function MicrosoftSignIn({ onDone }: { onDone: (name: string) => 
       ) : phase === "wait" ? (
         <>
           <div className="text-[12px] mute">1. Copy this code &nbsp;2. Open the page &nbsp;3. Paste it and approve</div>
-          <div className="flex items-center gap-3"><code className="num text-[30px] font-bold tracking-[0.18em] select-text" aria-label="Device code">{code}</code><button className="btn-quiet" onClick={() => void copy()}>{copied ? "Copied" : "Copy code"}</button></div>
+          <div className="flex items-center gap-3"><code className="num text-[30px] font-bold select-text" style={{ letterSpacing: "0.18em" }} aria-label="Device code">{code}</code><button className="btn-quiet" onClick={() => void copy()}>{copied ? "Copied" : "Copy code"}</button></div>
           <div className="flex items-center gap-3"><button className="btn-primary" onClick={() => void openPage()}>Open {uri.replace(/^https?:\/\//, "")}</button><span className="text-[12px] mute" role="status">Waiting for you to approve… this window updates by itself.</span></div>
         </>
       ) : (

@@ -34,7 +34,7 @@ const COLL: Record<"sig" | "viral" | "comp", Set<string>> = {
 const CapeCard = memo(function CapeCard({ item, skin, on }: { item: Item; skin: SkinRec; on: boolean }) {
   return (
     <div style={{ background: "var(--surface)" }} className={`rounded-[14px] overflow-hidden flex flex-col ${on ? "ring-1 ring-[var(--accent)]" : "ring-1 ring-white/5"}`}>
-      <div className="h-[176px] relative flex items-center justify-center px-4 pt-4 pb-1"><span className="absolute top-2.5 right-2.5 mono text-[9.5px] px-1.5 py-0.5 rounded-md" style={{ background: "var(--surface-2)", color: "var(--mute)" }}>512×256 HD</span><CapeArt file={item.capeFile} skin={skin} name={item.name} /></div>
+      <div className="h-[176px] relative flex items-center justify-center px-4 pt-4 pb-1"><CapeArt file={item.capeFile} skin={skin} name={item.name} /></div>
       <div className="px-4 h-[36px] flex items-center justify-between gap-2 text-[13px] font-semibold text-white truncate" title={item.name}><span className="truncate">{item.name}</span></div>
       <button onClick={() => toggleEquip(item)} aria-pressed={on} aria-label={`${on ? "Unequip" : "Equip"} ${item.name}`}
         className={`h-[40px] w-full text-[12.5px] font-semibold t press flex items-center justify-center gap-2 ${on ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-2)] text-[var(--fg)] hover:bg-[var(--accent)] hover:text-white"}`}>
@@ -122,7 +122,7 @@ export default function Cosmetics() {
             <h1 className="m-0 text-[16px] font-bold text-white">Your Character</h1>
             <p className="m-0 text-[12px] text-[var(--mute)] truncate" title={skin.name}>{skin.name} · {skin.model === "slim" ? "Slim arms" : "Classic arms"}{cape ? ` · ${cape.name}` : ""}</p>
           </header>
-          <div ref={wrap} className="relative flex-1 min-h-[260px]" style={{ background: "radial-gradient(60% 55% at 50% 44%, rgba(91,124,255,0.30), transparent 72%)" }}>
+          <div ref={wrap} className="relative flex-1 min-h-[260px]" style={{ background: "#111318" }}>
             <div aria-hidden className="pedestal" />
             <canvas ref={canvas} className="absolute inset-0 w-full h-full" aria-label={`3D preview: ${skin.name}${cape ? " wearing " + cape.name : ""}`} />
             <div className="absolute bottom-0 inset-x-0 flex justify-center"><div className="glass rounded-full p-1.5 w-[300px] flex gap-1.5"><div className="flex-1"><Segmented label="View" value={back ? "back" : "front"} onChange={(v) => setBack(v === "back")} items={[{ id: "front", label: "Front" }, { id: "back", label: "Back" }]} /></div><div className="flex-1"><Segmented<"idle" | "walk"> label="Pose" value={pose} onChange={setPose} items={[{ id: "idle", label: "Idle" }, { id: "walk", label: "Walk" }]} /></div></div></div>
@@ -148,12 +148,12 @@ export default function Cosmetics() {
         <section aria-label="3D capes" className="flex-1 min-w-0 min-h-0 flex flex-col gap-6">
           <header className="flex items-start justify-between gap-6">
             <div className="space-y-1 min-w-0">
-              <h2 className="m-0 text-[20px] font-bold text-white">3D Capes &amp; Thematic Collections</h2>
+              <h2 className="m-0 title">3D Capes</h2>
               <p className="m-0 text-[13px] text-[var(--mute)]">Capes and character only. Click a card to equip it on your character now</p>
             </div>
             <button onClick={() => cape && toggleEquip(cape)} disabled={!cape} className="h-10 px-4 shrink-0 rounded-[10px] text-[13px] font-medium text-white bg-[var(--surface-2)] hover:bg-[var(--hover)] t press disabled:opacity-40 disabled:pointer-events-none">Unequip Cape</button>
           </header>
-          <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Cape collections">{([["all", "All"], ["sig", "Luminos Signature"], ["viral", "Viral & Meme"], ["comp", "Competitive"]] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={coll === id} className="pill press" onClick={() => setColl(id)}>{l}<span className="mono text-[10.5px] opacity-70">{id === "all" ? ITEMS.length : ITEMS.filter((i) => COLL[id].has(i.id.replace(/^cloak-/, ""))).length}</span></button>)}</div>
+          <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Cape collections">{([["all", "All"], ["sig", "Luminos Signature"], ["viral", "Viral & Meme"], ["comp", "Competitive"]] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={coll === id} className="pill press" onClick={() => setColl(id)}>{l}</button>)}</div>
           <div className="flex-1 min-h-0 overflow-y-auto pr-1 -mr-1">
             <div className="grid grid-cols-3 gap-5 pb-4">
               {ITEMS.filter((i) => coll === "all" || COLL[coll].has(i.id.replace(/^cloak-/, ""))).map((i) => <CapeCard key={i.id} item={i} skin={skin} on={isEquipped(i, L)} />)}

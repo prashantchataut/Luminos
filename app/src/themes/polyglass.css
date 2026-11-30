@@ -1,44 +1,20 @@
-/* Luminos PolyGlass: the launcher's surface hierarchy. Solid, opaque surfaces (no window transparency, so WebView2/DWM never artifacts).
-   Applied by default; `data-style="classic"` swaps in the Minecraft Classic Dark frame. Accent is set at runtime from Appearance. */
+/* Luminos surface hierarchy (v5.2 editorial). 92% matte neutral, 8% one solid accent.
+   Opaque surfaces only, so WebView2/DWM never artifacts. `data-style="classic"` swaps in the Minecraft Classic Dark frame.
+   Accent is set at runtime from Appearance. */
 :root[data-style="polyglass"], :root[data-style="classic"] {
   color-scheme: dark;
-  --bg: #0E1013; --side: #15171C; --head: #181B22; --surface: #1A1D24; --surface-2: #242832; --hover: #22262F; --elev: #1E2128;
-  --line: rgba(255,255,255,0.07); --line-strong: rgba(255,255,255,0.16);
-  --fg: #E8ECFF; --mute: #8B92A8; --faint: #525869;
-  --accent: #5B7CFF; --accent-hover: #7B9DFF; --accent-fg: #ffffff; --accent-soft: rgba(91,124,255,0.28); --accent-fill: rgba(91,124,255,0.12);
+  --bg: #0C0D10; --side: #111318; --head: #111318; --surface: #171920; --surface-2: #1D2029; --hover: #1D2029; --elev: #13151B;
+  --line: rgba(255,255,255,0.05); --line-strong: rgba(255,255,255,0.12);
+  --fg: #F3F4F6; --mute: #8B92A8; --faint: #565C6E;
+  --accent: #2B4BFF; --accent-hover: #4A66FF; --accent-fg: #ffffff; --accent-soft: rgba(43,75,255,0.28); --accent-fill: rgba(43,75,255,0.12);
   --cyan: #38BDF8; --ok: #34D399; --warn: #FBBF24; --bad: #F43F5E;
-  --r-card: 14px; --r-ctl: 10px;
+  --r-card: 12px; --r-ctl: 10px;
   --font-sans: "Poppins", "Inter Variable", "Inter", system-ui, "Segoe UI", sans-serif;
 }
 :root[data-style="classic"] {
-  --bg: #0B0B0C; --side: #1B1B1D; --head: #232326; --surface: #262629; --surface-2: #303034; --hover: #2E2E32; --elev: #2A2A2E;
-  --line: rgba(255,255,255,0.14); --r-card: 2px; --r-ctl: 2px;
+  --bg: #07080A; --side: #0D0E11; --head: #0D0E11; --surface: #13151A; --surface-2: #1A1C23; --hover: #1A1C23; --elev: #101217;
 }
-:root[data-style="classic"] .pg-card, :root[data-style="classic"] .card { box-shadow: inset 2px 2px 0 rgba(255,255,255,0.08), inset -2px -2px 0 rgba(0,0,0,0.45); }
 :root[data-density="compact"] { --pad-scale: 0.82; }
 body { font-family: var(--font-sans); }
-.mono, .num { font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; }
-
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); transition: background-color var(--dur) ease-out, border-color var(--dur) ease-out, transform var(--dur) var(--ease); }
-.card:hover { background: var(--hover); border-color: rgba(91,124,255,0.35); }
-.pg-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
-.pg-elev { background: var(--elev); border: 1px solid var(--line); border-radius: var(--r-card); }
-button.btn-primary, .btn-primary { background: var(--accent); border-radius: var(--r-ctl); box-shadow: 0 4px 18px var(--accent-soft); }
-.btn-primary:hover { filter: none; background: var(--accent-hover); }
-.btn-quiet { background: var(--surface-2); border-radius: var(--r-ctl); border: 1px solid var(--line); }
-.btn-quiet:hover { background: var(--accent); }
-.pill[aria-pressed="true"], .pill[aria-selected="true"] { background: var(--accent); }
-.pill { border: 1px solid var(--line); }
-.field { border-radius: var(--r-ctl); border: 1px solid var(--line); }
-.nav-row { position: relative; height: 40px; border-radius: var(--r-ctl); }
-button.nav-row[aria-current="page"] { background: var(--accent-fill); color: #fff; }
-button.nav-row[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
-.sw { width: 40px; height: 22px; } .sw::after { width: 16px; height: 16px; top: 3px; left: 3px; } .sw[aria-checked="true"]::after { transform: translateX(18px); }
-.sw[aria-checked="true"] { background: var(--accent); }
-.eyebrow { letter-spacing: 0.1em; }
-.kbd { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; padding: 2px 6px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); color: var(--mute); }
-.glow { box-shadow: 0 0 0 1px var(--accent-soft), 0 8px 32px var(--accent-soft); }
-@keyframes shimmer { from { background-position: 0 0; } to { background-position: 200% 0; } }
-.bar-live { background-image: linear-gradient(90deg, var(--accent), var(--cyan), var(--accent)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
-.no-anim *, .no-anim *::before, .no-anim *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
-input[type="range"].rail::-webkit-slider-runnable-track { background: var(--rail); }
+.mono { font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.num { font-variant-numeric: tabular-nums; }

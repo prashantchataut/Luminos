@@ -17,7 +17,7 @@ function Pop<T extends string>({ label, value, shown, options, onPick, up = true
     <div ref={ref} className="relative">
       <button data-testid={testid} aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}
         className="h-[46px] px-4 rounded-[10px] text-[13px] font-medium flex items-center gap-2.5 t press" style={{ background: "rgba(22,27,38,.92)", color: "#E2E8F0", border: "1px solid rgba(255,255,255,.07)" }}>
-        <span className="text-[10.5px] uppercase tracking-wider font-bold" style={{ color: "#64748B" }}>{label}</span>{shown ?? value}<Icon n="chev" s={14} />
+        <span className="text-[12.5px] font-medium" style={{ color: "#64748B" }}>{label}</span>{shown ?? value}<Icon n="chev" s={14} />
       </button>
       {open && (
         <ul role="listbox" aria-label={label} className={`pop absolute ${up ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"} left-0 w-max min-w-[260px] rounded-[12px] p-1.5 z-30 m-0 list-none`} style={{ background: "var(--side)", boxShadow: "0 12px 40px rgba(0,0,0,.55)", border: "1px solid rgba(255,255,255,.06)" }}>

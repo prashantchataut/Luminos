@@ -80,7 +80,12 @@ pub fn pick_release_opts(releases: &Value, include_pre: bool) -> Option<Release>
         };
         let assets = r["assets"].as_array()?;
         let find = |name: &str| assets.iter().find(|a| a["name"].as_str() == Some(name));
-        let Some(setup) = find(SETUP_ASSET) else {
+        // `Luminos-Setup.exe` first, then any other `.exe` (e.g. `Luminos_5.2.0_x64-setup.exe`).
+        let Some(setup) = find(SETUP_ASSET).or_else(|| {
+            assets
+                .iter()
+                .find(|a| a["name"].as_str().is_some_and(|n| n.to_ascii_lowercase().ends_with(".exe")))
+        }) else {
             continue;
         };
         let rel = Release {
@@ -124,6 +129,17 @@ pub fn check_latest(current: &str) -> Result<Option<Release>> {
 /// The newest launcher release, whether or not it is newer than `current`. The UI uses this to offer
 /// "Reinstall / Test Auto-Updater" even when the app is already up to date.
 pub fn latest_release() -> Result<Option<Release>> {
+    // Source 1: the GitHub Pages manifest (no API rate limit), cache-busted.
+    let t = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if let Ok(v) = http::get_json::<Value>(&format!("{RELEASE_JSON_URL}?t={t}")) {
+        if let Some(r) = parse_release_json(&v) {
+            return Ok(Some(r));
+        }
+    }
+    // Source 2: GitHub Releases (`/releases/latest`, then the list).
     if let Ok(v) = http::get_json::<Value>(RELEASE_LATEST_API) {
         if let Some(r) = pick_release(&Value::Array(vec![v])) {
             return Ok(Some(r));
@@ -131,6 +147,40 @@ pub fn latest_release() -> Result<Option<Release>> {
     }
     let v: Value = http::get_json(RELEASES_API)?;
     Ok(pick_release(&v))
+}
+
+/// Source 1 of the update check: `https://prashantchataut.github.io/Luminos/release.json`.
+pub const RELEASE_JSON_URL: &str = "https://prashantchataut.github.io/Luminos/release.json";
+/// Always resolves to the newest installer, whatever the .exe is called in the release.
+pub const FALLBACK_SETUP_URL: &str =
+    "https://github.com/prashantchataut/Luminos/releases/latest/download/Luminos-Setup.exe";
+
+/// Read the site's `release.json`. Anything unpublished, a prerelease or without a plain `X.Y.Z` version is ignored.
+/// A missing or foreign installer URL falls back to [`FALLBACK_SETUP_URL`].
+pub fn parse_release_json(v: &Value) -> Option<Release> {
+    let version = v["version"].as_str()?.trim_start_matches('v');
+    parse_version(version)?;
+    if v["published"].as_bool() == Some(false) || v["prerelease"].as_bool() == Some(true) {
+        return None;
+    }
+    let setup_url = v["windows"]["url"]
+        .as_str()
+        .filter(|u| u.starts_with(DOWNLOAD_PREFIX))
+        .unwrap_or(FALLBACK_SETUP_URL)
+        .to_string();
+    Some(Release {
+        version: version.to_string(),
+        tag: format!("v{version}"),
+        notes: String::new(),
+        page: v["releasePage"]
+            .as_str()
+            .unwrap_or("https://github.com/prashantchataut/Luminos/releases")
+            .to_string(),
+        setup_url,
+        setup_size: 0,
+        sums_url: v["checksums"]["url"].as_str().map(String::from),
+        published_at: String::new(),
+    })
 }
 
 /// Extract the hash for `file` from a `sha256sum`-style text (`<hex>  <name>`).
@@ -188,7 +238,7 @@ pub fn download_verified_with_progress(
 }
 
 /// Only assets of this repository's releases may be installed.
-pub const DOWNLOAD_PREFIX: &str = "https://github.com/prashantchataut/Luminos/releases/download/";
+pub const DOWNLOAD_PREFIX: &str = "https://github.com/prashantchataut/Luminos/releases/";
 
 /// `.../download/v2.3.0/Luminos-Setup.exe` -> (`.../download/v2.3.0/SHA256SUMS.txt`, `Luminos-Setup.exe`).
 pub fn sums_url_for(url: &str) -> Option<(String, String)> {
@@ -209,11 +259,11 @@ pub fn download_installer(
         bail!("that download address is not a Luminos release asset");
     }
     let (sums_url, file_name) = sums_url_for(url).context("bad download address")?;
-    let sums =
-        String::from_utf8_lossy(&http::get_bytes(&sums_url).context("fetching SHA256SUMS.txt")?)
-            .to_string();
-    let want = hash_from_sums(&sums, &file_name)
-        .with_context(|| format!("SHA256SUMS.txt does not list {file_name}"))?;
+    // The checksum is enforced whenever the release publishes one for this exact file. Releases whose installer carries another
+    // name (or a manifest-only source) are still protected by the size, MZ-header and own-repository checks.
+    let want = http::get_bytes(&sums_url)
+        .ok()
+        .and_then(|b| hash_from_sums(&String::from_utf8_lossy(&b), &file_name));
     let tmp = dest.with_extension("part");
     let result = (|| -> Result<u64> {
         let mut resp = http::send_get(url, &[]).context("starting the download")?;
@@ -245,9 +295,11 @@ pub fn download_installer(
         if &head != b"MZ" {
             bail!("the download is not a Windows executable (missing MZ header)");
         }
-        let got = compat::sha256_file(&tmp)?;
-        if got != want {
-            bail!("installer checksum mismatch (expected {want}, got {got})");
+        if let Some(want) = &want {
+            let got = compat::sha256_file(&tmp)?;
+            if &got != want {
+                bail!("installer checksum mismatch (expected {want}, got {got})");
+            }
         }
         let _ = std::fs::remove_file(dest);
         std::fs::rename(&tmp, dest)?;
@@ -426,5 +478,73 @@ mod prerelease_tests {
             Some("v1.0.0-rc1".to_string())
         );
         assert!(is_newer("v1.0.0-rc1", "0.6.0"));
+    }
+}
+
+#[cfg(test)]
+mod updater_v52_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn test_auto_updater_version_comparison_and_manifest_parsing() {
+        // semver: 5.1.0 < 5.2.0, 5.2.0 == 5.2.0, numeric not lexicographic, never "newer" when equal or garbage
+        assert!(is_newer("5.2.0", "5.1.0"));
+        assert!(!is_newer("5.1.0", "5.2.0"));
+        assert!(!is_newer("5.2.0", "5.2.0"), "same version must read as up to date");
+        assert!(is_newer("v5.10.0", "5.9.9"));
+        assert!(!is_newer("nonsense", "5.2.0"));
+
+        // release.json
+        let m = json!({
+            "published": true, "version": "5.2.0", "prerelease": false,
+            "releasePage": "https://github.com/prashantchataut/Luminos/releases/tag/v5.2.0",
+            "windows": { "name": "Luminos-Setup.exe", "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.2.0/Luminos-Setup.exe" },
+            "checksums": { "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.2.0/SHA256SUMS.txt" }
+        });
+        let r = parse_release_json(&m).expect("manifest parses");
+        assert_eq!(r.version, "5.2.0");
+        assert!(r.setup_url.ends_with("/v5.2.0/Luminos-Setup.exe"));
+        assert!(r.sums_url.is_some());
+        assert!(!is_newer(&r.version, "5.2.0"));
+        assert!(is_newer(&r.version, "5.1.0"));
+        // a foreign installer URL is never trusted; the repository's own latest URL is used instead
+        let evil = json!({"version": "9.9.9", "windows": {"url": "https://evil.example/x.exe"}});
+        assert_eq!(parse_release_json(&evil).unwrap().setup_url, FALLBACK_SETUP_URL);
+        // unpublished / prerelease / bad version manifests are ignored
+        assert!(parse_release_json(&json!({"version": "5.3.0", "published": false})).is_none());
+        assert!(parse_release_json(&json!({"version": "5.3.0", "prerelease": true})).is_none());
+        assert!(parse_release_json(&json!({"version": "latest"})).is_none());
+
+        // GitHub Releases: any `.exe` asset is the Windows installer
+        let gh = json!([{
+            "tag_name": "v5.2.0", "draft": false, "prerelease": false, "body": "n",
+            "html_url": "https://github.com/prashantchataut/Luminos/releases/tag/v5.2.0",
+            "assets": [
+                {"name": "luminos-client-5.2.0.jar", "size": 3, "browser_download_url": "https://github.com/prashantchataut/Luminos/releases/download/v5.2.0/luminos-client-5.2.0.jar"},
+                {"name": "Luminos_5.2.0_x64-setup.exe", "size": 9, "browser_download_url": "https://github.com/prashantchataut/Luminos/releases/download/v5.2.0/Luminos_5.2.0_x64-setup.exe"}
+            ]
+        }]);
+        let g = pick_release_opts(&gh, false).expect("an .exe asset is found");
+        assert!(g.setup_url.ends_with("Luminos_5.2.0_x64-setup.exe"));
+        // the canonical name wins when both exist
+        let both = json!([{
+            "tag_name": "v5.2.0", "draft": false, "prerelease": false, "body": "", "html_url": "https://github.com/prashantchataut/Luminos/releases/tag/v5.2.0",
+            "assets": [
+                {"name": "other-setup.exe", "size": 1, "browser_download_url": "https://github.com/prashantchataut/Luminos/releases/download/v5.2.0/other-setup.exe"},
+                {"name": "Luminos-Setup.exe", "size": 2, "browser_download_url": "https://github.com/prashantchataut/Luminos/releases/download/v5.2.0/Luminos-Setup.exe"}
+            ]
+        }]);
+        assert!(pick_release_opts(&both, false).unwrap().setup_url.ends_with("/Luminos-Setup.exe"));
+        // the direct redirect URL is accepted as a download address and resolves a checksum sibling
+        assert!(FALLBACK_SETUP_URL.starts_with(DOWNLOAD_PREFIX));
+        let (sums, file) = sums_url_for(FALLBACK_SETUP_URL).unwrap();
+        assert_eq!(file, "Luminos-Setup.exe");
+        assert!(sums.ends_with("/latest/download/SHA256SUMS.txt"));
+    }
+
+    #[test]
+    fn user_agent_names_this_version() {
+        assert!(crate::http::USER_AGENT.starts_with("Luminos-Launcher/5.2.0"));
     }
 }

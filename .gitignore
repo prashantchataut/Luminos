@@ -19,3 +19,4 @@ client/build/
 smoke-out/
 out-capture/
 app/src-tauri/resources/mods/*.jar
+docs/design/rounds/v5.2-r*/*.png

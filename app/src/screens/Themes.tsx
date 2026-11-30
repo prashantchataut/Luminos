@@ -55,7 +55,7 @@ export default function Themes() {
         <Row title="Accent Color" desc={err ?? "Buttons, toggles and selection."}>
           <div className="flex items-center gap-2">{SWATCHES.map((h) => <button key={h} aria-label={`Accent ${h}`} aria-pressed={cur.toLowerCase() === h.toLowerCase()} onClick={() => accent(h)} className="w-6 h-6 rounded-full t press" style={{ background: h, boxShadow: cur.toLowerCase() === h.toLowerCase() ? "0 0 0 2px var(--surface), 0 0 0 4px var(--fg)" : "none" }} />)}</div>
           <input type="color" aria-label="Custom accent" value={cur.length === 7 ? cur : "#2b4bff"} onChange={(e) => accent(e.target.value)} />
-          <span className="mono text-[12px] h-[30px] px-3 rounded-full grid place-items-center uppercase" style={{ background: "var(--surface-2)" }}>{cur}</span>
+          <span className="mono text-[12px] h-[30px] px-3 rounded-full grid place-items-center" style={{ background: "var(--surface-2)" }}>{cur}</span>
         </Row>
         <Row title="Interface Animations" desc="Subtle fades and slides. Off removes all motion."><Switch on={!s.reduceMotion} onChange={(v) => set("reduceMotion", !v)} label="Interface animations" /></Row>
         <Row title="Gameplay Profile Preset" desc={PRESETS[c.prefs.preset].blurb}><Pills value={c.prefs.preset} onChange={applyPreset} items={(Object.keys(PRESETS) as Preset[]).map((p) => ({ id: p, label: p }))} /></Row>

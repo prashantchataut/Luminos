@@ -6,7 +6,7 @@ export default function DotField({ enabled, className = "" }: { enabled: boolean
   const mouse = useRef({ x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 });
   useEffect(() => {
     const cv = ref.current!, g = cv.getContext("2d")!; let raf = 0, w = 0, h = 0;
-    const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#5B7CFF";
+    const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2B4BFF";
     const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); w = r.width; h = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); };
     const draw = () => {
       const m = mouse.current; m.x += (m.tx - m.x) * 0.08; m.y += (m.ty - m.y) * 0.08;

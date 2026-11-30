@@ -45,7 +45,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
       <Row label="A" val={a} max={255} onC={(n) => set(h, s, v, n)} bg={`linear-gradient(90deg,transparent,rgb(${r},${g},${b})), repeating-conic-gradient(#3a3f4b 0 25%, #20232b 0 50%) 0 0/8px 8px`} />
       <div className="flex items-center gap-3">
         <span className="w-9 h-9 rounded-[8px] shrink-0" style={{ background: `linear-gradient(rgba(${r},${g},${b},${a / 255}),rgba(${r},${g},${b},${a / 255})), repeating-conic-gradient(#3a3f4b 0 25%, #20232b 0 50%) 0 0/10px 10px`, border: "1px solid var(--line-strong)" }} />
-        <input aria-label="Hex colour #RRGGBBAA" value={txt} spellCheck={false} onChange={(e) => { setTxt(e.target.value); const p = parseHex(e.target.value); if (p) onChange(toHex(...p)); }} className="field mono !pl-3 !h-9 uppercase" placeholder="#RRGGBBAA" />
+        <input aria-label="Hex colour #RRGGBBAA" value={txt} spellCheck={false} onChange={(e) => { setTxt(e.target.value); const p = parseHex(e.target.value); if (p) onChange(toHex(...p)); }} className="field mono !pl-3 !h-9" placeholder="#RRGGBBAA" />
       </div>
     </div>
   );
@@ -110,17 +110,14 @@ function SlideOver({ id, onClose }: { id: string; onClose: () => void }) {
 const Card = memo(function Card({ m, on, sel, onOpen }: { m: Module; on: boolean; sel: boolean; onOpen: (id: string) => void }) {
   return (
     <div role="button" tabIndex={0} data-module={m.id} onClick={() => onOpen(m.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(m.id))}
-      className="card relative h-[132px] p-4 flex flex-col justify-between cursor-pointer text-left" style={sel ? { borderColor: "var(--accent)", background: "var(--hover)" } : undefined}>
-      <div className="flex items-start gap-3">
-        <span className="grid place-items-center w-10 h-10 rounded-[11px] shrink-0" style={{ background: on ? "var(--accent-fill)" : "var(--surface-2)", color: on ? "var(--accent-hover)" : "var(--mute)" }}><Icon n={m.icon} s={22} /></span>
-        <div className="min-w-0 flex-1"><div className="text-[13.5px] font-semibold truncate">{m.name}</div><div className="text-[11.5px] leading-snug mt-0.5 line-clamp-2" style={{ color: "var(--mute)" }}>{m.blurb}</div></div>
+      className="card group relative h-[104px] p-4 flex items-start justify-between gap-3 cursor-pointer text-left" style={sel ? { background: "var(--hover)", boxShadow: "inset 0 0 0 1.5px var(--accent)" } : undefined}>
+      <div className="flex items-start gap-3 min-w-0 flex-1">
+        <span className="grid place-items-center w-9 h-9 rounded-[9px] shrink-0" style={{ background: "var(--surface-2)", color: on ? "var(--fg)" : "var(--mute)" }}><Icon n={m.icon} s={20} /></span>
+        <div className="min-w-0 flex-1"><div className="text-[15px] font-medium truncate" style={{ color: "#F3F4F6" }}>{m.name}</div><div className="text-[13px] leading-snug mt-0.5 line-clamp-2" style={{ color: "#8B92A8" }}>{m.blurb}</div></div>
       </div>
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md" style={{ background: "var(--surface-2)", color: "var(--mute)" }}>{CAT_LABEL[m.cat]}</span>
-        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-          <button aria-label={`${m.name} settings`} title="Settings" onClick={() => onOpen(m.id)} className="grid place-items-center w-7 h-7 rounded-[8px] t hover:bg-white/10 text-[14px]" style={{ color: "var(--mute)" }}><IconGear size={16} /></button>
-          <button role="switch" aria-checked={on} aria-label={`${m.name} ${on ? "enabled" : "disabled"}`} onClick={() => toggleMod(m.id, !on)} className="sw" />
-        </div>
+      <div className="flex flex-col items-end justify-between self-stretch" onClick={(e) => e.stopPropagation()}>
+        <button role="switch" aria-checked={on} aria-label={`${m.name} ${on ? "enabled" : "disabled"}`} onClick={() => toggleMod(m.id, !on)} className="sw" />
+        <button aria-label={`${m.name} settings`} title="Settings" onClick={() => onOpen(m.id)} className="grid place-items-center w-7 h-7 rounded-[8px] t hover:bg-white/10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" style={{ color: "var(--mute)" }}><IconGear size={16} /></button>
       </div>
     </div>
   );
@@ -137,22 +134,22 @@ export default function Mods() {
     <div className="relative h-full min-h-0 overflow-hidden">
       <Page>
         <div className="flex items-end justify-between gap-6 mb-5">
-          <div><h1 className="m-0 text-[24px] font-bold">Mods</h1><p className="m-0 mt-1 text-[13px]" style={{ color: "var(--mute)" }}>{enabled} of {MODULES.length} client modules on · {ENGINE_STACK.length} engine mods bundled</p></div>
+          <div><h1 className="title">Mods</h1><p className="m-0 mt-1 text-[13px]" style={{ color: "var(--mute)" }}>{enabled} of {MODULES.length} client modules on · {ENGINE_STACK.length} engine mods bundled</p></div>
           <label className="relative block" style={{ width: 300 }}><Icon n="search" s={15} className="absolute left-3.5 top-[12px] pointer-events-none" /><input ref={search} className="field" placeholder="Search mods…" aria-label="Search mods" value={q} onChange={(e) => setQ(e.target.value)} /><span className="kbd absolute right-3 top-[9px]">Ctrl K</span></label>
         </div>
-        <div className="flex gap-1 mb-5 p-1 rounded-[12px] w-fit" style={{ background: "var(--side)", border: "1px solid var(--line)" }} role="tablist">
-          {([["client", `Client Gameplay & HUD Modules (${MODULES.length})`], ["engine", `Engine Performance Stack (${ENGINE_STACK.length} Bundled Mods)`]] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="h-9 px-4 rounded-[9px] text-[12.5px] font-semibold t" style={{ background: tab === id ? "var(--accent)" : "transparent", color: tab === id ? "#fff" : "var(--mute)" }}>{l}</button>)}
+        <div className="flex gap-6 mb-5 w-fit" style={{ background: "transparent", borderBottom: "1px solid var(--line)", borderRadius: 0 }} role="tablist">
+          {([["client", `Client modules (${MODULES.length})`], ["engine", `Performance engine (${ENGINE_STACK.length})`]] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="h-10 text-[14px] font-medium t" style={{ boxShadow: tab === id ? "inset 0 -2px 0 var(--accent)" : "none", color: tab === id ? "var(--fg)" : "var(--mute)" }}>{l}</button>)}
         </div>
         {tab === "client" ? (
           <>
-            <div className="flex items-center gap-2 mb-5 flex-wrap" role="tablist" aria-label="Category">{PILLS.map((p) => <button key={p.id} role="tab" aria-selected={pill === p.id} className="pill press" onClick={() => setPill(p.id)}>{p.label}<span className="mono text-[10.5px] opacity-70">{MODULES.filter((m) => inPill(m, p.id, c.favs.includes(m.id))).length}</span></button>)}</div>
+            <div className="flex items-center gap-2 mb-5 flex-wrap" role="tablist" aria-label="Category">{PILLS.map((p) => <button key={p.id} role="tab" aria-selected={pill === p.id} className="pill press" onClick={() => setPill(p.id)}>{p.label}</button>)}</div>
             {list.length === 0 ? <div className="pg-card py-14 text-center"><div className="text-[15px] font-semibold">{pill === "fav" && !q ? "No favorites yet" : "No modules match"}</div><p className="m-0 mt-1 text-[13px]" style={{ color: "var(--mute)" }}>{pill === "fav" && !q ? "Open a module and tap the star to pin it here." : "Try a different word or category."}</p></div>
               : <div className="grid grid-cols-3 gap-4" data-testid="module-grid">{list.map((m) => <Card key={m.id} m={m} on={!!c.on[m.id]} sel={open === m.id} onOpen={onOpen} />)}</div>}
           </>
         ) : (
           <div className="space-y-2" data-testid="engine-stack">
             <div className="pg-card px-5 h-12 flex items-center gap-3 text-[12.5px] mb-3"><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: "var(--ok)" }} /><span className="font-semibold">Engine active</span><span style={{ color: "var(--mute)" }}>These mods are installed by the launch pipeline and managed by your engine preset ({c.prefs.enginePreset}). They stay out of the gameplay toggles.</span></div>
-            <div className="grid grid-cols-3 gap-3">{eng.map((m, i) => <div key={m.name} className="pg-card p-4 h-[96px] flex flex-col justify-between"><div className="flex items-start justify-between gap-2"><div className="text-[13px] font-semibold leading-tight">{m.name}</div><span className="mono text-[10px]" style={{ color: "var(--faint)" }}>{String(ENGINE_STACK.indexOf(m) + 1).padStart(2, "0")}</span></div><div className="text-[11.5px] leading-snug line-clamp-2" style={{ color: "var(--mute)" }}>{m.role}</div><div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--accent-hover)" }}>{m.area}</span><span className="text-[10.5px] font-semibold" style={{ color: "var(--ok)" }}><span className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle" style={{ background: "var(--ok)" }} />Bundled</span></div></div>)}</div>
+            <div className="grid grid-cols-3 gap-3">{eng.map((m, i) => <div key={m.name} className="pg-card p-4 h-[96px] flex flex-col justify-between"><div className="flex items-start justify-between gap-2"><div className="text-[13px] font-semibold leading-tight">{m.name}</div><span className="mono text-[10px]" style={{ color: "var(--faint)" }}>{String(ENGINE_STACK.indexOf(m) + 1).padStart(2, "0")}</span></div><div className="text-[11.5px] leading-snug line-clamp-2" style={{ color: "var(--mute)" }}>{m.role}</div><div className="flex items-center justify-between"><span className="text-[12px] mute">{m.area}</span><span className="text-[10.5px] font-semibold" style={{ color: "var(--ok)" }}><span className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle" style={{ background: "var(--ok)" }} />Bundled</span></div></div>)}</div>
           </div>
         )}
       </Page>

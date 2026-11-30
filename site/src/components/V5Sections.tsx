@@ -5,7 +5,7 @@ import { REPO_URL, RELEASES_URL } from "../lib/useRelease";
 
 const img = (n: string) => `${import.meta.env.BASE_URL}renders/v5/${n}.png`;
 const wrap = "mx-auto max-w-[1240px] px-5 md:px-10";
-const eyebrow = "text-[12px] font-medium uppercase tracking-[0.14em] text-mute";
+const eyebrow = "text-[13px] font-medium text-mute";
 const h2 = "font-serif text-[2.2rem] leading-[1.08] tracking-tight md:text-[3.2rem] max-w-[22ch]";
 
 /* ---------------------------------------------------------------- 2. Sleek interface */
@@ -14,8 +14,8 @@ const GROUPS: { id: string; label: string; note?: string; shots: Shot[] }[] = [
   { id: "menu", label: "In-Game Mod Menu", note: "Offscreen render of the in-game screen code at GUI scale 2. Not a capture of the running game.", shots: [{ n: "16-mc-oneconfig-mods", cap: "All 42 modules in one searchable grid" }, { n: "17-mc-oneconfig-subsettings", cap: "Per-module settings open inline, no second screen" }] },
   { id: "hud", label: "In-Game HUD Editor Studio", note: "Offscreen render of the in-game screen code at GUI scale 2. Not a capture of the running game.", shots: [{ n: "18-mc-hud-editor", cap: "Drag widgets, snap to guides" }, { n: "19-mc-gameplay-hud", cap: "The same layout while playing" }] },
   { id: "start", label: "In-Game Startup Screen", note: "Offscreen render of the in-game screen code at GUI scale 2. Not a capture of the running game.", shots: [{ n: "15-mc-startup-screen", cap: "Replaces the title screen. One click to play, one to configure" }] },
-  { id: "launcher", label: "Desktop Launcher and Version Clusters", shots: [{ n: "09-launcher-home", cap: "Version switcher from 1.21.4 down to 1.8.9" }, { n: "12-launcher-instances", cap: "One cluster per version, each with its own Java and heap" }, { n: "10-launcher-mods", cap: "The same 42 modules, outside the game" }, { n: "13-launcher-hud-studio", cap: "HUD Studio with snap lines" }] },
-  { id: "onboarding", label: "8-Step Onboarding Flow", shots: ["01-onboarding-welcome", "02-onboarding-language-density", "03-onboarding-account", "04-onboarding-appearance", "05-onboarding-bundles", "06-onboarding-java-memory", "07-onboarding-import", "08-onboarding-summary"].map((n, i) => ({ n, cap: ["Welcome", "Language and density", "Account", "Appearance and motion", "Mod bundle", "Java and memory", "Import", "Summary"][i] })) },
+  { id: "launcher", label: "Desktop Launcher and Version Clusters", shots: [{ n: "09-launcher-home-stage", cap: "Version switcher from 1.21.4 down to 1.8.9" }, { n: "11-launcher-instances-editorial", cap: "One cluster per version, each with its own Java and heap" }, { n: "10-launcher-mods-clean", cap: "The same 42 modules, outside the game" }, { n: "12-launcher-hud-studio", cap: "HUD Studio with snap lines" }] },
+  { id: "onboarding", label: "8-Step Onboarding Flow", shots: ["01-onboarding-welcome", "02-onboarding-language", "03-onboarding-account", "04-onboarding-appearance", "05-onboarding-bundles", "06-onboarding-memory", "07-onboarding-import", "08-onboarding-ready"].map((n, i) => ({ n, cap: ["Welcome", "Language and density", "Account", "Appearance and motion", "Mod bundle", "Java and memory", "Import", "Summary"][i] })) },
 ];
 
 export function UiShowcase() {
@@ -136,7 +136,7 @@ export function ModGrid() {
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={c.path} /></svg>
               </span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-baseline justify-between gap-3"><span className="truncate text-[0.95rem] text-white">{c.name}</span><span className="shrink-0 text-[0.7rem] uppercase tracking-wider text-mute">{c.tag}</span></span>
+                <span className="flex items-baseline justify-between gap-3"><span className="truncate text-[0.95rem] text-white">{c.name}</span><span className="shrink-0 text-[0.8rem] text-mute">{c.tag}</span></span>
                 <span className="mt-1 block text-[0.85rem] leading-snug text-mute">{c.blurb}</span>
               </span>
             </li>
@@ -157,7 +157,7 @@ export function CapesShowcase() {
           <h2 id="capes-h" className={`${h2} mt-4`}>3D capes and thematic collections.</h2>
           <p className="mt-5 max-w-[46ch] text-[1.05rem] leading-relaxed text-mute">Pick a cape and see it on your character before you launch. Collections are grouped by theme, every cape is a 512 by 256 texture, and the preview is live 3D with front, back, idle and walk views.</p>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-line bg-ink-2"><img src={img("14-launcher-capes-3d")} alt="3D character wardrobe with the cape collections grid" width={2560} height={1600} loading="lazy" className="block h-auto w-full" /></div>
+        <div className="overflow-hidden rounded-2xl border border-line bg-ink-2"><img src={img("13-launcher-capes-3d")} alt="3D character wardrobe with the cape collections grid" width={2560} height={1600} loading="lazy" className="block h-auto w-full" /></div>
       </div>
     </section>
   );

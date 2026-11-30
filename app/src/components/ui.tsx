@@ -27,11 +27,11 @@ export function SearchBox({ value, onChange, placeholder, w = 280 }: { value: st
   );
 }
 
-/** Standard row: 68px, icon-free, label left, control right. */
-export function Row({ title, desc, children, h = 68 }: { title: string; desc?: string; children: ReactNode; h?: number }) {
+/** Editorial row: title and hint on the left, control on the right, a hairline between rows. No card around it. */
+export function Row({ title, desc, children, h = 64 }: { title: string; desc?: string; children: ReactNode; h?: number }) {
   return (
-    <div className="px-6 rounded-[12px] flex items-center justify-between gap-6" style={{ minHeight: h, background: "var(--surface)" }}>
-      <div className="min-w-0 py-3"><div className="text-[14px] font-medium">{title}</div>{desc && <div className="text-[12px] mt-0.5 mute leading-snug">{desc}</div>}</div>
+    <div className="erow" style={{ minHeight: h }}>
+      <div className="min-w-0"><div className="text-[14px] font-medium">{title}</div>{desc && <div className="text-[13px] mt-0.5 mute leading-snug">{desc}</div>}</div>
       <div className="flex items-center gap-3 shrink-0">{children}</div>
     </div>
   );
@@ -40,7 +40,7 @@ export function Row({ title, desc, children, h = 68 }: { title: string; desc?: s
 export function PageHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   return (
     <div className="flex items-end justify-between gap-6 mb-7">
-      <div className="min-w-0"><h1 className="m-0 text-[22px] font-bold leading-tight">{title}</h1>{sub && <p className="m-0 mt-1 text-[13px] mute">{sub}</p>}</div>
+      <div className="min-w-0"><h1 className="title">{title}</h1>{sub && <p className="m-0 mt-1 text-[13px] mute">{sub}</p>}</div>
       {right}
     </div>
   );
