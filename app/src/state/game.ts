@@ -27,16 +27,18 @@ export type GameState = {
   log: string[];
   /** ms epoch when the game window opened, for the session timer. */
   startedAt: number | null;
+  /** Download speed in MB/s, measured from the cumulative byte counter the Rust pipeline reports (null until two samples exist). */
+  speedMBps: number | null;
 };
 
-let state: GameState = { status: "idle", pid: null, stage: "", fraction: 0, message: "", msgSeq: 0, progress: null, crash: null, launchError: null, log: [], startedAt: null };
+let state: GameState = { status: "idle", pid: null, stage: "", fraction: 0, message: "", msgSeq: 0, progress: null, crash: null, launchError: null, log: [], startedAt: null, speedMBps: null };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 function set(p: Partial<GameState>) {
   const prev = state.status;
   state = { ...state, ...p };
   if (p.status === "running" && prev !== "running") state.startedAt = Date.now();
-  if (state.status === "idle") state.startedAt = null;
+  if (state.status === "idle") { state.startedAt = null; state.speedMBps = null; samples = []; }
   const line = p.progress?.logLine;
   if (line && line !== state.log[state.log.length - 1]) state.log = [...state.log, line].slice(-60);
   if (prev === "running" && state.status === "idle") void pullGameConfig(); // in-game toggles come back into the launcher
@@ -44,6 +46,18 @@ function set(p: Partial<GameState>) {
   syncPoll();
 }
 function say(message: string) { set({ message, msgSeq: state.msgSeq + 1 }); }
+
+/** Rolling window of (time, cumulative bytes) samples -> MB/s over the last ~2 s. */
+let samples: { t: number; b: number }[] = [];
+function sampleBytes(b: number) {
+  const t = Date.now();
+  if (samples.length && b < samples[samples.length - 1].b) samples = [];
+  samples.push({ t, b });
+  samples = samples.filter((s) => t - s.t <= 2500);
+  const first = samples[0];
+  if (samples.length < 2 || t - first.t < 400) return;
+  set({ speedMBps: Math.max(0, (b - first.b) / 1048576 / ((t - first.t) / 1000)) });
+}
 
 let timer = 0;
 function syncPoll() {
@@ -59,7 +73,7 @@ let started = false;
 export async function startGameWatch() {
   // Screenshot-only: ?demo=launching shows the launch panel mid-way in a plain browser, never inside the desktop app.
   if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=launching")) {
-    set({ status: "preparing", log: ["[luminos] Java 25 ready (java-runtime-epsilon)", "[luminos] Verifying Minecraft 26.3 client and assets (42%)", "[luminos] Extracting LWJGL natives", "[luminos] Installing Fabric Loader 0.20.1 and performance mods"], progress: { stage: "4/6: Installing Fabric & Performance Mods", percent: 65, detail: "Sodium, Lithium, FerriteCore, ImmediatelyFast ready", stepIndex: 4, totalSteps: 6, logLine: "[main/INFO] (FabricLoader) Loading 27 mods" } });
+    set({ status: "preparing", speedMBps: 18.4, log: ["[luminos] Java 25 ready (java-runtime-epsilon)", "[luminos] Verifying Minecraft 26.3 client and assets (42%)", "[luminos] Extracting LWJGL natives", "[luminos] Installing Fabric Loader 0.20.1 and performance mods"], progress: { stage: "4/6: Installing Fabric & Performance Mods", percent: 65, detail: "Sodium, Lithium, FerriteCore, ImmediatelyFast ready", stepIndex: 4, totalSteps: 6, logLine: "[main/INFO] (FabricLoader) Loading 27 mods" } });
   }
   // Screenshot-only (plain browser, never in the desktop app): the running and the launch-error states.
   if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=running")) {
@@ -87,7 +101,7 @@ export async function startGameWatch() {
   });
   await listen<any>("launch", (e) => {
     const p = e.payload ?? {};
-    if (p.phase === "preparing") set({ status: state.status === "idle" ? "preparing" : state.status, stage: p.stage ?? "", fraction: p.fraction ?? 0 });
+    if (p.phase === "preparing") { set({ status: state.status === "idle" ? "preparing" : state.status, stage: p.stage ?? "", fraction: p.fraction ?? 0 }); if (typeof p.bytes === "number") sampleBytes(p.bytes); }
     else if (p.phase === "client" && p.client && !p.client.ok) say(String(p.client.note ?? "The Luminos Client could not be installed."));
     else if (p.phase === "notice") say(String(p.note ?? ""));
     else if (p.phase === "failed") { set({ status: "idle", pid: null, stage: "", progress: null, launchError: String(p.error ?? "unknown error") }); }
@@ -99,7 +113,7 @@ export async function startGameWatch() {
 }
 
 export const useGame = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state);
-export const markPreparing = () => set({ status: "preparing", stage: "Starting…", crash: null, launchError: null, log: [], progress: { stage: "1. Checking Java Runtime", percent: 2, detail: "Starting the launch…", stepIndex: 1, totalSteps: 6 } });
+export const markPreparing = () => set({ status: "preparing", speedMBps: null, stage: "Starting…", crash: null, launchError: null, log: [], progress: { stage: "1. Checking Java Runtime", percent: 2, detail: "Starting the launch…", stepIndex: 1, totalSteps: 6 } });
 export const markIdle = () => set({ status: "idle", pid: null, stage: "", progress: null });
 export const dismissCrash = () => set({ crash: null });
 export const dismissLaunchError = () => set({ launchError: null, crash: null });

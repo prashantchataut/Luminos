@@ -52,8 +52,21 @@ pub fn announce(p: &Progress, stage: LaunchStage, detail: &str) {
     p.set_stage(format!("[{}/{}] {}{}", stage.index(), LaunchStage::ALL.len(), stage.label(), d));
 }
 
-/// Windows `CREATE_NO_WINDOW`: no console flashes up when the game process starts.
+/// Windows `CREATE_NO_WINDOW`. Kept for helper probes (`sys::quiet`); it is deliberately NOT applied to the game process:
+/// the game starts under the GUI-subsystem `javaw.exe` (see [`gui_java`]), so no console appears and the window is never suppressed.
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// The GUI-subsystem sibling of `java.exe` on Windows (`javaw.exe`): no console window, stdout/stderr pipes still work, and the
+/// game process needs no `CREATE_NO_WINDOW` flag. Falls back to the given binary when there is no `javaw.exe` (or off Windows).
+pub fn gui_java(java: &std::path::Path) -> std::path::PathBuf {
+    if cfg!(windows) {
+        let w = java.with_file_name("javaw.exe");
+        if w.is_file() {
+            return w;
+        }
+    }
+    java.to_path_buf()
+}
 
 /// Every JVM argument that is about stability, not about the game: heap, GC, natives, Fabric and logging switches.
 /// `-Xmx` never exceeds 55% of free physical RAM, `-Xms` is a fixed 512M and `AlwaysPreTouch` is never emitted (not even from user flags).
@@ -374,8 +387,8 @@ pub fn build_command_ext(
     let _ = fs::create_dir_all(&game_dir);
     // pre-tuned Sodium / ImmediatelyFast / ModernFix configs; only written when the player has none yet
     let _ = crate::perfconfig::write_defaults(&game_dir);
-    let mut cmd = Command::new(branded_java(&prep.java));
-    crate::sys::quiet(&mut cmd);
+    // The game window must always be visible: no `sys::quiet` / CREATE_NO_WINDOW here, `javaw.exe` has no console to hide.
+    let mut cmd = Command::new(branded_java(&gui_java(&prep.java)));
     cmd.current_dir(&game_dir);
     // The Luminos Client title screen shows which instance this is.
     cmd.env("LUMINOS_INSTANCE", &inst.name);
@@ -702,6 +715,12 @@ pub fn branded_java(java: &std::path::Path) -> std::path::PathBuf {
 
 #[cfg(test)]
 mod argfile_tests {
+    #[test]
+    fn gui_java_never_invents_a_missing_binary() {
+        let p = std::path::Path::new("/nonexistent/bin/java");
+        assert_eq!(super::gui_java(p), p);
+    }
+
     #[test]
     fn classpath_argfile_escapes_windows_paths() {
         let f = super::classpath_argfile(r"C:\Users\Pra shant\a.jar;C:\x\b.jar");

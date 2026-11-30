@@ -379,7 +379,7 @@ async fn launch_instance(app: AppHandle, state: tauri::State<'_, game::GameProce
             let (p, stop, ph, app2, id2) = (progress.clone(), stop.clone(), phase.clone(), app.clone(), inst.id.clone());
             std::thread::spawn(move || {
                 while !stop.load(Ordering::Relaxed) {
-                    let _ = app2.emit("launch", json!({ "id": id2, "phase": "preparing", "stage": p.stage(), "fraction": p.fraction() }));
+                    let _ = app2.emit("launch", json!({ "id": id2, "phase": "preparing", "stage": p.stage(), "fraction": p.fraction(), "bytes": p.bytes.load(Ordering::Relaxed) }));
                     if ph.load(Ordering::Relaxed) == 3 {
                         // Stage 3 spans 45% -> 60% while Minecraft, libraries and assets are verified or downloaded.
                         let pct = 45 + (p.fraction().clamp(0.0, 1.0) * 15.0) as u8;

@@ -128,7 +128,7 @@ export default function OnboardingWizard({ onClose }: { onClose: () => void }) {
     </div>,
     <div key="4" className="space-y-7">
       <div className="grid grid-cols-2 gap-5">
-        {([["polyglass", "PolyGlass Dark", false], ["classic", "Midnight Matte", true]] as const).map(([id, t, m]) => (
+        {([["polyglass", "Soft Glass", false], ["classic", "Matte Solid", true]] as const).map(([id, t, m]) => (
           <button key={id} data-testid={`style-${id}`} aria-pressed={ap.style === id} onClick={() => setAppearance({ style: id })} className="text-left t">
             <div className="rounded-[12px] p-2" style={{ background: "#0C0D10", boxShadow: ap.style === id ? "inset 0 0 0 2px var(--accent)" : "inset 0 0 0 1px rgba(255,255,255,.07)" }}><Mini matte={m} accent={ap.accent} compact={compact} w={290} /></div>
             <div className="text-[14px] font-medium mt-3">{t}</div>

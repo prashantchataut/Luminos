@@ -2,7 +2,7 @@ import Sky from "./Sky";
 import Reveal from "./Reveal";
 import { DownloadCTA, Frame, Sparkle } from "./ui";
 import type { ReleaseState } from "../lib/useRelease";
-const home = `${import.meta.env.BASE_URL}renders/v5/09-launcher-home-stage.png`;
+const home = `${import.meta.env.BASE_URL}screenshots/v5.6/02-launcher-home.png`;
 
 // Skills applied here
 //  taste-skill: one serif display + one sans, one accent word, no emoji, plain copy, real product UI in the frame.
@@ -56,7 +56,7 @@ export default function Hero({ release }: { release: ReleaseState }) {
 
       <section className="relative z-20 -mt-[17vh] px-4 pb-8 md:px-10" aria-label="Launcher home screen">
         <div className="rise mx-auto max-w-[1180px]" style={{ ["--d" as string]: 6 }}>
-          <Frame src={home} alt="Luminos home screen: the Minecraft 1.21.4 stage with one Play button joined to a version and profile switcher, and a quiet strip for recent worlds." priority />
+          <Frame src={home} alt="Luminos home screen: Minecraft 26.3 with the Launch Luminos button, a version switcher, and the account, Java and memory, and console pills." priority />
           <p className="mx-auto mt-5 max-w-2xl text-center text-[0.8125rem] leading-relaxed text-mute">
             The launcher’s own interface at 1280 by 800, captured in a browser with demo data. It has not been run on a real Windows desktop yet.
           </p>

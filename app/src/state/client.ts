@@ -19,17 +19,21 @@ export const PRESETS: Record<Preset, { blurb: string; mods: string[] }> = {
 };
 
 const KEY = "luminos.client.v3";
+/** Newest release in the built-in catalog (FALLBACK_RELEASES[0]); the live catalog replaces it as soon as it arrives. */
+export const DEFAULT_VERSION = "26.3";
 const fresh = (): State => ({
   on: Object.fromEntries(MODULES.map((m) => [m.id, m.on])),
   cfg: {}, favs: ["waypoints", "minimap", "zoom"],
   keys: Object.fromEntries(BINDS.map((b) => [b.id, { key: b.key, mode: b.mode }])),
-  prefs: { resolution: "1280 × 800 (Default)", launcherVis: "Keep Open", engine: "Balanced", preset: "Competitive PvP", gameVersion: "26.3", enginePreset: "Max FPS Engine", windowMode: "Windowed (1280×720)", alwaysOnTop: false, tab: "general", hudPos: {}, hudLock: false, hudGui: true },
+  prefs: { resolution: "1280 × 800 (Default)", launcherVis: "Keep Open", engine: "Balanced", preset: "Competitive PvP", gameVersion: DEFAULT_VERSION, enginePreset: "Max FPS Engine", windowMode: "Windowed (1280×720)", alwaysOnTop: false, tab: "general", hudPos: {}, hudLock: false, hudGui: true },
 });
 let state: State = fresh();
 try {
   const j = JSON.parse(localStorage.getItem(KEY) || "null");
   if (j) state = { ...state, ...j, on: { ...state.on, ...j.on }, keys: { ...state.keys, ...j.keys }, prefs: { ...state.prefs, ...j.prefs } };
 } catch { /* first run */ }
+/** One-time migration: v5.4 and older stored "1.21.4" as the default. Unless the player pinned it by hand, follow the newest release. */
+if (state.prefs.gameVersion === "1.21.4" && !state.prefs.pinned) state = { ...state, prefs: { ...state.prefs, gameVersion: DEFAULT_VERSION } };
 
 const subs = new Set<() => void>();
 /** `persist=false` is for state that just came FROM the game file: it must not be written straight back. */

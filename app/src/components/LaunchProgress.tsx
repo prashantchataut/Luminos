@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "./ui";
 import { dismissCrash, stopGame, useGame } from "../state/game";
 import { IconClose } from "./LuminosIcons";
+import { ask } from "./Preflight";
 
 /**
  * Game-opening progress, driven only by real `launch-progress` events from the desktop shell (six stages, then the game's own
@@ -39,8 +40,8 @@ export function LaunchProgressPanel() {
         <div className="h-full rounded-full bg-[#2B4BFF] transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${pct}%` }} />
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[11px] text-[#64748B] tabular-nums shrink-0">Step {step} of {total}</span>
-        <button onClick={() => setShowLog((v) => !v)} aria-expanded={showLog} className="text-[11px] text-[#64748B] hover:text-[#CBD5E1] t">{showLog ? "Hide log" : "Show log"}</button>
+        <span className="text-[11px] text-[#64748B] tabular-nums shrink-0" data-testid="launch-speed">Step {step} of {total}{g.speedMBps != null && <> · <span className="text-[#CBD5E1]">{g.speedMBps.toFixed(1)} MB/s</span></>}</span>
+        <span className="flex items-center gap-3"><button onClick={() => ask("console")} data-testid="launch-console" className="text-[11px] text-[#8A94A6] hover:text-white t">Console</button><button onClick={() => setShowLog((v) => !v)} aria-expanded={showLog} className="text-[11px] text-[#64748B] hover:text-[#CBD5E1] t">{showLog ? "Hide log" : "Show log"}</button></span>
       </div>
       {showLog && (
         <div className="text-[11px] font-mono text-[#64748B] truncate" title={p?.logLine || p?.detail} data-testid="launch-logline">

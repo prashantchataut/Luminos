@@ -178,7 +178,7 @@ fn check4() -> &'static Section {
             "-XX:+UseG1GC -XX:MaxGCPauseMillis=50 | no AlwaysPreTouch (ever)".into(),
             "-Djava.library.path=<natives>  -DFabricMcEmu=...main.Main".into(),
             "-Dlog4j2.formatMsgNoLookups=true -Djava.net.preferIPv4Stack=true".into(),
-            "main class KnotClient | CREATE_NO_WINDOW 0x08000000".into(),
+            "main class KnotClient | javaw.exe (GUI subsystem), game spawned without CREATE_NO_WINDOW".into(),
             "Modrinth (fabric, 1.21.4), resolved live:".into(),
         ];
         for (slug, r) in &stack {

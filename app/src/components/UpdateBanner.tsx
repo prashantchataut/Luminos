@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { safeInvoke, isTauri } from "../lib/tauri-bridge";
 
-export const APP_VERSION = "5.2.0";
+import pkg from "../../package.json";
+/** Single source of truth: app/package.json (stamped by the release workflow), so the banner can never compare against a stale constant. */
+export const APP_VERSION: string = pkg.version;
 /** Source 1: GitHub Pages manifest (no rate limit). Source 2: the GitHub Releases API. Mirrors `update::latest_release` in luminos-core. */
 export const RELEASE_JSON = "https://prashantchataut.github.io/Luminos/release.json";
 export const RELEASES_API = "https://api.github.com/repos/prashantchataut/Luminos/releases/latest";

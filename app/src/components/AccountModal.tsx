@@ -31,7 +31,7 @@ export function useAccounts(seed?: string) {
 type Tab = "list" | "offline" | "ely" | "authlib" | "ms";
 export default function AccountModal({ onClose }: { onClose: () => void }) {
   const a = useAccounts();
-  const [tab, setTab] = useState<Tab>("offline"), [name, setName] = useState(""), [server, setServer] = useState("");
+  const [tab, setTab] = useState<Tab>(() => { const t = sessionStorage.getItem("luminos.accounts.tab") as Tab | null; sessionStorage.removeItem("luminos.accounts.tab"); return t ?? "offline"; }), [name, setName] = useState(""), [server, setServer] = useState("");
   const [pw, setPw] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const valid = tab === "ely" ? name.trim().length >= 2 && pw.length > 0 : /^[A-Za-z0-9_]{3,16}$/.test(name.trim());
   const submit = async () => {

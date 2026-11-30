@@ -11,10 +11,21 @@ export type McVersion = { id: string; stable: boolean; tag: string };
 export type VersionGroup = { id: "latest" | "popular" | "snapshots"; title: string; versions: McVersion[] };
 export type Catalog = { recommended: string; source: "live" | "fallback"; groups: VersionGroup[] };
 
-const POPULAR = ["1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"];
+const POPULAR = ["1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"];
 /** Offline catalog, newest first. Kept in step with FALLBACK_RELEASES in versions.rs. */
 export const FALLBACK_RELEASES = ["26.3", "26.2", "26.1.2", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"];
 const POPULAR_TAG: Record<string, string> = { "1.21.4": "Fabric performance", "1.21.1": "Long-term", "1.20.6": "Stable", "1.20.4": "Competitive SMP", "1.20.1": "Modded", "1.19.4": "Legacy Fabric", "1.18.2": "Legacy Fabric", "1.16.5": "Classic modded" };
+
+/** Java major Mojang ships for a Minecraft release (mirrors `javaVersion.majorVersion` in the version JSON). */
+export function javaFor(id: string): number {
+  const [a, b = 0, c = 0] = id.split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+  if (a >= 26) return 25;
+  if (a === 1 && (b > 20 || (b === 20 && c >= 5))) return 21;
+  if (a === 1 && b >= 17) return 17;
+  return 8;
+}
+/** Versions players ask for that Fabric Loader cannot start (it needs 1.14+). Shown disabled, with the reason, never launched. */
+export const UNSUPPORTED: { id: string; why: string }[] = [{ id: "1.8.9", why: "Needs Java 8 and Legacy Fabric. Fabric Loader starts 1.14 and newer, so Luminos does not offer a launch that would fail." }];
 
 const isCurrent = (id: string) => { const [a, b] = id.split(".").map((n) => parseInt(n, 10) || 0); return a >= 26 || (a === 1 && b === 21); };
 
@@ -26,7 +37,7 @@ export function buildCatalog(fabric: { version: string; stable: boolean }[], sou
   const inLatest = new Set(latest.map((v) => v.id));
   const popular = POPULAR.filter((id) => !inLatest.has(id) && stable.some((g) => g.version === id)).map((id) => ({ id, stable: true, tag: tag(id) }));
   const snaps = fabric.filter((g) => !g.stable).slice(0, 12).map((g) => ({ id: g.version, stable: false, tag: "Experimental" }));
-  const groups: VersionGroup[] = [{ id: "latest", title: "Latest releases", versions: latest }, { id: "popular", title: "Popular for PvP and mods", versions: popular }];
+  const groups: VersionGroup[] = [{ id: "latest", title: "Latest 2026 & 1.21.x Releases", versions: latest }, { id: "popular", title: "Popular Competitive & Modded", versions: popular }];
   if (snaps.length) groups.push({ id: "snapshots", title: "Snapshots and pre-releases", versions: snaps });
   return { recommended, source, groups };
 }

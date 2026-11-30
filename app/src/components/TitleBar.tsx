@@ -15,7 +15,7 @@ const Btn = ({ label, glyph, onClick, danger = false }: { label: string; glyph: 
     className={`w-[46px] h-full grid place-items-center t text-[18px] leading-none ${danger ? "hover:!bg-[#E5484D] hover:!text-white" : "hover:bg-white/5 hover:text-white"}`} style={{ color: "var(--mute)" }}>{glyph}</button>
 );
 
-export default function TitleBar({ version, cluster, onWizard }: { version: string; cluster: string; onWizard: () => void }) {
+export default function TitleBar({ version, cluster, onWizard, onPalette }: { version: string; cluster: string; onWizard: () => void; onPalette?: () => void }) {
   const [max, setMax] = useState(false);
   useEffect(() => {
     if (!isTauri()) return;
@@ -33,6 +33,7 @@ export default function TitleBar({ version, cluster, onWizard }: { version: stri
         <span data-tauri-drag-region className="text-[12px] font-medium" style={{ color: "var(--mute)" }}>{cluster}</span>
       </div>
       <div className="flex h-full justify-end items-center" onDoubleClick={(e) => e.stopPropagation()}>
+        {onPalette && <button type="button" onClick={onPalette} data-testid="open-palette" aria-label="Open command palette (Ctrl+K)" title="Command palette (Ctrl+K)" className="h-[26px] pl-3 pr-2 mr-2 rounded-[7px] text-[12px] t hover:bg-white/5 inline-flex items-center gap-3" style={{ color: "var(--mute)", background: "rgba(255,255,255,.04)" }}>Search commands<kbd className="text-[10.5px] px-1.5 rounded-[4px]" style={{ background: "rgba(255,255,255,.07)" }}>Ctrl K</kbd></button>}
         <button type="button" onClick={onWizard} data-testid="open-wizard" className="h-[26px] px-3 mr-2 rounded-[7px] text-[12px] font-medium t hover:bg-white/5" style={{ color: "var(--mute)" }}><span className="inline-flex items-center gap-1.5"><IconSliders size={16} />Setup Guide</span></button>
         <Btn label="Minimize" glyph={<IconMinus size={16} />} onClick={() => run((w) => w.minimize())} />
         <Btn label={max ? "Restore" : "Maximize"} glyph={max ? <IconRestore size={16} /> : <IconMaximize size={16} />} onClick={() => run((w) => w.toggleMaximize())} />

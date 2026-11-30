@@ -13,7 +13,10 @@ import UpdateModal from "./components/UpdateModal";
 import { LaunchCrashModal } from "./components/LaunchProgress";
 import { skinById, skinSrc, useLocker } from "./locker/catalog";
 import { useSettings } from "./store";
-import { startGameWatch } from "./state/game";
+import { startGameWatch, useGame } from "./state/game";
+import { launchGame } from "./state/launch";
+import CommandPalette from "./components/CommandPalette";
+import { ConsoleDrawer } from "./components/Preflight";
 import Home from "./screens/Home";
 import Mods from "./screens/Mods";
 import Keybinds from "./screens/Keybinds";
@@ -45,11 +48,13 @@ export default function App() {
   const locker = useLocker();
   const s = useSettings(), client = useClient();
   const accounts = useAccounts(boot?.account?.username);
+  const [palette, setPalette] = useState(false), [consoleOpen, setConsoleOpen] = useState(false);
+  const game = useGame();
 
   useEffect(() => {
     bootstrap()
       .then((b: any) => { setBoot(b); })
-      .catch(() => setBoot({ version: "5.2.0", setupDone: true, account: {}, instances: [] }));
+      .catch(() => setBoot({ version: APP_VERSION, setupDone: true, account: {}, instances: [] }));
   }, []);
   useEffect(() => { if (boot) requestAnimationFrame(() => requestAnimationFrame(() => { void safeInvoke("app_ready", {}, null); })); }, [boot !== null]);
   useEffect(() => { void startGameWatch(); void loadCatalog(); }, []);
@@ -62,6 +67,12 @@ export default function App() {
   useEffect(() => { const f = () => setUpdOpen(true); addEventListener("luminos:update", f); return () => removeEventListener("luminos:update", f); }, []);
   useEffect(() => { const f = () => setWizard(true); addEventListener("luminos:wizard", f); return () => removeEventListener("luminos:wizard", f); }, []);
   useEffect(() => { const f = () => setAcct(true); addEventListener("luminos:accounts", f); return () => removeEventListener("luminos:accounts", f); }, []);
+  // Ctrl+K (or Cmd+K) toggles the command palette from anywhere; the other surfaces ask through window events.
+  useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((o) => !o); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
+  useEffect(() => { const f = () => setPalette(true); addEventListener("luminos:palette", f); return () => removeEventListener("luminos:palette", f); }, []);
+  useEffect(() => { const f = () => setConsoleOpen(true); addEventListener("luminos:console", f); return () => removeEventListener("luminos:console", f); }, []);
+  const instances = boot?.instances;
+  useEffect(() => { const f = () => { if (game.status === "idle") { go("home"); void launchGame(instances ?? []); } }; addEventListener("luminos:launch", f); return () => removeEventListener("luminos:launch", f); });
   const forced = new URLSearchParams(location.search).has("onboardingStep") || new URLSearchParams(location.search).has("wizstep");
   const showWizard = wizard || forced || !ap.seenOnboarding;
   const closeWizard = useCallback(() => { setWizard(false); setAppearance({ seenOnboarding: true }); void safeInvoke("set_setting", { key: "setup_done", value: true }, null); }, []);
@@ -72,7 +83,7 @@ export default function App() {
 
   return (
     <div className="app-canvas w-screen h-screen overflow-hidden flex flex-col select-none antialiased" style={{ background: "var(--bg)", color: "var(--fg)" }}>
-      <TitleBar version={APP_VERSION} cluster={`Minecraft ${version} · Ready to play`} onWizard={() => setWizard(true)} />
+      <TitleBar version={APP_VERSION} cluster={`Minecraft ${version} · Ready to play`} onWizard={() => setWizard(true)} onPalette={() => setPalette(true)} />
       <div className="relative z-[1] flex-1 min-h-0 flex">
       <Sidebar page={page} go={go} name={accounts.current.name} skin={skinSrc(skinById(locker.skin))} kind={accounts.current.kind} version={version} instances={boot.instances} onAccount={() => setAcct(true)} update={<UpdateStatus u={upd} current={APP_VERSION} onOpen={() => { sessionStorage.setItem("luminos.settings.tab", "updater"); if (page === "preferences") location.reload(); else go("preferences"); }} />} />
       <main className="relative z-[1] flex-1 min-w-0 min-h-0 flex flex-col">
@@ -99,6 +110,8 @@ export default function App() {
       {updOpen && <UpdateModal u={upd} onClose={() => setUpdOpen(false)} />}
       {showWizard && <OnboardingWizard onClose={closeWizard} />}
       {acct && <AccountModal onClose={closeAccount} />}
+      {consoleOpen && <ConsoleDrawer onClose={() => setConsoleOpen(false)} />}
+      {palette && <CommandPalette onClose={() => setPalette(false)} go={go} />}
       <LaunchCrashModal />
     </div>
   );
