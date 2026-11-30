@@ -1,7 +1,7 @@
 package dev.luminos.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.luminos.client.ui.OneConfigPanel;
+import dev.luminos.client.ui.ModMenuPanel;
 import dev.luminos.client.ui.StartupMenu;
 import dev.luminos.client.ui.UiTheme;
 import net.fabricmc.loader.api.FabricLoader;
@@ -47,7 +47,7 @@ public final class LuminosMainMenuScreen extends Screen {
 			case StartupMenu.MULTI, StartupMenu.QUICK -> mc.setScreen(new JoinMultiplayerScreen(this));
 			case StartupMenu.PANEL -> mc.setScreen(new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this));
 			case StartupMenu.HUD -> mc.setScreen(new HudEditorScreen(this));
-			case StartupMenu.CAPES -> mc.setScreen(new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this).showSection(OneConfigPanel.Section.CAPES));
+			case StartupMenu.CAPES -> mc.setScreen(new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this).showSection(ModMenuPanel.Section.CAPES));
 			case StartupMenu.OPTIONS -> mc.setScreen(new OptionsScreen(this, mc.options));
 			case StartupMenu.QUIT -> mc.stop();
 			case StartupMenu.THEME -> UiTheme.cycleTheme();

@@ -72,6 +72,13 @@ final class DrawContextBackend implements LuminosRenderBackend {
 		return true;
 	}
 
+	public boolean region(String texture, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) {
+		var id = tex(texture);
+		if (id == null) return false;
+		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, (float) u, (float) v, w, h, uw, vh, texW, texH);
+		return true;
+	}
+
 	/** Gives the player's own blur setting back (the panel borrows it while open). */
 	static void restoreBlur() {
 		if (savedBlur >= 0) Minecraft.getInstance().options.menuBackgroundBlurriness().set(savedBlur);

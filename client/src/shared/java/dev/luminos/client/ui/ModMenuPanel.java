@@ -26,12 +26,12 @@ import static dev.luminos.client.ui.UiTheme.*;
  * <p><b>Click separation (no screen pop-out).</b> A module card has four regions: the toggle switch (flips the module in place), the
  * favourite star (flips the favourite in place), the gear and the card body (both open the inline settings pane of the same modal).
  * Nothing in this class opens a Minecraft screen except the two explicit callbacks passed to the constructor (Close, Edit HUD).
- * Rectangles inside the scrolling viewport are only hit while the pointer is inside {@code 174..970}.
+ * Rectangles inside the scrolling viewport are only hit while the pointer is inside {@code 184..960}.
  */
-public final class OneConfigPanel {
+public final class ModMenuPanel {
 	public enum Section {
-		ALL("All Mods", "grid"), HUD("HUD Widgets", "hud"), RENDER("Render & Visual", "sun"), PVP("PvP & Combat", "sword"), QOL("Player & QoL", "user"),
-		CAPES("Capes & Cosmetics", "crown"), FAVORITES("Favorites", "star"), KEYBINDS("Keybinds", "keyboard");
+		ALL("All Mods", "grid"), HUD("HUD Elements", "hud"), RENDER("Render & Visual", "sun"), PVP("Combat & PvP", "sword"), QOL("Player & QoL", "user"),
+		CAPES("3D Capes", "crown"), FAVORITES("Favorites", "star"), KEYBINDS("Keybinds", "keyboard");
 		public final String label, icon;
 		Section(String l, String i) { label = l; icon = i; }
 	}
@@ -43,12 +43,12 @@ public final class OneConfigPanel {
 	}
 
 	// geometry (virtual px)
-	public static final int MX = 240, MY = 110, MW = 1440, MH = 860, SIDE_W = 240, HEAD_H = 64;
-	public static final int CX = 480, CY = 174, CW = 1200, CH = 796, VIEW_TOP = 174, VIEW_BOT = 970;
-	public static final int CARD_W = 376, CARD_H = 96, GAP = 18;
+	public static final int MX = 260, MY = 120, MW = 1400, MH = 840, SIDE_W = 220, HEAD_H = 64, RADIUS = 20;
+	public static final int CX = 480, CY = 184, CW = 1180, CH = 776, VIEW_TOP = 184, VIEW_BOT = 960;
+	public static final int CARD_W = 368, CARD_H = 88, GAP = 19;
 	private static final String[] CAPE_FILES = { "eclipse-monarch-3d", "luminos-original-moon", "void-dragon-3d", "crimson-ronin-3d", "404-skill-not-found", "touch-grass-3d", "job-application", "ball-knowledge-tactician", "sakura-nightfall-3d", "cobalt-prism-3d" };
 	public static final String[] CAPE_NAMES = { "Eclipse Monarch", "Luminos Original Moon", "Void Dragon", "Crimson Ronin", "404 Skill Not Found", "Touch Grass", "Job Application", "Ball Knowledge Tactician", "Sakura Nightfall", "Cobalt Prism" };
-	private static final int[] SWATCHES = { 0xFF5B7CFF, 0xFF38BDF8, 0xFF34D399, 0xFFF43F5E, 0xFFFBBF24, 0xFFA855F7, 0xFFFFFFFF, 0xFF0E1013 };
+	private static final int[] SWATCHES = { 0xFF2B4BFF, 0xFF38BDF8, 0xFF10B981, 0xFFF43F5E, 0xFFFBBF24, 0xFFA855F7, 0xFFF3F4F6, 0xFF111318 };
 
 	private final Runnable close, openEditor;
 	private Runnable clickSound = () -> {};
@@ -69,7 +69,7 @@ public final class OneConfigPanel {
 	private LuminosUiScaler.Space space = LuminosUiScaler.compute(LuminosUiScaler.VW, LuminosUiScaler.VH);
 	private String status = "";
 
-	public OneConfigPanel(Runnable close, Runnable openEditor) { this.close = close; this.openEditor = openEditor; }
+	public ModMenuPanel(Runnable close, Runnable openEditor) { this.close = close; this.openEditor = openEditor; }
 
 	public void setClickSound(Runnable r) { clickSound = r == null ? () -> {} : r; }
 
@@ -158,13 +158,13 @@ public final class OneConfigPanel {
 		regions.clear();
 		rects.clear();
 
-		drawShadow(g, MX, MY, MW, MH, 16, 18, 10, 150);
-		drawRoundedRect(g, MX, MY, MW, MH, 16, BG);
+		drawShadow(g, MX, MY, MW, MH, RADIUS, 18, 10, 150);
+		drawRoundedRect(g, MX, MY, MW, MH, RADIUS, BG);
 		g.clip(MX, MY, MX + SIDE_W, MY + MH);
-		drawRoundedRect(g, MX, MY, MW, MH, 16, SIDEBAR);
+		drawRoundedRect(g, MX, MY, MW, MH, RADIUS, SIDEBAR);
 		g.unclip();
 		g.clip(MX + SIDE_W, MY, MX + MW, MY + HEAD_H);
-		drawRoundedRect(g, MX, MY, MW, MH, 16, HEADER);
+		drawRoundedRect(g, MX, MY, MW, MH, RADIUS, HEADER);
 		g.unclip();
 		g.fill(MX + SIDE_W, MY + HEAD_H, MX + MW, MY + HEAD_H + 1, LINE);
 		g.fill(MX + SIDE_W - 1, MY, MX + SIDE_W, MY + MH, LINE);
@@ -177,7 +177,7 @@ public final class OneConfigPanel {
 		else if (section == Section.KEYBINDS) drawKeybinds(g);
 		else drawGrid(g);
 		g.unclip();
-		drawRoundedBorder(g, MX, MY, MW, MH, 16, EDGE);
+		drawRoundedBorder(g, MX, MY, MW, MH, RADIUS, EDGE);
 		LuminosUiScaler.endVirtualSpace(g);
 	}
 
@@ -185,75 +185,67 @@ public final class OneConfigPanel {
 	private void drawSidebar(Gfx g) {
 		int ac = accent();
 		if (!g.texture(TitleScene.LOGO, MX + 20, MY + 18, 28, 28, 64, 64)) drawCircle(g, MX + 34, MY + 32, 14, ac);
-		textBold(g, "LUMINOS", MX + 58, MY + 12, 16, INK);
-		drawBadge(g, "ONECONFIG UI", MX + 58, MY + 33, 18, 0xFFFFFFFF, UiTheme.withAlpha(ac, 190));
+		textMid(g, "Luminos", MX + 60, MY, HEAD_H, 18, INK, true);
 		g.fill(MX, MY + HEAD_H, MX + SIDE_W - 1, MY + HEAD_H + 1, LINE);
 
 		int y = MY + HEAD_H + 16;
 		for (Section s : Section.values()) {
-			int x = MX + 12, w = SIDE_W - 24, h = 40;
+			int x = MX + 12, w = SIDE_W - 24, h = 38;
 			boolean on = s == section && (active == null || true), hov = hot(x, y, w, h, false);
 			float a = eased("nav:" + s, on);
-			if (a > 0.01f) drawRoundedRect(g, x, y, w, h, 8, UiTheme.withAlpha(ac, Math.round(36 * a)));
-			else if (hov) drawRoundedRect(g, x, y, w, h, 8, 0x0DFFFFFF);
-			if (on) drawRoundedRect(g, x, y + 9, 3, h - 18, 2, ac);
+			if (a > 0.01f) drawRoundedRect(g, x, y, w, h, 10, UiTheme.withAlpha(ac, Math.round(41 * a)));
+			else if (hov) drawRoundedRect(g, x, y, w, h, 10, 0x0DFFFFFF);
 			int ink = on ? INK : hov ? 0xFFC9CFE6 : MUTE;
-			icon(g, s.icon.equals("grid") ? "hud" : s.icon, x + 12, y + 12, 16, on ? lerp(MUTE, ac, 0.65f) : ink);
+			icon(g, s.icon.equals("grid") ? "hud" : s.icon, x + 12, y + 11, 16, on ? INK : ink);
 			textMid(g, s.label, x + 36, y, h, 12, ink, on);
 			String n = String.valueOf(count(s));
-			int pw = Math.max(24, textWidth(g, n, 12) + 12);
-			drawRoundedRect(g, x + w - pw - 8, y + 9, pw, 22, 11, on ? UiTheme.withAlpha(ac, 70) : 0x14FFFFFF);
-			textCentered(g, n, x + w - pw / 2f - 8, y + 9, 22, 12, on ? INK : MUTE, true);
+			if (s != Section.FAVORITES && s != Section.KEYBINDS) textCentered(g, n, x + w - 15, y, h, 12, on ? INK : DIM, false);
 			final Section target = s;
 			region("nav:" + s.name(), x, y, w, h, false, (vx, vy, b) -> setSection(target));
-			y += 44;
+			y += 42;
 		}
 
 		// footer: state summary + the prominent Edit HUD Layout button
 		int fy = MY + MH - 16 - 42 - 74;
-		text(g, "Luminos Client v5.0.0", MX + 24, fy, 12, MUTE);
-		text(g, LuminosModuleRegistry.enabledCount() + " of " + LuminosModuleRegistry.ALL.size() + " modules enabled", MX + 24, fy + 20, 12, DIM);
+		text(g, "Luminos Client " + dev.luminos.client.LuminosClient.VERSION, MX + 24, fy, 12, MUTE);
+		text(g, LuminosModuleRegistry.enabledCount() + " of " + LuminosModuleRegistry.ALL.size() + " enabled", MX + 24, fy + 20, 12, DIM);
 		text(g, "Theme: " + themeName(), MX + 24, fy + 40, 12, DIM);
 		int bx = MX + 12, by = MY + MH - 16 - 42, bw = SIDE_W - 24;
 		boolean hov = hot(bx, by, bw, 42, false);
-		if (hov) drawGlowRect(g, bx, by, bw, 42, 10, ac, 5);
 		drawRoundedRect(g, bx, by, bw, 42, 10, hov ? lerp(ac, 0xFFFFFFFF, 0.12f) : ac);
-		icon(g, "target", bx + 16, by + 12, 18, 0xFFFFFFFF);
-		textMid(g, "Edit HUD Layout", bx + 44, by, 42, 12, 0xFFFFFFFF, true);
-		drawKeycap(g, "H", bx + bw - 40, by + 9, 22);
+		icon(g, "target", bx + 12, by + 12, 18, 0xFFFFFFFF);
+		textMid(g, "Edit HUD Layout [H]", bx + 38, by, 42, 12, 0xFFFFFFFF, true);
 		region("editHud", bx, by, bw, 42, false, (vx, vy, b) -> openEditor.run());
 	}
 
 	// ------------------------------------------------------------------ header
 	private void drawHeader(Gfx g) {
 		int ac = accent();
-		int sx = CX + 20, sy = MY + 13, sw = 460, sh = 38;
+		int sx = CX + 20, sy = MY + 13, sw = 420, sh = 38;
 		drawRoundedRect(g, sx, sy, sw, sh, 10, INPUT);
 		drawRoundedBorder(g, sx, sy, sw, sh, 10, searchFocused ? ac : EDGE);
 		if (searchFocused) drawRoundedBorder(g, sx - 1, sy - 1, sw + 2, sh + 2, 11, UiTheme.withAlpha(ac, 60));
 		icon(g, "search", sx + 14, sy + 10, 18, searchFocused ? INK : MUTE);
 		String shown = query.length() == 0
-				? "Search " + LuminosModuleRegistry.ALL.size() + " mods, HUDs, or settings..."
+				? "Search " + LuminosModuleRegistry.ALL.size() + " mods or settings... (Ctrl+K)"
 				: fit(g, query.toString(), 12, sw - 130);
 		textMid(g, shown, sx + 44, sy, sh, 12, query.length() == 0 ? DIM : INK, false);
 		if (searchFocused) g.fill(sx + 44 + (query.length() == 0 ? 0 : textWidth(g, shown, 12) + 2), sy + 10, sx + 46 + (query.length() == 0 ? 0 : textWidth(g, shown, 12) + 2), sy + sh - 10, ac);
-		drawKeycap(g, "Ctrl+K", sx + sw - 70, sy + 8, 22);
-		region("search", sx, sy, sw, sh, false, (vx, vy, b) -> searchFocused = true);
+				region("search", sx, sy, sw, sh, false, (vx, vy, b) -> searchFocused = true);
 
-		int px = sx + sw + 16, pw = 300;
+		int px = sx + sw + 16, pw = 260;
 		boolean ph = hot(px, sy, pw, sh, false);
 		drawRoundedRect(g, px, sy, pw, sh, 10, ph ? HOVER : INPUT);
 		drawRoundedBorder(g, px, sy, pw, sh, 10, EDGE);
-		text(g, "Profile", px + 14, sy + 13, 12, MUTE);
-		textMid(g, LuminosModuleRegistry.PROFILES[LuminosModuleRegistry.profileIndex()], px + 70, sy, sh, 12, INK, true);
+		textMid(g, "Profile: " + LuminosModuleRegistry.PROFILES[LuminosModuleRegistry.profileIndex()], px + 16, sy, sh, 13, INK, true);
 		fillPolygon(g, new float[] { px + pw - 28, sy + 15, px + pw - 14, sy + 15, px + pw - 21, sy + 23 }, MUTE);
 		region("profile", px, sy, pw, sh, false, (vx, vy, b) -> LuminosModuleRegistry.applyProfile(LuminosModuleRegistry.profileIndex() + (b == 1 ? -1 : 1)), (vx, vy, b) -> LuminosModuleRegistry.applyProfile(LuminosModuleRegistry.profileIndex() - 1), null);
 
 		int cx = MX + MW - 16 - 36, cy = MY + 14;
 		boolean ch = hot(cx, cy, 36, 36, false);
-		drawRoundedRect(g, cx, cy, 36, 36, 10, ch ? 0xFF3A2128 : INPUT);
+		drawRoundedRect(g, cx, cy, 36, 36, 10, ch ? 0xFF2A1A20 : INPUT);
 		drawRoundedBorder(g, cx, cy, 36, 36, 10, ch ? 0x66F43F5E : EDGE);
-		icon(g, "x", cx + 10, cy + 10, 16, ch ? CRIMSON : MUTE);
+		icon(g, "x", cx + 10, cy + 10, 16, ch ? INK : MUTE);
 		region("close", cx, cy, 36, 36, false, (vx, vy, b) -> close.run());
 	}
 
@@ -267,13 +259,13 @@ public final class OneConfigPanel {
 		float oy = VIEW_TOP - scroll;
 		int enabled = 0;
 		for (Module m : mods) if (m.enabled()) enabled++;
-		textBold(g, section.label, CX + GAP + 4, oy + 16, 16, INK);
-		text(g, mods.size() + " modules  |  " + enabled + " enabled" + (query.length() > 0 ? "  |  filtered by \"" + fit(g, query.toString(), 12, 200) + "\"" : ""), CX + GAP + 4 + textWidth(g, section.label, 16) + 18, oy + 20, 12, MUTE);
+		textBold(g, section.label, CX + GAP + 4, oy + 14, 18, INK);
+		text(g, mods.size() + " modules, " + enabled + " enabled" + (query.length() > 0 ? ", matching \"" + fit(g, query.toString(), 12, 200) + "\"" : ""), CX + GAP + 4 + textWidth(g, section.label, 18) + 16, oy + 20, 12, MUTE);
 		if (mods.isEmpty()) {
-			icon(g, section == Section.FAVORITES ? "star-o" : "search", 1080, 470, 48, DIM);
+			icon(g, section == Section.FAVORITES ? "star-o" : "search", CX + CW / 2 - 24, 470, 48, DIM);
 			String t = section == Section.FAVORITES ? "No favorites yet" : "No modules match your search";
-			textCentered(g, t, 1080, 530, 24, 16, MUTE, true);
-			textCentered(g, section == Section.FAVORITES ? "Click the star on any module card to pin it here." : "Try a module name, a category, or a setting such as \"scale\".", 1080, 560, 24, 12, DIM, false);
+			textCentered(g, t, CX + CW / 2f, 530, 24, 16, MUTE, true);
+			textCentered(g, section == Section.FAVORITES ? "Click the star on any module card to pin it here." : "Try a module name, a category, or a setting such as \"scale\".", CX + CW / 2f, 560, 24, 12, DIM, false);
 			return;
 		}
 		for (int i = 0; i < mods.size(); i++) {
@@ -291,28 +283,31 @@ public final class OneConfigPanel {
 		int ac = accent();
 		boolean on = m.enabled(), hov = hot(x, y, CARD_W, CARD_H, true);
 		float a = eased("sw:" + m.id, on);
-		drawRoundedRect(g, x, y, CARD_W, CARD_H, 12, hov ? HOVER : SURFACE);
-		drawRoundedBorder(g, x, y, CARD_W, CARD_H, 12, on ? UiTheme.withAlpha(ac, 74) : EDGE2);
-		drawRoundedRect(g, x + 14, y + 14, 36, 36, 9, on ? lerp(ICONBOX, ac, 0.38f) : ICONBOX);
-		icon(g, m.icon, x + 14 + 8, y + 14 + 8, 20, on ? lerp(ac, 0xFFFFFFFF, 0.72f) : MUTE);
-		textBold(g, fit(g, m.name, 16, CARD_W - 62 - 80), x + 62, y + 13, 16, INK);
-		text(g, fit(g, m.desc, 12, CARD_W - 62 - 16), x + 62, y + 39, 12, MUTE);
-		drawBadge(g, m.cat.badge, x + 14, y + 66, 18, MUTE, UiTheme.withAlpha(ac, 38));
-		if (m.backed()) { drawCircle(g, x + 14 + textWidth(g, m.cat.badge, 12) + 16 + 12, y + 75, 3, GREEN); }
+		drawRoundedRect(g, x, y, CARD_W, CARD_H, 14, hov ? HOVER : SURFACE);
+		g.fill(x + 14, y, x + CARD_W - 14, y + 1, SPECULAR);   // top specular edge
+		drawRoundedBorder(g, x, y, CARD_W, CARD_H, 14, EDGE2);
+		drawRoundedRect(g, x + 16, y + 26, 36, 36, 10, on ? ac : ICONBOX);
+		icon(g, m.icon, x + 16 + 8, y + 26 + 8, 20, on ? 0xFFFFFFFF : MUTE);
 
-		boolean fav = m.favorite();
-		int sx = x + CARD_W - 68, gx = x + CARD_W - 40, ty = y + 9;
-		boolean sh = hot(sx, ty, 26, 26, true), gh = hot(gx, ty, 26, 26, true);
-		if (sh) drawRoundedRect(g, sx, ty, 26, 26, 7, 0x14FFFFFF);
-		icon(g, fav ? "star" : "star-o", sx + 4, ty + 4, 18, fav ? STAR : sh ? INK : MUTE);
-		if (gh) drawRoundedRect(g, gx, ty, 26, 26, 7, 0x14FFFFFF);
-		icon(g, "gear", gx + 4, ty + 4, 18, gh ? INK : MUTE);
-		int tx = x + CARD_W - 54, tyy = y + CARD_H - 34;
+		int tx = x + CARD_W - 16 - 40, tyy = y + (CARD_H - 22) / 2;
+		int gx = tx - 12 - 26, gy = y + (CARD_H - 26) / 2;
+		boolean gh = hot(gx, gy, 26, 26, true);
+		int textW = gx - 6 - (x + 66);
+		textBold(g, fit(g, m.name, 15, textW), x + 66, y + 18, 15, INK);
+		text(g, fit(g, m.desc, 12, textW), x + 66, y + 45, 12, MUTE);
+		if (gh) drawRoundedRect(g, gx, gy, 26, 26, 8, 0x14FFFFFF);
+		icon(g, "sliders", gx + 4, gy + 4, 18, gh ? INK : MUTE);
 		drawToggleSwitch(g, tx, tyy, 40, 22, on, a);
 
+		// favourite star: only drawn when pinned or while the card is hovered, so idle cards stay quiet
+		boolean fav = m.favorite();
+		int sx = x + CARD_W - 30, sy = y + 4;
+		boolean sh = hot(sx, sy, 24, 24, true);
+		if (fav || hov) icon(g, fav ? "star" : "star-o", sx + 4, sy + 4, 16, fav ? STAR : sh ? INK : DIM);
+
 		region("card:" + m.id, x, y, CARD_W, CARD_H, true, (vx, vy, b) -> openSettings(m), (vx, vy, b) -> openSettings(m), null);
-		region("star:" + m.id, sx, ty, 26, 26, true, (vx, vy, b) -> m.toggleFavorite());
-		region("gear:" + m.id, gx, ty, 26, 26, true, (vx, vy, b) -> openSettings(m));
+		region("star:" + m.id, sx, sy, 24, 24, true, (vx, vy, b) -> m.toggleFavorite());
+		region("gear:" + m.id, gx, gy, 26, 26, true, (vx, vy, b) -> openSettings(m));
 		region("toggle:" + m.id, tx, tyy, 40, 22, true, (vx, vy, b) -> m.toggle());
 	}
 
@@ -328,18 +323,17 @@ public final class OneConfigPanel {
 		drawRoundedRect(g, bx, by, bw, bh, 10, bhov ? HOVER : SURFACE);
 		drawRoundedBorder(g, bx, by, bw, bh, 10, EDGE);
 		icon(g, "back", bx + 14, by + 11, 18, INK);
-		textMid(g, "Back to Mods", bx + 42, by, bh, 12, INK, true);
+		textMid(g, "Back to Mods", bx + 42, by, bh, 13, INK, true);
 		region("back", bx, by, bw, bh, false, (vx, vy, b) -> backToMods());
 		// identity
 		int ix = bx + bw + 24;
 		drawRoundedRect(g, ix, by + 2, 36, 36, 9, lerp(ICONBOX, ac, m.enabled() ? 0.38f : 0f));
 		icon(g, m.icon, ix + 8, by + 10, 20, m.enabled() ? lerp(ac, 0xFFFFFFFF, 0.72f) : MUTE);
-		textBold(g, m.name, ix + 48, by + 2, 16, INK);
-		drawBadge(g, m.cat.badge, ix + 48, by + 22, 18, MUTE, UiTheme.withAlpha(ac, 38));
-		// right-aligned actions
+		textMid(g, m.name, ix + 48, by + 2, 36, 16, INK, true);
+				// right-aligned actions
 		int rx = CX + CW - 20;
-		int[] w = { textWidth(g, "Reset to Default", 12) + 44, textWidth(g, "Paste", 12) + 44, textWidth(g, "Copy Settings", 12) + 44 };
-		String[] labels = { "Reset to Default", "Paste", "Copy Settings" };
+		int[] w = { textWidth(g, "Reset Defaults", 12) + 44, textWidth(g, "Paste", 12) + 44, textWidth(g, "Copy", 12) + 44 };
+		String[] labels = { "Reset Defaults", "Paste", "Copy" };
 		String[] icons = { "reset", "plus", "copy" };
 		Act[] acts = {
 				(vx, vy, b) -> { m.reset(); status = "Reset to defaults"; },
@@ -366,7 +360,7 @@ public final class OneConfigPanel {
 		int y0 = VIEW_TOP + HEAD_H + 1;
 		g.clip(CX, y0, CX + CW, VIEW_BOT);
 		float oy = y0 - subScroll + 20;
-		int[] colX = { CX + 20, CX + 20 + 580 }, colW = { 570, 570 };
+		int[] colX = { CX + 20, CX + 20 + 590 }, colW = { 560, 560 };
 		float[] colY = { oy, oy };
 		// info card: engine backing, honest about what is wired
 		{
@@ -442,7 +436,7 @@ public final class OneConfigPanel {
 				int bx = x + 20, by = y + 46, bw = w - 40, bh = 34;
 				drawRoundedRect(g, bx, by, bw, bh, 9, INPUT);
 				drawRoundedBorder(g, bx, by, bw, bh, 9, rec ? ac : EDGE);
-				if (rec) textMid(g, "Press any key...  [ESC to clear]", bx + 14, by, bh, 12, lerp(ac, 0xFFFFFFFF, 0.5f), false);
+				if (rec) textMid(g, "[Press key...]", bx + 14, by, bh, 12, lerp(ac, 0xFFFFFFFF, 0.5f), false);
 				else {
 					int code = Math.round(m.get(s));
 					drawKeycap(g, code < 0 ? "None" : LuminosModuleRegistry.keyName(code), bx + 10, by + 6, 22);
@@ -513,32 +507,58 @@ public final class OneConfigPanel {
 		String q = query.toString().trim().toLowerCase(Locale.ROOT);
 		List<Integer> idx = new ArrayList<>();
 		for (int i = 0; i < CAPE_FILES.length; i++) if (q.isEmpty() || CAPE_NAMES[i].toLowerCase(Locale.ROOT).contains(q)) idx.add(i);
-		int ch = 128, rows = (idx.size() + 2) / 3;
-		float total = 56 + rows * (ch + GAP) + GAP;
-		maxScroll = Math.max(0, total - CH);
+		int sel = Math.max(0, Math.min(CAPE_FILES.length - 1, Math.round(Config.num("v5.cape", 1))));
+
+		// left: live back-view preview of the equipped cape on a player silhouette
+		int px = CX + 20, py = VIEW_TOP + 20, pw = 340, ph = CH - 40;
+		drawRoundedRect(g, px, py, pw, ph, 14, SURFACE);
+		drawRoundedBorder(g, px, py, pw, ph, 14, EDGE2);
+		textBold(g, "Preview", px + 20, py + 16, 15, INK);
+		text(g, CAPE_NAMES[sel], px + 20, py + 40, 12, MUTE);
+		drawCapePreview(g, CAPE_FILES[sel], px + pw / 2, py + 92);
+
+		// right: the wardrobe, two columns
+		int gx0 = px + pw + 20, cw = (CX + CW - 20 - gx0 - 20) / 2, ch = 120, rows = (idx.size() + 1) / 2;
+		float total = 20 + rows * (ch + 20);
+		maxScroll = Math.max(0, total - CH + 20);
 		scroll = Math.max(0, Math.min(maxScroll, scroll));
-		float oy = VIEW_TOP - scroll;
-		int sel = Math.round(Config.num("v5.cape", 1));
-		textBold(g, "Capes & Cosmetics", CX + GAP + 4, oy + 16, 16, INK);
-		text(g, idx.size() + " capes  |  your selection is applied by the Luminos locker", CX + GAP + 4 + textWidth(g, "Capes & Cosmetics", 16) + 18, oy + 20, 12, MUTE);
+		float oy = VIEW_TOP - scroll + 20;
 		for (int n = 0; n < idx.size(); n++) {
 			int i = idx.get(n);
-			int x = CX + GAP + (n % 3) * (CARD_W + GAP), y = Math.round(oy + 56 + (n / 3) * (ch + GAP));
+			int x = gx0 + (n % 2) * (cw + 20), y = Math.round(oy + (n / 2) * (ch + 20));
 			if (y + ch < VIEW_TOP || y > VIEW_BOT) continue;
-			boolean on = i == sel, hv = hot(x, y, CARD_W, ch, true);
-			drawRoundedRect(g, x, y, CARD_W, ch, 12, hv ? HOVER : SURFACE);
-			drawRoundedBorder(g, x, y, CARD_W, ch, 12, on ? UiTheme.withAlpha(ac, 120) : EDGE2);
-			drawRoundedRect(g, x + 12, y + 12, 160, 104, 8, 0xFF0F1116);
-			g.texture("textures/capes/" + CAPE_FILES[i] + ".png", x + 16, y + 28, 152, 76, 512, 256);
-			textBold(g, fit(g, CAPE_NAMES[i], 16, CARD_W - 196 - 12), x + 184, y + 16, 16, INK);
-			text(g, CAPE_FILES[i].endsWith("3d") ? "3D animated cape" : "Static cape", x + 184, y + 42, 12, MUTE);
-			int bx = x + 184, by = y + ch - 12 - 32, bw = CARD_W - 196 - 12;
-			drawRoundedRect(g, bx, by, bw, 32, 9, on ? ac : INPUT);
-			if (!on) drawRoundedBorder(g, bx, by, bw, 32, 9, EDGE);
-			textCentered(g, on ? "Equipped" : "Equip", bx + bw / 2f, by, 32, 12, on ? 0xFFFFFFFF : INK, true);
+			boolean on = i == sel, hv = hot(x, y, cw, ch, true);
+			drawRoundedRect(g, x, y, cw, ch, 14, hv ? HOVER : SURFACE);
+			g.fill(x + 14, y, x + cw - 14, y + 1, SPECULAR);
+			drawRoundedBorder(g, x, y, cw, ch, 14, on ? ac : EDGE2);
+			drawRoundedRect(g, x + 14, y + 14, 70, 92, 8, 0xFF0F1116);
+			g.region("textures/capes/" + CAPE_FILES[i] + ".png", x + 17, y + 17, 64, 86, 8, 8, 80, 128, 512, 256);
+			textBold(g, fit(g, CAPE_NAMES[i], 15, cw - 100 - 14), x + 98, y + 16, 15, INK);
+			text(g, CAPE_FILES[i].endsWith("3d") ? "3D cape" : "Classic cape", x + 98, y + 40, 12, MUTE);
+			int bx = x + 98, by = y + ch - 14 - 32, bw = cw - 98 - 14;
+			drawRoundedRect(g, bx, by, bw, 32, 10, on ? ac : INPUT);
+			if (!on) drawRoundedBorder(g, bx, by, bw, 32, 10, EDGE);
+			textCentered(g, on ? "Equipped" : "Equip", bx + bw / 2f, by, 32, 13, on ? 0xFFFFFFFF : INK, true);
 			final int pick = i;
-			region("cape:" + i, x, y, CARD_W, ch, true, (vx, vy, b) -> { Config.setNum("v5.cape", pick); Config.save(); });
+			region("cape:" + i, x, y, cw, ch, true, (vx, vy, b) -> { Config.setNum("v5.cape", pick); Config.save(); });
 		}
+	}
+
+	/** Player seen from behind (flat vector blocks) with the cape's back panel hung from the shoulders. cx is the horizontal centre. */
+	private void drawCapePreview(Gfx g, String file, int cx, int top) {
+		int u = 14;   // one Minecraft pixel
+		int skin = 0xFF8A6F5A, shirt = 0xFF2A3042, pants = 0xFF20242F;
+		drawRoundedRect(g, cx - 4 * u, top, 8 * u, 8 * u, 6, skin);                 // head
+		drawRoundedRect(g, cx - 4 * u, top, 8 * u, 3 * u, 6, 0xFF2B2420);           // hair
+		drawRoundedRect(g, cx - 4 * u, top + 8 * u + 4, 8 * u, 12 * u, 4, shirt);   // torso
+		drawRoundedRect(g, cx - 8 * u - 4, top + 8 * u + 4, 4 * u, 12 * u, 4, shirt);   // arms
+		drawRoundedRect(g, cx + 4 * u + 4, top + 8 * u + 4, 4 * u, 12 * u, 4, shirt);
+		drawRoundedRect(g, cx - 4 * u, top + 20 * u + 8, 4 * u - 1, 12 * u, 4, pants);  // legs
+		drawRoundedRect(g, cx + 1, top + 20 * u + 8, 4 * u - 1, 12 * u, 4, pants);
+		// cape back panel: 10 x 16 pixels, hanging in front of the torso (we look at the player's back)
+		int cw = 10 * u, chh = 16 * u, cy = top + 8 * u + 2;
+		drawShadow(g, cx - cw / 2, cy, cw, chh, 3, 10, 4, 90);
+		if (!g.region("textures/capes/" + file + ".png", cx - cw / 2, cy, cw, chh, 8, 8, 80, 128, 512, 256)) drawRoundedRect(g, cx - cw / 2, cy, cw, chh, 3, ICONBOX);
 	}
 
 	// ------------------------------------------------------------------ keybinds

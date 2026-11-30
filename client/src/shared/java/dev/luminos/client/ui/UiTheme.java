@@ -2,17 +2,17 @@ package dev.luminos.client.ui;
 
 import dev.luminos.client.Config;
 
-/** Colour tokens (ARGB) for the v5 menus. The accent is switchable (PolyGlass Dark / Luminos Cyan). */
+/** Colour tokens (ARGB) for the v5 menus. The accent is switchable (Cobalt / Sky). */
 public final class UiTheme {
 	private UiTheme() {}
 
-	public static final int BG = 0xFF0E1013, SIDEBAR = 0xFF15171C, HEADER = 0xFF181B22, SURFACE = 0xFF1A1D24, HOVER = 0xFF22262F, INPUT = 0xFF12141A,
-			ICONBOX = 0xFF252934, TRACK = 0xFF2A2D36, SW_OFF = 0xFF3A3F4D, INK = 0xFFE8ECFF, MUTE = 0xFF8B92A8, DIM = 0xFF5D6478,
-			LINE = 0x12FFFFFF, EDGE = 0x17FFFFFF, EDGE2 = 0x14FFFFFF, STAR = 0xFFFBBF24, GREEN = 0xFF34D399, CRIMSON = 0xFFF43F5E, WHITE = 0xFFFFFFFF,
-			SCRIM = 0xB8080A0E;
+	public static final int BG = 0xFF16181F, SIDEBAR = 0xFF111318, HEADER = 0xFF16181F, SURFACE = 0xFF1C1F28, HOVER = 0xFF222632, INPUT = 0xFF111318,
+			ICONBOX = 0xFF232733, TRACK = 0xFF2A2E3A, SW_OFF = 0xFF2E3340, INK = 0xFFF3F4F6, MUTE = 0xFF949BA6, DIM = 0xFF5A606D,
+			LINE = 0x0DFFFFFF, EDGE = 0x12FFFFFF, EDGE2 = 0x12FFFFFF, SPECULAR = 0x12FFFFFF, STAR = 0xFFFBBF24, GREEN = 0xFF10B981, CRIMSON = 0xFFF43F5E, WHITE = 0xFFFFFFFF,
+			SCRIM = 0xB808090C;
 
-	public static final String[] THEME_NAMES = { "PolyGlass Dark", "Luminos Cyan" };
-	public static final int[] THEME_ACCENTS = { 0xFF5B7CFF, 0xFF38BDF8 };
+	public static final String[] THEME_NAMES = { "Cobalt", "Sky" };
+	public static final int[] THEME_ACCENTS = { 0xFF2B4BFF, 0xFF38BDF8 };
 
 	public static int themeIndex() { return Math.max(0, Math.min(THEME_ACCENTS.length - 1, (int) Config.num("v5.theme", 0))); }
 

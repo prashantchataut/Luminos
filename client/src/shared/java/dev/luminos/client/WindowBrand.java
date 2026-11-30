@@ -62,7 +62,7 @@ public final class WindowBrand {
 		static void apply() {
 			long win = GLFW.glfwGetCurrentContext();
 			if (win == 0L) return;
-			title = "Luminos Client " + mcVersion();
+			title = "Luminos Client " + LuminosClient.VERSION + " - Minecraft " + mcVersion();
 			GLFW.glfwSetWindowTitle(win, title);
 			if (!iconSet) {
 				iconSet = true;   // one attempt: a missing resource must never be retried every tick

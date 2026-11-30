@@ -139,7 +139,7 @@ public final class HudStudio {
 		drawRoundedRect(g, x0, y0, w0, h0, 12, 0xE612141A);
 		drawRoundedBorder(g, x0, y0, w0, h0, 12, 0x1AFFFFFF);
 		float sc = selected != null ? selected.scale() : 1f;
-		String[] labels = { "Add / Toggle HUDs", "Snap to Grid: " + (snap() ? "ON" : "OFF"), "Center Guides: " + (centerGuides() ? "ON" : "OFF"), String.format(Locale.ROOT, "Scale: %d%% (Scroll)", Math.round(sc * 100)), "Reset Layout", "Done (ESC)" };
+		String[] labels = { "Add / Toggle Widgets", "Snap Grid: " + (snap() ? "ON" : "OFF"), "Center Guides: " + (centerGuides() ? "ON" : "OFF"), String.format(Locale.ROOT, "Scale: %d%% (Scroll)", Math.round(sc * 100)), "Reset Layout", "Done (ESC)" };
 		boolean[] ic = { true, true, true, false, true, true };
 		pad = 15;
 		while (pad > 7) {   // shrink the padding until all six controls fit inside the 1000 px bar

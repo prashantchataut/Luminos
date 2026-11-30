@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.3.0
+
+### English
+- In-game mod menu rebuilt on a matte palette: 1400x840 modal, 220 px sidebar (`#111318`), `#16181F` canvas, `#1C1F28` cards with a top specular edge, solid `#2B4BFF` accent. No category pills, no eyebrow labels, no glow on switches. Sections: All Mods, HUD Elements, Render & Visual, Combat & PvP, Player & QoL, 3D Capes, Favorites, Keybinds.
+- Module cards carry only icon, title, one-line description, a settings icon and the 40x22 switch. The switch toggles in place; the card body and settings icon open the inline settings pane of the same menu. The favourite star shows on hover or when pinned.
+- 3D Capes tab: live back-view preview of the equipped cape plus the ten capes in a two-column wardrobe. Cape thumbnails now sample the cape's back panel instead of squashing the whole atlas.
+- Startup screen kept as it was; version badge now reads from one constant (5.3.0). Window title is `Luminos Client 5.3.0 - Minecraft <version>`.
+- `OneConfigPanel` renamed `ModMenuPanel`; zero-slop gate reports 0 violations. 8 headless JUnit tests pass and the seven `1920x1080` client renders are in `docs/renders/client-v5.3/`.
+- Not verified: nothing was launched in a real Minecraft or on a real Windows desktop in this release. The client targets Minecraft 1.21.11 (the version this repository builds), not 1.21.4.
+
+### Español
+- Menú de mods del juego reconstruido con paleta mate: modal de 1400x840, barra lateral de 220 px, tarjetas `#1C1F28` y acento sólido `#2B4BFF`, sin etiquetas de categoría ni brillos en los interruptores.
+- Las tarjetas muestran solo icono, título, descripción y el interruptor de 40x22, que actúa en el sitio; el cuerpo de la tarjeta abre los ajustes dentro del mismo menú.
+- Pestaña 3D Capes: vista previa de la capa equipada y las diez capas en dos columnas.
+- La pantalla de inicio se conserva; la versión sale de una sola constante (5.3.0).
+- No verificado: nada se ejecutó en un Minecraft ni en un escritorio Windows reales en esta versión.
+
 ## 5.0.0
 
 - Onboarding wizard rebuilt: 8 steps, `?onboardingStep=1..8`, bundle cards with expandable mod lists (27 / 34 / 38 / 18), runtime table, density wireframes, backed right pane over the parallax dot-field.
