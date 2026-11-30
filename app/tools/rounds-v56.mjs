@@ -1,0 +1,70 @@
+// v5.6.0 renders, 1280x800 @2x.   node tools/rounds-v56.mjs <round> [outDir]   (needs `npx vite preview --port 4173`)
+// Asserts DOM facts so a PNG cannot pass while the UI is wrong, and prints the sha256 of every file.
+import { chromium } from "playwright";
+import fs from "node:fs";
+import crypto from "node:crypto";
+const round = process.argv[2] || "1";
+const out = process.argv[3] || `../artifacts/renders/round${round}`;
+const base = process.env.BASE || "http://localhost:4173";
+fs.mkdirSync(out, { recursive: true });
+const seed = (p) => p.addInitScript(() => { try { localStorage.setItem("luminos.appearance.v5", JSON.stringify({ seenOnboarding: true })); } catch {} });
+const must = (c, m) => { if (!c) throw new Error(m); };
+const zOf = (p, sel) => p.evaluate((s) => getComputedStyle(document.querySelector(s)).zIndex, sel);
+const SHOTS = [
+  ["01-onboarding-wizard", "/?wizstep=0#/home", async (p) => { await p.waitForTimeout(1200); }, false],
+  ["02-launcher-home", "/#/home", async (p) => {
+    await p.waitForSelector("[data-testid=preflight-strip]"); await p.waitForTimeout(900);
+    const t = await p.innerText("[data-testid=launch-capsule]"); must(/Launch Luminos/.test(t) && /Minecraft/.test(t), "launch label: " + t);
+    const box = await p.locator("[data-testid=home-launch]").boundingBox(); must(box.width >= 180 && box.height >= 48, "launch button too small " + JSON.stringify(box));
+    const s = await p.innerText("[data-testid=preflight-strip]"); must(/Offline|Microsoft|Ely\.by/.test(s) && /Java \d+/.test(s) && /RAM/.test(s) && /Console/.test(s), "preflight strip: " + s);
+  }],
+  ["03-launcher-version-switcher-open", "/#/home", async (p) => {
+    await p.waitForTimeout(1200); await p.click("[data-testid=home-version]"); await p.waitForSelector("[data-testid=version-popover]"); await p.waitForTimeout(500);
+    const t = await p.innerText("[data-testid=version-popover]");
+    for (const v of ["26.1.2", "26.1", "1.21.11", "1.21.8", "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5", "1.8.9", "Java 25", "Java 21", "Java 17", "Java 8", "Ready", "Latest 2026 & 1.21.x Releases", "Popular Competitive & Modded"]) must(t.toLowerCase().includes(v.toLowerCase()), "popover missing: " + v);
+    must((await zOf(p, "[data-testid=version-popover]")) === "9999", "popover z-index");
+    const top = await p.evaluate(() => { const r = document.querySelector("[data-testid=version-popover]").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + 30); return !!e.closest("[data-testid=version-popover]"); }); must(top, "popover is covered");
+    await p.fill("[data-testid=version-search]", "1.20"); await p.waitForTimeout(150);
+    const f = await p.innerText("[data-testid=version-popover]"); must(f.includes("1.20.4") && !f.includes("26.1.2"), "search filter");
+    await p.fill("[data-testid=version-search]", ""); await p.waitForTimeout(200);
+  }],
+  ["04-launcher-signin-modal", "/#/home", async (p) => {
+    await p.waitForTimeout(800); await p.click("[data-testid=pf-account]"); await p.waitForSelector("[data-testid=account-submit]");
+    const t = await p.innerText("[role=dialog]"); for (const k of ["Play offline", "Microsoft", "Ely.by"]) must(t.includes(k), "sign-in tab missing: " + k);
+    await p.fill("input[aria-label='Player name']", "Prashant"); await p.waitForTimeout(500);
+  }],
+  ["05-launcher-launching-progress", "/?demo=launching#/home", async (p) => {
+    await p.waitForSelector("[data-testid=launch-progress]"); await p.waitForTimeout(500);
+    const t = await p.innerText("[data-testid=launch-progress]"); must(/MB\/s/.test(t) && /%/.test(t) && /Cancel/.test(t) && /Console/.test(t), "launching panel: " + t);
+  }],
+  ["05b-launcher-command-palette", "/#/home", async (p) => {
+    await p.waitForTimeout(900); await p.keyboard.press("Control+k"); await p.waitForSelector("[data-testid=command-palette]");
+    must((await p.evaluate(() => getComputedStyle(document.querySelector("[data-testid=command-palette]").parentElement).zIndex)) === "9999", "palette z-index");
+    await p.keyboard.type("switch"); await p.waitForTimeout(250); await p.keyboard.press("ArrowDown"); await p.waitForTimeout(250);
+    const t = await p.innerText("[data-testid=command-palette]"); must(/Switch Version to 26\.1\.2/.test(t) && /Soft Glass/.test(t) && /Matte Solid/.test(t), "palette: " + t.slice(0, 200));
+  }],
+  ["05c-launcher-console-drawer", "/?demo=error#/home", async (p) => {
+    await p.waitForSelector("[data-testid=launch-error]"); await p.click("[data-testid=pf-console]").catch(async () => { await p.evaluate(() => dispatchEvent(new Event("luminos:console"))); });
+    await p.waitForSelector("[data-testid=console-drawer]"); await p.waitForTimeout(500);
+    const t = await p.innerText("[data-testid=console-drawer]"); for (const k of ["Copy Log", "Errors Only", "Verify & Repair Instance", "Open Folder"]) must(t.includes(k), "console drawer missing " + k);
+  }],
+  ["06-launcher-mods", "/#/mods", async (p) => { await p.waitForTimeout(1300); }],
+  ["07-launcher-engine", "/#/instances", async (p) => { await p.waitForTimeout(1300); }],
+  ["08-launcher-wardrobe-capes", "/#/cosmetics", async (p) => { await p.waitForTimeout(3500); }],
+  ["12-launcher-running-state", "/?demo=running#/home", async (p) => { await p.waitForSelector("[data-testid=stop-game]"); const t = await p.innerText("[data-testid=session-timer]"); must(/^\d\d:\d\d$/.test(t.trim()), "timer format " + t); }],
+  ["13-launcher-launch-error", "/?demo=error#/home", async (p) => { await p.waitForSelector("[data-testid=repair-retry]"); const t = await p.innerText("[data-testid=launch-error]"); must(/Copy Error Log/.test(t) && /Repair/.test(t), "error bar"); }],
+];
+const b = await chromium.launch({ args: ["--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const errors = [];
+for (const [name, route, setup, seeded = true] of SHOTS) {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  const p = await ctx.newPage(); if (seeded) await seed(p);
+  p.on("pageerror", (e) => errors.push(name + ": " + e));
+  try { await p.goto(base + route); await p.waitForTimeout(900); await setup(p); }
+  catch (e) { errors.push(name + ": " + e.message); }
+  const f = `${out}/${name}.png`; await p.screenshot({ path: f });
+  console.log(crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex").slice(0, 16), f);
+  await ctx.close();
+}
+await b.close();
+if (errors.length) { console.log("ASSERTION/PAGE ERRORS\n" + errors.join("\n")); process.exit(1); }

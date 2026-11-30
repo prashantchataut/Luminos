@@ -1,24 +1,24 @@
 {
-  "published": true,
-  "tag": "v5.3.0",
-  "version": "5.3.0",
+  "published": false,
+  "tag": "v5.6.0",
+  "version": "5.6.0",
   "prerelease": false,
-  "releasePage": "https://github.com/prashantchataut/Luminos/releases/tag/v5.3.0",
+  "releasePage": "https://github.com/prashantchataut/Luminos/releases/tag/v5.6.0",
   "windows": {
     "name": "Luminos-Setup.exe",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/Luminos-Setup.exe",
-    "sha256": "e92103d2d86e2d1e73dc1fe2918211432622ecbc7c4a34c003fb3e99be971015",
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/Luminos-Setup.exe",
+    "sha256": null,
     "portable": {
       "name": "Luminos-Portable.zip",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/Luminos-Portable.zip",
-      "sha256": "360b1aa19df86596b1a994a2c18996e432dca8b4665759b3c94206bc26cc5823"
+      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/Luminos-Portable.zip",
+      "sha256": null
     },
     "signed": false
   },
   "android": {
-    "name": "Luminos-5.3.0.apk",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/Luminos-5.3.0.apk",
-    "sha256": "8b8cd3190abf25d3165a4b0f11c12c6dd49d9179a9181641bc6374e58855ccd7",
+    "name": "Luminos-5.6.0.apk",
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/Luminos-5.6.0.apk",
+    "sha256": null,
     "status": "launcher-preview",
     "label": "Android launcher preview: installs and manages instances; Minecraft does not launch yet.",
     "minecraftLaunch": false,
@@ -33,23 +33,14 @@
   },
   "jars": [
     {
-      "name": "luminos-client-5.0.0-mc26.3.jar",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/luminos-client-5.0.0-mc26.3.jar",
-      "sha256": "c5646d228ab711ec6e54f884621cdba971537a0851cc31b84cf976085fa860f7"
-    },
-    {
-      "name": "luminos-client-5.3.0-mc1.21.11.jar",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/luminos-client-5.3.0-mc1.21.11.jar",
-      "sha256": "a9baa42c5da197025a849da89d0a69b3d5ce6c3f2cfe68da063babdcc03df186"
-    },
-    {
-      "name": "luminos-client-5.3.0.jar",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/luminos-client-5.3.0.jar",
-      "sha256": "a9baa42c5da197025a849da89d0a69b3d5ce6c3f2cfe68da063babdcc03df186"
+      "name": "luminos-client-5.6.0.jar",
+      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/luminos-client-5.6.0.jar",
+      "sha256": null
     }
   ],
   "checksums": {
     "name": "SHA256SUMS.txt",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/SHA256SUMS.txt"
-  }
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/SHA256SUMS.txt"
+  },
+  "note": "Pending: CI regenerates this file with real SHA-256 values and flips published to true once the installer, APK and jars are uploaded to v5.6.0."
 }

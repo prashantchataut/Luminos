@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.6.0
+
+- Launcher: pre-flight bar, four launch states with download speed, Live Game Log & Diagnostics drawer, Ctrl+K command palette, curated unclipped version switcher with search and Java badges, 1.21.4 default migration, Soft Glass and Matte Solid labels.
+- Engine: game runs under `javaw.exe` without `CREATE_NO_WINDOW`; progress events include bytes; version group titles renamed.
+- Fix: launcher version constant was stale at 5.2.0; it now reads `app/package.json`.
+- CI: the live-site check retries transient GitHub 5xx responses.
+
 ## 5.3.0
 
 ### English

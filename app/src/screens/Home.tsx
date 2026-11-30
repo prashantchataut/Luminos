@@ -12,6 +12,7 @@ import type { Boot } from "../App";
 import { launchGame } from "../state/launch";
 import { IdleLaunchBar, LaunchErrorBar, RunningBar, LogDrawer } from "../components/LaunchBar";
 import { IconPlay } from "../components/LuminosIcons";
+import { PreflightStrip } from "../components/Preflight";
 import { LuminosMark } from "../components/LuminosLogo";
 import { BUNDLES } from "../state/appearance";
 
@@ -125,6 +126,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
           {running && <RunningBar />}
           {g.status === "idle" && !g.launchError && <button onClick={() => go("mods")} className="link-quiet h-10 px-2">Configure mods</button>}
         </div>
+        <div className="mt-4"><PreflightStrip /></div>
       </div>
       <section className="absolute left-12 right-12 bottom-6 pt-4 hairline" aria-label="Recent worlds and servers" data-testid="jump-back-in">
         {scanned && recent.length === 0 ? (

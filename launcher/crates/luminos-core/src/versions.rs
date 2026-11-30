@@ -15,7 +15,7 @@ const MOJANG_MANIFEST: &str = "https://launchermeta.mojang.com/mc/game/version_m
 const MOJANG_MANIFEST_PISTON: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 
 /// Versions players still ask for (competitive, modded, legacy). Shown in their own group when the loader supports them.
-pub const POPULAR: &[&str] = &["1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"];
+pub const POPULAR: &[&str] = &["1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"];
 
 /// Built-in catalog used offline. Newest first. Refreshed for every release; the live list replaces it as soon as the network answers.
 pub const FALLBACK_RELEASES: &[&str] = &[
@@ -119,8 +119,8 @@ pub fn build(fabric: &[FabricGame], mojang: Option<&Manifest>, source: &str) -> 
         .collect();
 
     let mut groups = vec![
-        Group { id: "latest".into(), title: "Latest releases".into(), versions: latest },
-        Group { id: "popular".into(), title: "Popular for PvP and mods".into(), versions: popular },
+        Group { id: "latest".into(), title: "Latest 2026 & 1.21.x Releases".into(), versions: latest },
+        Group { id: "popular".into(), title: "Popular Competitive & Modded".into(), versions: popular },
     ];
     if !snaps.is_empty() {
         groups.push(Group { id: "snapshots".into(), title: "Snapshots and pre-releases".into(), versions: snaps });

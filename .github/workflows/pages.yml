@@ -72,7 +72,7 @@ jobs:
           if [ "$PUB" != "true" ]; then echo "manifest says published:false; site is up, tag checks skipped" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           grep -q "$TAG" live.js || { echo "LIVE SITE DOES NOT MENTION $TAG"; exit 1; }
           for u in "https://github.com/prashantchataut/Luminos/releases/download/$TAG/Luminos-Setup.exe" "https://github.com/prashantchataut/Luminos/releases/download/$TAG/$APK" "https://github.com/prashantchataut/Luminos/releases/tag/$TAG" "https://github.com/prashantchataut/Luminos/blob/main/CHANGELOG.md"; do
-            code=$(curl -sL -o /dev/null -w '%{http_code}' -I "$u"); echo "$code $u"; [ "$code" = "200" ] || exit 1
+            for try in 1 2 3 4; do code=$(curl -sL -o /dev/null -w '%{http_code}' -I "$u"); [ "$code" = "200" ] && break; sleep 6; done; echo "$code $u"; [ "$code" = "200" ] || exit 1
           done
           echo "LIVE SITE OK for $TAG (installer + APK links resolve)" | tee -a "$GITHUB_STEP_SUMMARY"
 
