@@ -33,7 +33,7 @@ jobs:
         id: v
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then V="${{ inputs.version }}"; elif [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="0.6.0"; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then V="${{ inputs.version }}"; elif [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="$(sed -n 's/^mod_version=//p' client/gradle.properties | tr -d '\r')"; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
           node -e "const fs=require('fs');const v=process.argv[1];for(const f of ['app/package.json','app/src-tauri/tauri.conf.json']){const j=JSON.parse(fs.readFileSync(f));j.version=v;fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n')}" "$V"
           sed -i -E '0,/^version = ".*"/s//version = "'"$V"'"/' app/src-tauri/Cargo.toml
