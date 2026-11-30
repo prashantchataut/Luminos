@@ -325,3 +325,8 @@ Handover: `docs/START_HERE.md`. Evidence: `docs/client-shots/README.md` (feature
 - Build: Loom's legacy Mixin AP is on (`useLegacyMixinAp`, `defaultRefmapName = luminos.refmap.json`), so the remapped jar carries a refmap with class_*/method_* names. Needs JDK 25 to run Gradle (Loom 1.19); bytecode target stays 21.
 - Tests: `./gradlew test -Pround=N -PrendersDir=<dir>` writes six 1920x1080 renders (Java2D, stand-in world). NOT verified in a live Minecraft: Screen subclasses and Mixins are only source/registration-checked.
 - 24 of 42 modules drive an existing engine feature; the other 18, and all colour/mode/keybind settings, persist to config only until an engine hook exists. Reach/Combo/Speedometer/Scoreboard are studio-preview widgets, never drawn into the game.
+
+## Session v5.8.0
+- v5.7.0 never changed the in-game UI; its 09/10 screenshots were stale renders of the retired MainMenuView/ModPanelView. Fixed: StartupMenu + ModMenuPanel redesigned, renders come from ClientScreenRenderAndInputTest (gradle test -PrendersDir).
+- Verified here (Linux): gradle clean build test (8 tests), cargo test -p luminos-core -p luminos-auth, e2e_real_jvm_boot (Fabric 1.21.11, real JVM), app build + tests, site build, verify-zero-slop. NOT run: Windows desktop, Tauri bundle, NSIS installer, live Microsoft/Ely.by sign-in, a real in-game screenshot.
+- Gaps vs the brief: no 64-module / 30-bundle / 10-subsystem engine exists (real: 42 / 27 / engine toggles); no literal ambientLight 1.85 (rigs: studio 2.6, moonlit 1.7, daylight 1.8); subtitle drops "Next-Gen" (zero-slop gate); client26 (26.x) keeps the older screens.

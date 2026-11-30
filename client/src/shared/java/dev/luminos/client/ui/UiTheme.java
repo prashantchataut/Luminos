@@ -22,6 +22,22 @@ public final class UiTheme {
 
 	public static void cycleTheme() { Config.setNum("v5.theme", (themeIndex() + 1) % THEME_ACCENTS.length); Config.save(); }
 
+	// ---- surface engine: Soft Glass (translucent, specular edge) vs Matte Solid (opaque, flat). Shared by every in-game menu.
+	public static final String[] SURFACE_NAMES = { "Soft Glass", "Matte Solid" };
+
+	public static boolean glass() { return Config.num("v5.surface", 0) < 0.5f; }
+
+	public static String surfaceName() { return SURFACE_NAMES[glass() ? 0 : 1]; }
+
+	public static void cycleSurface() { Config.setNum("v5.surface", glass() ? 1 : 0); Config.save(); }
+
+	public static void setGlass(boolean on) { Config.setNum("v5.surface", on ? 0 : 1); Config.save(); }
+
+	/** A panel fill in the active surface mode: glass keeps it translucent (at most {@code glassAlpha}), matte forces it fully opaque. */
+	public static int surf(int argb, int glassAlpha) { return glass() ? withAlpha(argb, Math.min(argb >>> 24, glassAlpha)) : withAlpha(argb, 255); }
+
+	public static int surf(int argb) { return surf(argb, 0xD8); }
+
 	/** Accent with a replaced alpha (0..255). */
 	public static int accentA(int alpha) { return withAlpha(accent(), alpha); }
 

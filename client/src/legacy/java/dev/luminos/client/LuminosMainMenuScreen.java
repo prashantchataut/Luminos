@@ -1,6 +1,7 @@
 package dev.luminos.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.luminos.client.ui.LuminosModuleRegistry;
 import dev.luminos.client.ui.ModMenuPanel;
 import dev.luminos.client.ui.StartupMenu;
 import dev.luminos.client.ui.UiTheme;
@@ -9,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -51,7 +53,10 @@ public final class LuminosMainMenuScreen extends Screen {
 			case StartupMenu.OPTIONS -> mc.setScreen(new OptionsScreen(this, mc.options));
 			case StartupMenu.QUIT -> mc.stop();
 			case StartupMenu.THEME -> UiTheme.cycleTheme();
-			default -> { }
+			case StartupMenu.SURFACE -> UiTheme.cycleSurface();
+			case StartupMenu.ENGINE -> mc.setScreen(new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this).showSection(ModMenuPanel.Section.ENGINE));
+			case StartupMenu.LANG -> mc.setScreen(new LanguageSelectScreen(this, mc.options, mc.getLanguageManager()));
+			default -> { if (id.startsWith(StartupMenu.PRESET)) LuminosModuleRegistry.applyProfile(Integer.parseInt(id.substring(StartupMenu.PRESET.length()))); }
 		}
 	}
 
@@ -66,10 +71,10 @@ public final class LuminosMainMenuScreen extends Screen {
 		lastFrame = now;
 		String who = minecraft.getUser() == null ? "" : minecraft.getUser().getName();
 		Runtime rt = Runtime.getRuntime();
-		int perf = 0;
-		for (Feature f : Features.ALL) if (f.group == Feature.Group.PERFORMANCE && f.on()) perf++;
+		int perf = 0, perfTotal = 0;
+		for (Feature f : Features.ALL) if (f.group == Feature.Group.PERFORMANCE) { perfTotal++; if (f.on()) perf++; }
 		var t = new StartupMenu.Telemetry(who, "Session", Math.round(fps), (rt.totalMemory() - rt.freeMemory()) >> 20, rt.maxMemory() >> 20,
-				Config.flag("input_sampling.on", true), WindowBrand.mcVersion(), "Fabric  |  KnotClient" + (FabricLoader.getInstance().isModLoaded("sodium") ? "  +  Sodium" : ""), perf);
+				Config.flag("input_sampling.on", true), WindowBrand.mcVersion(), "Fabric  |  KnotClient" + (FabricLoader.getInstance().isModLoaded("sodium") ? "  +  Sodium" : ""), perf, perfTotal);
 		view.render(new DrawContextBackend(g), mx, my, t);
 	}
 
