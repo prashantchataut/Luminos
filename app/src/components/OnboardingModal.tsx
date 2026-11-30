@@ -24,7 +24,7 @@ export default function OnboardingModal({ onClose }: { onClose: () => void }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="Luminos setup" className="fixed inset-0 z-[70] grid place-items-center" style={{ background: "#07090E" }}>
       <img src="/art/hero-blue-hour.webp" alt="" className="absolute inset-0 w-full h-full object-cover" style={{ opacity: i === 0 ? 0.9 : 0.28, transition: "opacity .5s" }} decoding="async" />
-      <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(7,9,14,.35), rgba(7,9,14,.92))" }} />
+      <div className="absolute inset-0" style={{ background: "rgba(7,9,14,.8)" }} />
       <div className="relative w-[720px] max-w-[92vw] rounded-[18px] p-10" style={{ background: "rgba(14,17,25,.92)", boxShadow: "0 30px 90px rgba(0,0,0,.6)" }}>
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3"><LuminosMark size={38} /><span className="wordmark text-[18px]">LUMINOS</span></div>

@@ -61,7 +61,7 @@ export function Frame({
 }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-line bg-ink-2 shadow-[0_50px_140px_-40px_rgba(52,100,255,0.5),0_0_0_1px_rgba(255,255,255,0.03)_inset] ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-line bg-ink-2 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.8)] ${className}`}
     >
       <img
         src={src}

@@ -4,6 +4,7 @@ import Head from "../components/Head";
 import { Row, Select, Slider, Switch } from "../components/ui";
 import { WindowModeToggle } from "../components/LaunchSelectors";
 import { useAppUpdate, APP_VERSION } from "../components/UpdateBanner";
+import UpdatePanel from "../components/UpdatePanel";
 import { useAccounts } from "../components/AccountModal";
 import { ACCENTS, setAppearance, useAppearance } from "../state/appearance";
 import { setAlwaysOnTop, setPref, useClient } from "../state/client";
@@ -18,18 +19,18 @@ type Tab = (typeof TABS)[number][0];
 const LANGS = ["English (US)", "English (UK)", "Español", "Deutsch", "Français", "日本語", "한국어", "Português", "हिन्दी", "नेपाली"];
 const RES = ["1280 × 800 (Default)", "1600 × 900", "1920 × 1080", "Borderless Fullscreen"];
 const gb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
-const Group = ({ title, children }: { title: string; children: ReactNode }) => <section className="space-y-2.5"><h3 className="eyebrow m-0 px-1">{title}</h3>{children}</section>;
+const Group = ({ title, children }: { title: string; children: ReactNode }) => <section><h3 className="title-sm" style={{ fontSize: 16 }}>{title}</h3><div className="mt-1">{children}</div></section>;
 
 function Appearance() {
   const a = useAppearance(); const [hex, setHex] = useState(a.accent); useEffect(() => setHex(a.accent), [a.accent]);
   return (
     <div className="space-y-7">
       <Group title="Style">
-        <div className="grid grid-cols-2 gap-3">{([["polyglass", "Luminos PolyGlass", "Frosted dark indigo, 14px radii"], ["classic", "Minecraft Classic Dark", "Obsidian frame, hard pixel edges"]] as const).map(([id, t, d]) => <button key={id} aria-pressed={a.style === id} onClick={() => setAppearance({ style: id })} className="text-left p-4 rounded-[14px] t press" style={{ background: a.style === id ? "var(--accent-fill)" : "var(--surface)", border: `1px solid ${a.style === id ? "var(--accent)" : "var(--line)"}` }}><div className="text-[14px] font-semibold">{t}</div><div className="text-[12px] mt-0.5" style={{ color: "var(--mute)" }}>{d}</div></button>)}</div>
+        <div className="grid grid-cols-2 gap-3">{([["polyglass", "PolyGlass Dark", "Matte charcoal with soft surfaces"], ["classic", "Midnight Matte", "Deeper black, higher contrast"]] as const).map(([id, t, d]) => <button key={id} aria-pressed={a.style === id} onClick={() => setAppearance({ style: id })} className="text-left p-4 rounded-[14px] t press" style={{ background: a.style === id ? "var(--accent-fill)" : "var(--surface)", border: `1px solid ${a.style === id ? "var(--accent)" : "var(--line)"}` }}><div className="text-[14px] font-semibold">{t}</div><div className="text-[12px] mt-0.5" style={{ color: "var(--mute)" }}>{d}</div></button>)}</div>
       </Group>
       <Group title="Accent">
         <div className="pg-card p-4 flex items-center gap-3 flex-wrap">{ACCENTS.map((c) => <button key={c} aria-label={`Accent ${c}`} aria-pressed={a.accent === c} onClick={() => setAppearance({ accent: c })} className="w-9 h-9 rounded-full t press" style={{ background: c, boxShadow: a.accent === c ? `0 0 0 3px var(--surface), 0 0 0 5px ${c}` : "none" }} />)}
-          <input aria-label="Custom accent hex" value={hex} onChange={(e) => { setHex(e.target.value); if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setAppearance({ accent: e.target.value.toUpperCase() }); }} className="field mono !pl-3 !w-[120px] !h-9 ml-auto uppercase" /></div>
+          <input aria-label="Custom accent hex" value={hex} onChange={(e) => { setHex(e.target.value); if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setAppearance({ accent: e.target.value.toUpperCase() }); }} className="field mono !pl-3 !w-[120px] !h-9 ml-auto" /></div>
       </Group>
       <Group title="Motion & density">
         <Row title="UI Animations" desc="Transitions, popovers and progress shimmer"><Switch on={a.animations} onChange={(v) => setAppearance({ animations: v })} label="UI animations" /></Row>
@@ -79,7 +80,7 @@ function JavaMem() {
 function Window() {
   const c = useClient(), s = useSettings();
   return (
-    <div className="space-y-2.5">
+    <div className="">
       <Row title="Game window mode" desc="How Minecraft opens"><WindowModeToggle /></Row>
       <Row title="Window resolution" desc="Size of the game window on launch"><Select label="Window resolution" value={c.prefs.resolution} options={RES} onChange={(v) => setPref("resolution", v)} /></Row>
       <Row title="Launcher visibility on launch" desc="What the launcher does while you play"><Select label="Launcher visibility" value={c.prefs.launcherVis} options={["Keep Open", "Hide while Playing", "Minimize to Tray"]} onChange={(v) => setPref("launcherVis", v as never)} /></Row>
@@ -95,7 +96,7 @@ function Storage() {
   const [saved, setSaved] = useState<number | null>(null), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => { let live = true; engine.dedupStatus().then((d) => live && setSaved(d?.total_saved ?? null)).catch(() => undefined); return () => { live = false; }; }, []);
   return (
-    <div className="space-y-2.5">
+    <div className="">
       <Row title="Open .minecraft folder" desc="Saves, servers.dat, resource packs"><button className="btn-quiet" onClick={async () => { const r = await safeInvoke<string | "__failed__">("open_minecraft_folder", {}, "__failed__"); setNote(r === "__failed__" ? "The folder opens in the desktop app once Minecraft has run." : ""); }}>Open folder</button></Row>
       <Row title="Content-addressed storage" desc="Identical game files across clusters are stored once"><span className="mono text-[12px]" style={{ color: "var(--ok)" }}>{saved == null ? "…" : `${gb(saved)} saved`}</span><button className="btn-quiet !h-9" disabled={busy} onClick={async () => { setBusy(true); try { const d = await engine.dedupRun(); setSaved(d?.total_saved ?? saved); setNote("Verified. Identical files are stored once."); } catch { setNote("Could not run right now."); } setBusy(false); }}>{busy ? "Working…" : "Verify & Optimize"}</button></Row>
       <Row title="Cache" desc="Icons and checked mod metadata. Safe to clear."><button className="btn-quiet !h-9" onClick={async () => { await safeInvoke("clear_cache", {}, null); setNote("Cache cleared."); }}>Clear cache</button></Row>
@@ -105,26 +106,24 @@ function Storage() {
 }
 
 function Updater({ compact = false }: { compact?: boolean }) {
-  const u = useAppUpdate(false), s = useSettings();
+  const u = useAppUpdate(true), s = useSettings();
   return (
-    <div className="space-y-2.5">
-      <Row title="Luminos Updates" desc={u.info ? (u.info.updateAvailable ? `Version ${u.info.latestVersion} is available (you have ${u.info.currentVersion}).` : `You are on the latest version (${u.info.currentVersion}).`) : u.error || `Version ${APP_VERSION}. Checks GitHub Releases (/releases/latest).`}>
-        {u.info?.updateAvailable && u.pct === null ? <button className="btn-primary" onClick={() => void u.install()}>Install & Restart</button> : u.pct !== null ? <span className="mono text-[12.5px]">{Math.round(u.pct)}%</span> : null}
-        <button className="btn-quiet" disabled={u.checking} onClick={() => void u.check()} data-testid="check-updates">{u.checking ? "Checking…" : "Check for updates"}</button></Row>
+    <div>
+      <UpdatePanel u={u} />
       {!compact && <Row title="Check at startup" desc="Look for a new release when the launcher opens"><Switch on={s.checkUpdates} onChange={(v) => setStore("checkUpdates", v)} label="Check for updates" /></Row>}
-      {!compact && <Row title="Launch Onboarding Wizard" desc="Language, account, look, bundle, Java and import"><button className="btn-primary" onClick={() => dispatchEvent(new Event("luminos:wizard"))} data-testid="launch-wizard">Launch Onboarding Wizard</button></Row>}
-      {!compact && <div className="pg-card p-5 text-[12.5px] leading-relaxed" style={{ color: "var(--mute)" }}><b style={{ color: "var(--fg)" }}>Luminos Client v5.0</b> · open source (see LICENSE). Not affiliated with Mojang or Microsoft.</div>}
+      {!compact && <Row title="Setup guide" desc="Language, account, look, mod bundle, memory and import"><button className="btn-quiet" onClick={() => dispatchEvent(new Event("luminos:wizard"))} data-testid="launch-wizard">Open setup guide</button></Row>}
+      {!compact && <Row title="About" desc={`Luminos ${APP_VERSION}. Open source, not affiliated with Mojang or Microsoft.`}><span /></Row>}
     </div>
   );
 }
 
 export default function Settings() {
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get("tab") as Tab) || "appearance");
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get("tab") as Tab) || (sessionStorage.getItem("luminos.settings.tab") as Tab | null) || "appearance");
   return (
     <Page>
-      <div className="mb-6"><h1 className="m-0 text-[24px] font-bold">Settings</h1><p className="m-0 mt-1 text-[13px]" style={{ color: "var(--mute)" }}>Saved the moment you change them.</p></div>
+      <div className="mb-8"><h1 className="title">Settings</h1><p className="m-0 mt-1 text-[13px]" style={{ color: "var(--mute)" }}>Saved the moment you change them.</p></div>
       <div className="grid gap-8" style={{ gridTemplateColumns: "220px 1fr" }}>
-        <nav aria-label="Settings sections" className="space-y-1 self-start sticky top-0">{TABS.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="w-full text-left h-10 px-3.5 rounded-[10px] text-[13px] font-medium t" style={{ background: tab === id ? "var(--accent-fill)" : "transparent", color: tab === id ? "#fff" : "var(--mute)", boxShadow: tab === id ? "inset 3px 0 0 var(--accent)" : "none" }}>{l}</button>)}</nav>
+        <nav aria-label="Settings sections" className="space-y-1 self-start sticky top-0">{TABS.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="w-full text-left h-10 px-3.5 rounded-[10px] text-[13px] font-medium t" style={{ background: tab === id ? "#1D2029" : "transparent", color: tab === id ? "#F3F4F6" : "var(--mute)" }}>{l}</button>)}</nav>
         <div key={tab} className="screen min-w-0">{tab === "appearance" ? <Appearance /> : tab === "accounts" ? <Accounts /> : tab === "java" ? <JavaMem /> : tab === "window" ? <Window /> : tab === "storage" ? <Storage /> : <Updater />}</div>
       </div>
     </Page>

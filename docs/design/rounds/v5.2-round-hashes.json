@@ -1,0 +1,50 @@
+{
+  "r1": {
+    "01-onboarding-welcome.png": "c8a1b6c4887e30bdda1ad42f45809594d00026d99c611a76de253bdb6bf6d6bb",
+    "02-onboarding-language.png": "64091181052d44d538b2d5d7813d7dde77734edec228bc17429a911500b1ef85",
+    "03-onboarding-account.png": "13178b29afa148ea20950885be3a17d3be2c2158e452e36b409c5ac6328a1840",
+    "04-onboarding-appearance.png": "043a399e7f57b65c9b716fa28b54a0ff1ff1a24f15386bb591600d56c36465ff",
+    "05-onboarding-bundles.png": "c9295dc33f10e9d40cf48cc09099b5082b2366785892953a0c50fe9faeb2d69a",
+    "06-onboarding-memory.png": "afc3bfdf539839874e0d551b47f5fb9111ee814e3e83db861204ea59b9b685f5",
+    "07-onboarding-import.png": "92ec8491b1e414c37c0179d353da2def366d2c1a7f6892d5d2661bb5df50d89d",
+    "08-onboarding-ready.png": "f13016b32a2f51ce1b46693529db6fac03d29370ff052702f73955304be6deb4",
+    "09-launcher-home-stage.png": "4321eaadd084c4b80786aa38db93af7180543507a16bd9f1785cbcbfc096b072",
+    "10-launcher-mods-clean.png": "e8bb0d516b6e0a1879e4c020c9558fa51c7c8a3aa76869bb73744ed2860271a4",
+    "11-launcher-instances-editorial.png": "127d9fed50a4a8ca73dcb813641463aebd36400763e9572bbf8a1e433a15a730",
+    "12-launcher-hud-studio.png": "9948d772544e2e48925de43dd1c05dcbe4fdbd9c522206ac259fdf390e30ad56",
+    "13-launcher-capes-3d.png": "8004db06d4a23bd16b82e68c91459bb9b343fa4eee1d205e8ac3c5cbde8bef2b",
+    "14-launcher-settings-updater.png": "9937ef821b183fb9106f6a66410fbf2532d6133e6c551b0ea9f89fceedd1b668"
+  },
+  "r2": {
+    "01-onboarding-welcome.png": "a5145868559d5f90ab9f4ac71f097c46b3330494a1beecc283fb53e5620b9bfc",
+    "02-onboarding-language.png": "60019094c435bf9e96a69a9d2161a240d0032a67d6bbb0d630007645c2377bb3",
+    "03-onboarding-account.png": "72729ca5ad4c0b34ed2854723c91df98120073b26777bcbd8966ac1cb4268e85",
+    "04-onboarding-appearance.png": "c4781c9cd4215a1366fe2bb35da133d49a1784b80bf73f28ced4bddc9ec0a220",
+    "05-onboarding-bundles.png": "d2fa9cb493fe6f9e64d5aa3d7dcaf73277d9d57666cbf9d781feac5c5a894f42",
+    "06-onboarding-memory.png": "6a5f2f29596fe456ecd17262e53a279102a6aae9f6caf7b92bd57d90fa0b6bbb",
+    "07-onboarding-import.png": "0bddd382c8e1d0791295e54644e4a513db0427ec44cda287d0f2ae90e00fa239",
+    "08-onboarding-ready.png": "2b296e354d9134b31b9ddb3be3bb9152d79e21998b17271c54a2bef5239c672a",
+    "09-launcher-home-stage.png": "794dcad862696bb73b997444c113dfcf10f755299f4dce09254965f3a90e408a",
+    "10-launcher-mods-clean.png": "0676f3c8c09328de8bc7a963986054c2a3345ae07eba54c26f442d5ca84e977a",
+    "11-launcher-instances-editorial.png": "c9434c73132a5f8af6fc099cad07a235ad7a294aac425d446fe026ea2d1b1662",
+    "12-launcher-hud-studio.png": "6549dffe2f533aa9528c7068b969261221cf3bbb683cf5bc903d1a640324afcd",
+    "13-launcher-capes-3d.png": "735fe8576229deb7f3a32802a545f489fed12217855c16e9a11d1136e5076d2d",
+    "14-launcher-settings-updater.png": "e09583789d43458ab1f7b1bbbb9ad13e533d753723e19cfa674f04a55905362d"
+  },
+  "r3": {
+    "01-onboarding-welcome.png": "c8b9e75523a66f766f22aa73c8b5773d3d7d0a9fdb2f6d0a60e5a53cafe9f579",
+    "02-onboarding-language.png": "60019094c435bf9e96a69a9d2161a240d0032a67d6bbb0d630007645c2377bb3",
+    "03-onboarding-account.png": "72729ca5ad4c0b34ed2854723c91df98120073b26777bcbd8966ac1cb4268e85",
+    "04-onboarding-appearance.png": "c4781c9cd4215a1366fe2bb35da133d49a1784b80bf73f28ced4bddc9ec0a220",
+    "05-onboarding-bundles.png": "1dc679e35998defa8a0ca7809f46425f06535951fe35785c72deb3d7b35a36f5",
+    "06-onboarding-memory.png": "6a5f2f29596fe456ecd17262e53a279102a6aae9f6caf7b92bd57d90fa0b6bbb",
+    "07-onboarding-import.png": "0bddd382c8e1d0791295e54644e4a513db0427ec44cda287d0f2ae90e00fa239",
+    "08-onboarding-ready.png": "2b296e354d9134b31b9ddb3be3bb9152d79e21998b17271c54a2bef5239c672a",
+    "09-launcher-home-stage.png": "794dcad862696bb73b997444c113dfcf10f755299f4dce09254965f3a90e408a",
+    "10-launcher-mods-clean.png": "0676f3c8c09328de8bc7a963986054c2a3345ae07eba54c26f442d5ca84e977a",
+    "11-launcher-instances-editorial.png": "c9434c73132a5f8af6fc099cad07a235ad7a294aac425d446fe026ea2d1b1662",
+    "12-launcher-hud-studio.png": "bcaad28425b7d7b58623670b22fb506341f4801dd4856f92619eef3af741e759",
+    "13-launcher-capes-3d.png": "c4bb3862a9788593b2773607dce93973e278071d9c3dec0bf927c32d759a4445",
+    "14-launcher-settings-updater.png": "e09583789d43458ab1f7b1bbbb9ad13e533d753723e19cfa674f04a55905362d"
+  }
+}

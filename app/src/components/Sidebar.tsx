@@ -57,20 +57,6 @@ export function LaunchDock({ instances, version }: { instances: Inst[]; version:
               </ul>
             </Pop>
           </div>
-          <div className="relative">
-            <button data-testid="preset-select" aria-haspopup="listbox" aria-expanded={pOpen} aria-label="Engine preset" onClick={() => setP(!pOpen)} className="w-full h-[34px] px-4 rounded-full flex items-center justify-between text-[12px] font-medium t press" style={{ background: "var(--accent-fill)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.1)", color: "var(--fg)" }}>
-              <span className="flex items-center gap-2"><Icon n="bolt" s={12} />{PRESET_LABEL[c.prefs.enginePreset] ?? c.prefs.enginePreset}</span><Icon n="chev" s={12} />
-            </button>
-            <Pop open={pOpen} onClose={() => setP(false)}>
-              <ul role="listbox" aria-label="Engine preset" className="m-0 p-0 list-none">
-                {ENGINE_PRESETS.map((p) => (
-                  <li key={p.id}><button role="option" aria-selected={p.id === c.prefs.enginePreset} onClick={() => { setLaunchChoice({ enginePreset: p.id }); setP(false); }} className="w-full px-4 py-2.5 rounded-[16px] text-left flex items-center justify-between gap-3 t hover:bg-white/5">
-                    <span><span className="block text-[12.5px] font-semibold">{PRESET_LABEL[p.id] ?? p.id}</span><span className="block text-[10.5px] leading-snug" style={{ color: "var(--mute)" }}>{p.blurb}</span></span>{p.id === c.prefs.enginePreset && <Icon n="check" s={14} />}
-                  </button></li>
-                ))}
-              </ul>
-            </Pop>
-          </div>
           <button onClick={() => void launchGame(instances)} data-testid="launch-cta" className="w-full h-[46px] text-[13px] font-semibold flex items-center justify-center gap-2 t press" style={{ color: "#fff" }}>
             <IconPlay size={16} />Play Minecraft {c.prefs.gameVersion}
           </button>
@@ -102,7 +88,7 @@ export function LaunchDock({ instances, version }: { instances: Inst[]; version:
   );
 }
 
-export default function Sidebar({ page, go, name, skin, kind, version, instances, onAccount }: { page: string; go: (r: string) => void; name: string; skin: string; kind: string; version: string; instances: Inst[]; onAccount: () => void }) {
+export default function Sidebar({ page, go, name, skin, kind, version, instances, onAccount, update }: { update: ReactNode; page: string; go: (r: string) => void; name: string; skin: string; kind: string; version: string; instances: Inst[]; onAccount: () => void }) {
   const [acc, setAcc] = useState(false);
   const badge = kind === "MICROSOFT" ? "Microsoft" : kind === "ELY.BY" ? "Ely.by" : "Offline";
   return (
@@ -116,11 +102,12 @@ export default function Sidebar({ page, go, name, skin, kind, version, instances
         ))}
       </nav>
       <div className="space-y-3 pt-3">
-        <LaunchDock instances={instances} version={version} />
+        {page !== "home" && <LaunchDock instances={instances} version={version} />}
+        {update}
         <div className="relative">
           <button onClick={() => setAcc(!acc)} aria-haspopup="menu" aria-expanded={acc} data-testid="account-card" className="w-full h-[54px] px-2.5 flex items-center gap-2.5 text-left t hover:brightness-125">
             <Head src={skin} size={32} radius={8} />
-            <span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold truncate">{name}</span><span className="inline-block mt-0.5 px-1.5 rounded-[5px] text-[9.5px] font-bold uppercase tracking-wider" style={{ background: kind === "MICROSOFT" ? "rgba(91,124,255,.2)" : "var(--surface-2)", color: kind === "MICROSOFT" ? "var(--accent-hover)" : "var(--mute)" }}>{badge}</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold truncate">{name}</span><span className="block text-[12px] mute">{badge}</span></span>
             <Icon n="chev" s={14} />
           </button>
           <Pop open={acc} onClose={() => setAcc(false)} w={196}>

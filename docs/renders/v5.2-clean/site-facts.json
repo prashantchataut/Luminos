@@ -1,0 +1,16 @@
+{
+  "facts": {
+    "version": "v5.2.0",
+    "bench": 9,
+    "mods": 69,
+    "matrix": 4,
+    "imagesBroken": [],
+    "emoji": null,
+    "hero": true
+  },
+  "hashes": {
+    "15-site-hero-and-editorial-showcase": "ae27e2604fd93d9c44e03b4455f0d8bf06c77b5543de9fce7d6399a0995f9423",
+    "16-site-benchmarks-and-downloads": "1f7f9ad267d177e577cf1b1f567e81b3e8bd2bf90e4721b674e29dc8864a8e83"
+  },
+  "errors": []
+}

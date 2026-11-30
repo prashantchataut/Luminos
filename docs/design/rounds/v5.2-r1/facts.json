@@ -1,0 +1,162 @@
+{
+  "round": "1",
+  "screens": {
+    "01-onboarding-welcome": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "1",
+      "stepLabel": "The one client you'll ever need.",
+      "dotField": "on",
+      "svgIcons": 6
+    },
+    "02-onboarding-language": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "2",
+      "stepLabel": "Language and layout",
+      "dotField": "on",
+      "svgIcons": 7
+    },
+    "03-onboarding-account": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "3",
+      "stepLabel": "Who's playing?",
+      "dotField": "on",
+      "svgIcons": 6
+    },
+    "04-onboarding-appearance": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "4",
+      "stepLabel": "Pick a look",
+      "dotField": "on",
+      "svgIcons": 6
+    },
+    "05-onboarding-bundles": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "5",
+      "stepLabel": "How do you play?",
+      "dotField": "on",
+      "svgIcons": 10
+    },
+    "06-onboarding-memory": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "6",
+      "stepLabel": "Memory",
+      "dotField": "on",
+      "svgIcons": 6
+    },
+    "07-onboarding-import": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "7",
+      "stepLabel": "Bring your worlds",
+      "dotField": "on",
+      "svgIcons": 9
+    },
+    "08-onboarding-ready": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": "8",
+      "stepLabel": "You're all set",
+      "dotField": "on",
+      "svgIcons": 6
+    },
+    "09-launcher-home-stage": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 6
+    },
+    "10-launcher-mods-clean": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 48
+    },
+    "11-launcher-instances-editorial": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 5
+    },
+    "12-launcher-hud-studio": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 11
+    },
+    "13-launcher-capes-3d": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 6
+    },
+    "14-launcher-settings-updater": {
+      "banned": null,
+      "jargon": null,
+      "emoji": null,
+      "overflowX": false,
+      "step": null,
+      "stepLabel": null,
+      "dotField": null,
+      "svgIcons": 5
+    }
+  },
+  "errors": [],
+  "hashes": {
+    "01-onboarding-welcome": "c8a1b6c4887e30bdda1ad42f45809594d00026d99c611a76de253bdb6bf6d6bb",
+    "02-onboarding-language": "64091181052d44d538b2d5d7813d7dde77734edec228bc17429a911500b1ef85",
+    "03-onboarding-account": "13178b29afa148ea20950885be3a17d3be2c2158e452e36b409c5ac6328a1840",
+    "04-onboarding-appearance": "043a399e7f57b65c9b716fa28b54a0ff1ff1a24f15386bb591600d56c36465ff",
+    "05-onboarding-bundles": "c9295dc33f10e9d40cf48cc09099b5082b2366785892953a0c50fe9faeb2d69a",
+    "06-onboarding-memory": "afc3bfdf539839874e0d551b47f5fb9111ee814e3e83db861204ea59b9b685f5",
+    "07-onboarding-import": "92ec8491b1e414c37c0179d353da2def366d2c1a7f6892d5d2661bb5df50d89d",
+    "08-onboarding-ready": "f13016b32a2f51ce1b46693529db6fac03d29370ff052702f73955304be6deb4",
+    "09-launcher-home-stage": "4321eaadd084c4b80786aa38db93af7180543507a16bd9f1785cbcbfc096b072",
+    "10-launcher-mods-clean": "e8bb0d516b6e0a1879e4c020c9558fa51c7c8a3aa76869bb73744ed2860271a4",
+    "11-launcher-instances-editorial": "127d9fed50a4a8ca73dcb813641463aebd36400763e9572bbf8a1e433a15a730",
+    "12-launcher-hud-studio": "9948d772544e2e48925de43dd1c05dcbe4fdbd9c522206ac259fdf390e30ad56",
+    "13-launcher-capes-3d": "8004db06d4a23bd16b82e68c91459bb9b343fa4eee1d205e8ac3c5cbde8bef2b",
+    "14-launcher-settings-updater": "9937ef821b183fb9106f6a66410fbf2532d6133e6c551b0ea9f89fceedd1b668"
+  }
+}

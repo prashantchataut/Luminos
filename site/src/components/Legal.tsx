@@ -46,7 +46,7 @@ export default function Legal({ page }: { page: "privacy" | "license" }) {
             </p>
             {groups.map((g) => (
               <section key={g.label} aria-label={g.label} className="mt-8">
-                <h3 className="text-sm font-medium uppercase tracking-[0.14em] text-accent">{g.label}</h3>
+                <h3 className="text-sm font-medium text-white">{g.label}</h3>
                 <dl className="mt-3 divide-y divide-line border-y border-line">
                   {g.items.map((h) => (
                     <div key={h.host} className="grid gap-1 py-4 md:grid-cols-[1fr_1.4fr] md:gap-8">

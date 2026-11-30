@@ -12,7 +12,6 @@ import type { Boot } from "../App";
 import { IconCheck } from "../components/LuminosIcons";
 
 /** Atmosphere per Minecraft generation: sky top, sky bottom, hills, sun/moon. */
-const themeFor = (mc: string): [string, string, string, string] => { const mi = Number(mc.split(".")[1]); return mi >= 21 ? ["#2B3F9E", "#0E1230", "#5B7CFF", "#E8ECFF"] : mi >= 20 ? ["#0F6E78", "#0A1A26", "#34D399", "#D9FFF1"] : mi >= 19 ? ["#6B2E8F", "#150E2A", "#A855F7", "#F6E3FF"] : ["#B4501E", "#1E1020", "#FBBF24", "#FFE9B0"]; };
 export type Cluster = { id: string; name: string; mc: string; tag: string; loader: string; loaderVer: string; bundle: BundleId; ramMb: number; java: 8 | 17 | 21; copyMods: boolean };
 const javaFor = (mc: string): 8 | 17 | 21 => { const [, mi, pa] = mc.split(".").map(Number); return mi > 20 || (mi === 20 && (pa ?? 0) >= 5) ? 21 : mi >= 18 ? 17 : 8; };
 const SEED: Cluster[] = [
@@ -32,7 +31,7 @@ function Drawer({ cl, patch, onClose, active, onActive, toast }: { cl: Cluster; 
   return (
     <aside role="dialog" aria-label={`${cl.name} settings`} data-testid="cluster-drawer" className="drawer absolute right-0 top-0 bottom-0 w-[440px] z-30 flex flex-col" style={{ background: "var(--elev)", borderLeft: "1px solid var(--line-strong)", boxShadow: "-24px 0 60px rgba(0,0,0,.45)" }}>
       <div className="px-6 pt-5 pb-4 flex items-start gap-3" style={{ borderBottom: "1px solid var(--line)" }}>
-        <div className="flex-1 min-w-0"><div className="eyebrow">Cluster overview</div><h2 className="m-0 mt-1 text-[18px] font-bold truncate">{cl.name}</h2><div className="text-[12px] mt-1" style={{ color: "var(--mute)" }}>Minecraft {cl.mc} · Java {cl.java} ready</div></div>
+        <div className="flex-1 min-w-0"><h2 className="m-0 text-[18px] font-semibold truncate" style={{ letterSpacing: "-0.02em" }}>{cl.name}</h2><div className="text-[12px] mt-1" style={{ color: "var(--mute)" }}>Minecraft {cl.mc} · Java {cl.java} ready</div></div>
         <button aria-label="Close" className="grid place-items-center w-8 h-8 rounded-lg t hover:bg-white/5" onClick={onClose}><Icon n="close" s={16} /></button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-1">
@@ -68,22 +67,20 @@ export default function Instances({ boot }: { boot: Boot }) {
   return (
     <div className="relative h-full min-h-0 overflow-hidden">
       <Page>
-        <div className="flex items-end justify-between gap-6 mb-6"><div><h1 className="m-0 text-[24px] font-bold">Instances</h1><p className="m-0 mt-1 text-[13px]" style={{ color: "var(--mute)" }}>{list.length} version clusters{isTauri() ? ` · ${real} prepared on this PC` : ""} · active: MC {c.prefs.gameVersion}</p></div>
+        <div className="flex items-end justify-between gap-6 mb-6"><div><h1 className="title">Instances</h1><p className="m-0 mt-1 text-[13px]" style={{ color: "var(--mute)" }}>{list.length} version clusters{isTauri() ? ` · ${real} prepared on this PC` : ""} · active: MC {c.prefs.gameVersion}</p></div>
           <button className="btn-primary" onClick={() => setCreate(true)} data-testid="create-cluster">+ Create New Cluster</button></div>
-        <div className="grid grid-cols-3 gap-5" data-testid="cluster-grid">
-          {list.map((cl) => { const act = c.prefs.gameVersion === cl.mc, t = themeFor(cl.mc); return (
-            <div key={cl.id} role="button" tabIndex={0} onClick={() => setSel(cl.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSel(cl.id)} data-cluster={cl.mc} className="group lift pg-card overflow-hidden text-left cursor-pointer flex flex-col" style={{ borderRadius: 22, height: 210, boxShadow: sel === cl.id ? "inset 0 0 0 1.5px var(--accent), 0 24px 44px -18px var(--accent-soft)" : act ? "inset 0 1px 0 rgba(255,255,255,.11), 0 18px 40px -15px rgba(0,0,0,.65), 0 0 0 1px var(--accent-soft)" : undefined }}>
-              <div className="relative h-[104px] shrink-0 overflow-hidden" style={{ background: `linear-gradient(160deg, ${t[0]}, ${t[1]})` }}>
-                <svg aria-hidden viewBox="0 0 300 104" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full"><circle cx="236" cy="34" r="14" fill={t[3]} opacity=".95" /><circle cx="236" cy="34" r="26" fill="none" stroke={t[3]} strokeOpacity=".28" strokeWidth="1.5" /><path d="M0 84 C48 52 92 76 140 54 C190 32 236 70 300 46 L300 110 L0 110Z" fill={t[2]} opacity=".55" /><path d="M0 96 C60 74 110 94 168 78 C218 64 262 88 300 76 L300 110 L0 110Z" fill="#12151E" opacity=".92" /></svg>
-                <span className="absolute left-4 top-3.5 flex gap-1.5"><span className="tag glass" style={{ background: "rgba(14,17,26,.55)" }}>Minecraft {cl.mc}</span>{act && <span className="tag glass" style={{ background: "rgba(14,40,32,.7)", color: "var(--ok)" }}>Active</span>}</span>
-                <button aria-label={`Play ${cl.name}`} onClick={(e) => { e.stopPropagation(); setLaunchChoice({ gameVersion: cl.mc, enginePreset: BUNDLES[cl.bundle].engine as never }); void launchGame(boot.instances); }} className="absolute right-4 bottom-3 h-9 pl-3.5 pr-4 rounded-full text-[12.5px] font-semibold text-white flex items-center gap-1.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 focus-visible:opacity-100 transition-all duration-300" style={{ background: "linear-gradient(135deg,#5B7CFF,#3B5BDB)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.3), 0 10px 24px -6px rgba(91,124,255,.6)", transitionTimingFunction: "var(--spring)" }}><Icon n="play" s={11} fill />Play</button>
-              </div>
-              <div className="flex-1 p-4 pt-3.5 flex flex-col justify-between">
-                <div><div className="text-[15px] font-semibold leading-snug truncate">{cl.name}</div><div className="text-[12px] mt-0.5 mute truncate">{cl.tag.replace(/Ornithe\/?Fabric/, "").trim() || "Classic"} · {BUNDLES[cl.bundle].name}</div></div>
-                <div className="flex items-center justify-between"><div className="flex gap-1.5"><span className="tag">{cl.mc}</span><span className="tag">{(cl.ramMb / 1024).toFixed(cl.ramMb % 1024 ? 1 : 0)} GB</span></div><span className="text-[12px] font-medium" style={{ color: "var(--accent-text)" }}>Details</span></div>
-              </div>
+        <div data-testid="cluster-grid" className="divide" style={{ borderTop: "1px solid var(--line)" }}>
+          {list.map((cl) => { const act = c.prefs.gameVersion === cl.mc; return (
+            <div key={cl.id} role="button" tabIndex={0} onClick={() => setSel(cl.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSel(cl.id)} data-cluster={cl.mc}
+              className="group grid items-center gap-6 h-[76px] px-3 -mx-3 rounded-[10px] cursor-pointer t hover:bg-white/[.03]" style={{ gridTemplateColumns: "120px minmax(0,1fr) 150px 120px", background: sel === cl.id ? "rgba(255,255,255,.04)" : undefined }}>
+              <span className="text-[26px] font-semibold num" style={{ letterSpacing: "-0.03em" }}>{cl.mc}</span>
+              <span className="min-w-0"><span className="block text-[15px] font-medium truncate">{cl.name}</span><span className="block text-[13px] mute truncate">{cl.loader} · {BUNDLES[cl.bundle].name}</span></span>
+              <span className="text-[13px] mute num">{(cl.ramMb / 1024).toFixed(cl.ramMb % 1024 ? 1 : 0)} GB · Java {cl.java}</span>
+              <span className="flex justify-end items-center gap-3">
+                {act && <span className="text-[13px]" style={{ color: "var(--ok)" }}>Active</span>}
+                <button aria-label={`Play ${cl.name}`} onClick={(e) => { e.stopPropagation(); setLaunchChoice({ gameVersion: cl.mc, enginePreset: BUNDLES[cl.bundle].engine as never }); void launchGame(boot.instances); }} className="h-9 px-4 rounded-[8px] text-[13px] font-semibold flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 t" style={{ background: "var(--accent)", color: "var(--accent-fg)", boxShadow: "var(--hi)" }}><Icon n="play" s={11} fill />Play</button>
+              </span>
             </div>); })}
-          <button onClick={() => setCreate(true)} className="lift rounded-[22px] grid place-items-center t hover:bg-white/5" style={{ height: 210, background: "linear-gradient(160deg, rgba(91,124,255,.08), rgba(255,255,255,.02))", boxShadow: "inset 0 1px 0 rgba(255,255,255,.08)", color: "var(--mute)" }}><span className="text-center"><span className="flex justify-center mb-2 w-11 h-11 mx-auto rounded-full place-items-center items-center" style={{ background: "var(--accent-fill)", color: "var(--accent-text)" }}><IconPlus size={24} /></span><span className="text-[13px] font-medium">New Cluster</span></span></button>
         </div>
       </Page>
       {cur && <Drawer cl={cur} patch={(p) => patch(cur.id, p)} onClose={() => setSel(null)} active={c.prefs.gameVersion === cur.mc} onActive={() => { setLaunchChoice({ gameVersion: cur.mc, enginePreset: BUNDLES[cur.bundle].engine as never }); setToast(`Active cluster: ${cur.name}`); }} toast={setToast} />}

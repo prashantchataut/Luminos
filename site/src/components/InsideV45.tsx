@@ -20,7 +20,7 @@ export default function InsideV45() {
   const t = TABS[i];
   return (
     <section id="inside" className="mx-auto max-w-6xl px-6 py-24" aria-labelledby="inside-h">
-      <p className="text-xs uppercase tracking-widest" style={{ color: "#8FA2FF" }}>Inside Luminos v4.5 · Real In-Game Client &amp; Launcher Renders</p>
+      <p className="text-sm" style={{ color: "#8FA2FF" }}>Inside Luminos v4.5 · Real In-Game Client &amp; Launcher Renders</p>
       <h2 id="inside-h" className="mt-2 text-3xl font-semibold text-white">Real in-game client &amp; launcher renders</h2>
       <p className="mt-3 max-w-2xl text-sm" style={{ color: "#94A3B8" }}>The three in-game screens are rendered at 1280×800 @2x by the client's headless test suite, using the same layout and hit-test code the game runs: composed renders with a drawn world backdrop, not screenshots of a running game. The launcher shots are captures of its real interface in a browser at the same size, not of the packaged Windows window.</p>
       <div role="tablist" aria-label="Client screens" className="mt-8 flex flex-wrap gap-2">

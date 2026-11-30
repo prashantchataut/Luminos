@@ -91,6 +91,7 @@ pub const REGISTRY: &[HostRule] = &[
     rule("api.azul.com", "Finds Azul Zulu, the fallback Java runtime, if Mojang's own runtime cannot be downloaded", Category::Game, false, PLAIN),
     rule("cdn.azul.com", "Azul Zulu runtime download (fallback only)", Category::Game, false, PLAIN),
     rule("api.github.com", "Checks whether a newer Luminos release exists (one request on start; switch it off here or in Settings)", Category::Luminos, false, PLAIN),
+    rule("prashantchataut.github.io", "Luminos update manifest (release.json), the first place the update check looks; no rate limit", Category::Luminos, false, PLAIN),
     rule("github.com", "Java runtime download, authlib-injector, Luminos Client releases", Category::Game, false, PLAIN),
     rule("objects.githubusercontent.com", "GitHub's file CDN for the downloads above", Category::Game, false, PLAIN),
     rule("release-assets.githubusercontent.com", "GitHub's release-asset CDN for the downloads above", Category::Game, false, PLAIN),

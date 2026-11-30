@@ -7,7 +7,7 @@ use anyhow::{bail, Context, Result};
 use serde::de::DeserializeOwned;
 use std::{sync::OnceLock, time::Duration};
 
-pub const USER_AGENT: &str = "Luminos-Launcher/4.0.0 (+https://github.com/prashantchataut/Luminos)";
+pub const USER_AGENT: &str = "Luminos-Launcher/5.2.0 (+https://github.com/prashantchataut/Luminos)";
 const MAX_HOPS: usize = 6;
 
 /// Shared agent. Redirects are disabled on purpose (see module docs); callers that need to follow
@@ -52,6 +52,7 @@ pub fn send_get(url: &str, query: &[(&str, String)]) -> Result<ureq::http::Respo
         // Optional, for CI only: authenticated GitHub API calls avoid the shared-IP rate limit (403 on runners). First hop
         // only and only for api.github.com, so a token can never follow a redirect to another host.
         if hop == 0 && netaudit::host_of(&cur).as_deref() == Some("api.github.com") {
+            req = req.header("Accept", "application/vnd.github+json");
             if let Ok(tok) = std::env::var("LUMINOS_GITHUB_TOKEN") {
                 if !tok.is_empty() {
                     req = req.header("Authorization", &format!("Bearer {tok}"));

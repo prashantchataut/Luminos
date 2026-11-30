@@ -652,7 +652,7 @@ async fn check_app_update() -> R<Value> {
     .await
 }
 
-/// Stream the installer to `%TEMP%\Luminos-Update-Setup.exe` with live progress (`update-progress` and
+/// Stream the installer to `%TEMP%\Luminos-Setup-Update.exe` with live progress (`update-progress` and
 /// `update-download-progress`: percent, done, total, bytesPerSec), verify size / `MZ` header / SHA-256, start the detached
 /// `luminos_apply_update.cmd` (waits, runs the NSIS installer with /S, restarts Luminos) and exit this process so the
 /// installer can replace the running exe. Works for a newer release and as "Reinstall latest" when already current.
@@ -660,7 +660,7 @@ async fn check_app_update() -> R<Value> {
 async fn install_app_update(app: AppHandle, download_url: String) -> R<()> {
     let handle = app.clone();
     blocking(move || {
-        let dest = std::env::temp_dir().join("Luminos-Update-Setup.exe");
+        let dest = std::env::temp_dir().join("Luminos-Setup-Update.exe");
         let started = std::time::Instant::now();
         let say = |phase: &str, done: u64, total: u64| {
             let pct = if total == 0 { 0 } else { (done * 100 / total).min(100) };

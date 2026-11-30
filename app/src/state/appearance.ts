@@ -9,7 +9,7 @@ export type Appearance = {
   style: StyleId; accent: string; density: Density; animations: boolean; parallax: boolean; lang: string;
   seenOnboarding: boolean; auth: Auth; bundle: BundleId; ramMb: number; java: boolean;
 };
-export const ACCENTS = ["#5B7CFF", "#38BDF8", "#34D399", "#F43F5E", "#FBBF24", "#A855F7"];
+export const ACCENTS = ["#2B4BFF", "#38BDF8", "#10B981", "#F43F5E", "#F3F4F6"];
 export const BUNDLES: Record<BundleId, { name: string; engine: string; pitch: string; count: number }> = {
   max: { name: "Performance Pack", engine: "Max FPS Engine", pitch: "Performance (27 Mods)", count: 27 },
   pvp: { name: "Competitive PvP", engine: "Competitive PvP", pitch: "Competitive PvP (34 Mods)", count: 34 },
@@ -17,7 +17,7 @@ export const BUNDLES: Record<BundleId, { name: string; engine: string; pitch: st
   vanilla: { name: "Vanilla+ Minimal", engine: "Vanilla+", pitch: "Vanilla+ Minimal (18 Mods)", count: 18 },
 };
 const KEY = "luminos.appearance.v5";
-const fresh = (): Appearance => ({ style: "polyglass", accent: "#5B7CFF", density: "comfortable", animations: true, parallax: true, lang: "English (US)", seenOnboarding: false, auth: null, bundle: "max", ramMb: 4096, java: true });
+const fresh = (): Appearance => ({ style: "polyglass", accent: "#2B4BFF", density: "comfortable", animations: true, parallax: true, lang: "English (US)", seenOnboarding: false, auth: null, bundle: "max", ramMb: 4096, java: true });
 let state = fresh();
 try { const j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j) state = { ...state, ...j }; } catch { /* first run */ }
 

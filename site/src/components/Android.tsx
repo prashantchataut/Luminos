@@ -91,7 +91,7 @@ export default function Android({ state }: { state: ReleaseState }) {
           <table className="w-full min-w-[640px] border-collapse text-left text-[0.9375rem]">
             <caption className="sr-only">What works and what does not in the Android launcher preview</caption>
             <thead>
-              <tr className="border-b border-line text-xs uppercase tracking-widest text-mute">
+              <tr className="border-b border-line text-sm text-mute">
                 <th scope="col" className="py-3 pr-4 font-medium">Feature</th>
                 <th scope="col" className="py-3 pr-4 font-medium">State</th>
                 <th scope="col" className="py-3 font-medium">Detail</th>
