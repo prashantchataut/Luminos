@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The 42 user-facing modules of the v5 mod menu (EvergreenHUD / VanillaHUD / Poly+ / QoL inspired).
+ * The 42 user-facing modules of the v5 mod menu (HUD / render / QoL inspired).
  *
  * <p><b>Backing.</b> A module with a {@link Module#featureId} is wired to the existing engine feature of that id: toggling it flips the real
  * feature, and a setting whose key matches one of the feature's own options (for example fullbright's {@code level}) reads and writes the
@@ -216,7 +216,7 @@ public final class LuminosModuleRegistry {
 	}
 
 	static {
-		// ---- HUD (EvergreenHUD + VanillaHUD): 18
+		// ---- HUD (HUD widgets): 18
 		add("fps", "FPS Counter", "Current and 1% low FPS", Cat.HUD, "bolt", "fps", true, scale(), bg(), alpha(), accent(), shadow());
 		add("cps", "CPS Counter", "LMB | RMB clicks per second", Cat.HUD, "mouse", "cps", true, scale(), bg(), Setting.bool("graph", "Click graph", false), accent(), shadow());
 		add("keystrokes", "Keystrokes", "WASD, Space and mouse buttons", Cat.HUD, "keys", "keystrokes", true, scale(), bg(), Setting.bool("cps", "Show CPS on mouse keys", true), Setting.slider("fade", "Key fade speed", 0, 100, 60, 5, "%"), Setting.color("pressed", "Pressed color", 0xFF5B7CFF), Setting.key("vis", "Visibility keybind", -1));

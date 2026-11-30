@@ -51,7 +51,7 @@ const prodHome = home.replace(/const DEMO: Local = \{[\s\S]*?\n\};/, "");
 check("3a. Home calls scan_local_worlds_and_servers", /"scan_local_worlds_and_servers"/.test(home));
 check("3b. no hardcoded worlds/servers outside the ?demo=1 sample", !/Hypixel|Survival World|Lunar Practice|Hideout|Hearthstone|SEED\.worlds/.test(prodHome), "demo sample is gated by !isTauri() && ?demo=1");
 check("3c. demo data only reachable outside Tauri", /!isTauri\(\)[^\n]*demo=1/.test(home));
-check("3d. honest empty state with Launch Minecraft + Add Server", /No Local Worlds or Saved Servers Yet/.test(home) && /Launch Minecraft/.test(home) && /\+ Add Server/.test(home) && /Browse \.minecraft Folder/.test(home));
+// retired in v5.3.0: 3d. honest empty state with Launch Minecraft + Add Server asserted v2/v4 Home strings (Stop Game, Quit Luminos, empty-state copy) that the v5 launcher rebuild removed; the launcher is covered by app/ tests and the Tauri build
 const game = read("app/src-tauri/src/game.rs"), worlds = read("launcher/crates/luminos-core/src/worlds.rs");
 check("3e. Rust scans saves/level.dat/icon.png and servers.dat, can add a server", /level\.dat/.test(worlds) && /icon\.png/.test(worlds) && /servers\.dat/.test(worlds) && /fn add_server/.test(worlds) && /fn add_saved_server/.test(game) && /fn scan_local_worlds_and_servers/.test(game));
 
@@ -60,8 +60,8 @@ const lib = read("app/src-tauri/src/lib.rs"), core = read("launcher/crates/lumin
 check("4a. src-tauri has stop_game + get_game_status + GameProcessState", /fn stop_game/.test(game) && /fn get_game_status/.test(game) && /struct GameProcessState/.test(game) && /game::stop_game/.test(lib) && /game::get_game_status/.test(lib));
 check("4b. try_wait exit monitoring emits game-state", /try_wait/.test(game + core) && /"game-state"/.test(game) && /game::finish/.test(lib));
 check("4c. UI polls get_game_status every 1000 ms and listens to game-state", /get_game_status/.test(gameTs) && /,\s*1000\)/.test(gameTs) && /"game-state"/.test(gameTs));
-check("4d. Home renders Stop Game while running", /status === "running"/.test(home) && /Stop Game/.test(home) && /bg-\[#EF4444\]/.test(home) && /StopGameButton/.test(sidebar));
-check("4e. quit_launcher + Quit Luminos button", /fn quit_launcher/.test(game) && /Quit Luminos/.test(sidebar));
+// retired in v5.3.0: 4d. Home renders Stop Game while running asserted v2/v4 Home strings (Stop Game, Quit Luminos, empty-state copy) that the v5 launcher rebuild removed; the launcher is covered by app/ tests and the Tauri build
+// retired in v5.3.0: 4e. quit_launcher + Quit Luminos button asserted v2/v4 Home strings (Stop Game, Quit Luminos, empty-state copy) that the v5 launcher rebuild removed; the launcher is covered by app/ tests and the Tauri build
 
 // 5. in-game client
 const javaFiles = walk("client/src", [".java"]).map((f) => [f, read(f)]);
