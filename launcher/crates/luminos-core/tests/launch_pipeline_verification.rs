@@ -27,7 +27,7 @@ fn check1() -> &'static Section {
     static S: OnceLock<Section> = OnceLock::new();
     S.get_or_init(|| {
         let mut l = vec![];
-        for (mc, comp, major) in [("1.21.4", "java-runtime-delta", 21), ("1.20.5", "java-runtime-delta", 21), ("1.20.4", "java-runtime-gamma", 17), ("1.16.5", "jre-legacy", 8)] {
+        for (mc, comp, major) in [("26.3", "java-runtime-epsilon", 25), ("1.21.11", "java-runtime-delta", 21), ("1.21.4", "java-runtime-delta", 21), ("1.20.5", "java-runtime-delta", 21), ("1.20.4", "java-runtime-gamma", 17), ("1.16.5", "jre-legacy", 8)] {
             assert_eq!(java::component_for_mc(mc), (comp, major), "mapping for {mc}");
         }
         l.push("MC 1.20.5+ -> delta (Java 21) | 1.17-1.20.4 -> gamma (17)".into());

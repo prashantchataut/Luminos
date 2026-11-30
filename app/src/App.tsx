@@ -1,3 +1,4 @@
+import { loadCatalog } from "./state/versions";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { bootstrap, type Inst } from "./api";
 import { safeInvoke } from "./lib/tauri-bridge";
@@ -51,7 +52,7 @@ export default function App() {
       .catch(() => setBoot({ version: "5.2.0", setupDone: true, account: {}, instances: [] }));
   }, []);
   useEffect(() => { if (boot) requestAnimationFrame(() => requestAnimationFrame(() => { void safeInvoke("app_ready", {}, null); })); }, [boot !== null]);
-  useEffect(() => { void startGameWatch(); }, []);
+  useEffect(() => { void startGameWatch(); void loadCatalog(); }, []);
   useEffect(() => startGameConfigSync(), []);
   // Always-on-top is opt-in: the window starts normal (Rust re-asserts false) and only an explicit Preferences choice turns it on again.
   useEffect(() => { if (getClient().prefs.alwaysOnTop) void safeInvoke("set_window_always_on_top", { alwaysOnTop: true }, null); }, []);

@@ -100,8 +100,32 @@
       "category_label": "Game files"
     },
     {
+      "host": "api.azul.com",
+      "purpose": "Finds Azul Zulu, the fallback Java runtime, if Mojang's own runtime cannot be downloaded",
+      "category": "game",
+      "required_to_play": false,
+      "sends": "A normal HTTPS request: your IP address and Luminos' user-agent. No account, hardware or usage data.",
+      "category_label": "Game files"
+    },
+    {
+      "host": "cdn.azul.com",
+      "purpose": "Azul Zulu runtime download (fallback only)",
+      "category": "game",
+      "required_to_play": false,
+      "sends": "A normal HTTPS request: your IP address and Luminos' user-agent. No account, hardware or usage data.",
+      "category_label": "Game files"
+    },
+    {
       "host": "api.github.com",
       "purpose": "Checks whether a newer Luminos release exists (one request on start; switch it off here or in Settings)",
+      "category": "luminos",
+      "required_to_play": false,
+      "sends": "A normal HTTPS request: your IP address and Luminos' user-agent. No account, hardware or usage data.",
+      "category_label": "News & updates"
+    },
+    {
+      "host": "prashantchataut.github.io",
+      "purpose": "Luminos update manifest (release.json), the first place the update check looks; no rate limit",
       "category": "luminos",
       "required_to_play": false,
       "sends": "A normal HTTPS request: your IP address and Luminos' user-agent. No account, hardware or usage data.",
@@ -153,6 +177,14 @@
       "category": "accounts",
       "required_to_play": false,
       "sends": "Only when you add a Microsoft account: the sign-in handshake. Luminos never sees your password.",
+      "category_label": "Sign-in"
+    },
+    {
+      "host": "login.live.com",
+      "purpose": "Microsoft browser sign-in: the blank redirect page whose address carries your one-time sign-in code",
+      "category": "accounts",
+      "required_to_play": false,
+      "sends": "Only when you add a Microsoft account in your browser: you paste that page's address back into Luminos. Luminos itself sends nothing to this host.",
       "category_label": "Sign-in"
     },
     {

@@ -5,12 +5,12 @@ import { useAppearance } from "../state/appearance";
 import { ITEMS, setCapeFromGame, useLocker } from "../locker/catalog";
 import { Icon } from "../components/Icon";
 import { LaunchProgressPanel } from "../components/LaunchProgress";
-import { setLaunchChoice, toggleMod, useClient } from "../state/client";
+import { toggleMod, useClient } from "../state/client";
 import { stopGame, useGame } from "../state/game";
 import { isTauri, safeInvoke } from "../lib/tauri-bridge";
 import type { Boot } from "../App";
 import { launchGame } from "../state/launch";
-import { ENGINE_PRESETS } from "../data/launcher";
+import { IdleLaunchBar, LaunchErrorBar, RunningBar, LogDrawer } from "../components/LaunchBar";
 import { IconPlay } from "../components/LuminosIcons";
 import { LuminosMark } from "../components/LuminosLogo";
 import { BUNDLES } from "../state/appearance";
@@ -55,40 +55,6 @@ const WorldRow = memo(function WorldRow({ title, sub, icon, seed, onPlay }: { ti
     </button>
   );
 });
-
-const HERO_VERSIONS = ["1.21.4", "1.21.3", "1.21.1", "1.20.4", "1.20.1", "1.8.9"];
-const SHORT_PRESET: Record<string, string> = { "Max FPS Engine": "Max FPS", "Competitive PvP": "PvP", "SkyBlock Pro": "SkyBlock", "Vanilla+": "Vanilla+" };
-
-/** One launch bar: a solid Play button joined to a version and profile switcher. Two clicks to change version. */
-function LaunchBar({ onLaunch }: { onLaunch: () => void }) {
-  const c = useClient(); const [open, setOpen] = useState(false); const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const f = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    addEventListener("mousedown", f); addEventListener("keydown", k); return () => { removeEventListener("mousedown", f); removeEventListener("keydown", k); };
-  }, [open]);
-  const label = SHORT_PRESET[c.prefs.enginePreset] ?? c.prefs.enginePreset;
-  return (
-    <div className="flex items-stretch gap-px rounded-[12px] relative" data-testid="launch-capsule" style={{ background: "rgba(255,255,255,.1)" }}>
-      <button onClick={onLaunch} data-testid="home-launch" className="h-[56px] pl-7 pr-8 rounded-l-[12px] text-[16px] font-semibold flex items-center gap-3 t press"><IconPlay size={16} />Play</button>
-      <div ref={ref} className="relative">
-        <button onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} data-testid="home-version" className="h-[56px] pl-5 pr-4 rounded-r-[12px] flex items-center gap-3 t hover:bg-white/10" style={{ background: "#171920" }}>
-          <span className="text-[15px] font-medium num">{c.prefs.gameVersion}</span><span className="mute text-[15px]">·</span><span className="text-[15px] mute">{label}</span><Icon n="chev" s={14} />
-        </button>
-        {open && (
-          <div className="pop absolute left-0 bottom-[calc(100%+10px)] z-40 w-[300px] rounded-[12px] p-2" style={{ background: "#14161C", boxShadow: "0 0 0 1px var(--line), 0 24px 50px -10px rgba(0,0,0,.8)" }} role="listbox" aria-label="Minecraft version">
-            <div className="px-3 pt-2 pb-1 text-[13px] mute">Minecraft version</div>
-            {HERO_VERSIONS.map((v) => <button key={v} role="option" aria-selected={c.prefs.gameVersion === v} onClick={() => setLaunchChoice({ gameVersion: v })} className="w-full h-9 px-3 rounded-[8px] flex items-center justify-between text-[14px] num t hover:bg-white/5">{v}{c.prefs.gameVersion === v && <Icon n="check" s={14} />}</button>)}
-            <div className="mx-3 my-2 hairline" />
-            <div className="px-3 pb-1 text-[13px] mute">Profile</div>
-            {ENGINE_PRESETS.map((p) => <button key={p.id} role="option" aria-selected={c.prefs.enginePreset === p.id} onClick={() => { setLaunchChoice({ enginePreset: p.id }); setOpen(false); }} className="w-full h-9 px-3 rounded-[8px] flex items-center justify-between text-[14px] t hover:bg-white/5">{SHORT_PRESET[p.id]}{c.prefs.enginePreset === p.id && <Icon n="check" s={14} />}</button>)}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
 /** The red button shown while Minecraft is starting or running. Kills the game and restores Launch Game at once. */
 export function StopGameButton({ compact = false }: { compact?: boolean }) {
@@ -135,8 +101,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
 
   const running = g.status === "running", preparing = g.status === "preparing";
   const cards = local.worlds.length + local.servers.length;
-  const preset = SHORT_PRESET[c.prefs.enginePreset] ?? c.prefs.enginePreset;
-  const modCount = BUNDLES[ap.bundle].count;
+    const modCount = BUNDLES[ap.bundle].count;
   const recent = [
     ...local.worlds.slice(0, 4).map((w) => ({ key: w.path || w.folder, title: w.name, sub: `${w.game_mode}${w.hardcore ? ", hardcore" : ""} · ${ago(w.last_played)}`, icon: w.icon, seed: w.name, play: () => playWorld(w) })),
     ...local.servers.slice(0, 4).map((x) => ({ key: x.ip, title: x.name, sub: x.ip, icon: x.icon, seed: x.ip, play: () => playServer(x) })),
@@ -154,10 +119,11 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
         </div>
         <p className="m-0 mt-3 text-[15px] mute" style={{ maxWidth: 520 }}>Fabric Performance Profile · {modCount} Modules Active</p>
         <div className="mt-7 flex items-center gap-4">
-          {g.status === "idle" && <LaunchBar onLaunch={() => void launch()} />}
-          {preparing && <div className="w-[340px]"><LaunchProgressPanel /></div>}
-          {running && <div className="flex items-center gap-4"><span role="status" className="text-[15px] font-medium flex items-center gap-2.5" style={{ color: "var(--ok)" }}><span aria-hidden className="w-2 h-2 rounded-full bg-current" />Playing now</span><StopGameButton /></div>}
-          {g.status === "idle" && <button onClick={() => go("mods")} className="link-quiet h-10 px-2">Configure mods</button>}
+          {g.status === "idle" && !g.launchError && <IdleLaunchBar onLaunch={() => void launch()} />}
+          {g.status === "idle" && g.launchError && <LaunchErrorBar onRetry={() => void launch()} />}
+          {preparing && <div className="w-[560px] max-w-full"><LaunchProgressPanel /><LogDrawer /></div>}
+          {running && <RunningBar />}
+          {g.status === "idle" && !g.launchError && <button onClick={() => go("mods")} className="link-quiet h-10 px-2">Configure mods</button>}
         </div>
       </div>
       <section className="absolute left-12 right-12 bottom-6 pt-4 hairline" aria-label="Recent worlds and servers" data-testid="jump-back-in">

@@ -6,14 +6,15 @@ import { IconPlus } from "../components/LuminosIcons";
 import { BUNDLES, type BundleId } from "../state/appearance";
 import { setLaunchChoice, useClient } from "../state/client";
 import { MC_VERSIONS } from "../data/launcher";
+import { getCatalog } from "../state/versions";
 import { launchGame } from "../state/launch";
 import { safeInvoke, isTauri } from "../lib/tauri-bridge";
 import type { Boot } from "../App";
 import { IconCheck } from "../components/LuminosIcons";
 
 /** Atmosphere per Minecraft generation: sky top, sky bottom, hills, sun/moon. */
-export type Cluster = { id: string; name: string; mc: string; tag: string; loader: string; loaderVer: string; bundle: BundleId; ramMb: number; java: 8 | 17 | 21; copyMods: boolean };
-const javaFor = (mc: string): 8 | 17 | 21 => { const [, mi, pa] = mc.split(".").map(Number); return mi > 20 || (mi === 20 && (pa ?? 0) >= 5) ? 21 : mi >= 18 ? 17 : 8; };
+export type Cluster = { id: string; name: string; mc: string; tag: string; loader: string; loaderVer: string; bundle: BundleId; ramMb: number; java: 8 | 17 | 21 | 25; copyMods: boolean };
+const javaFor = (mc: string): 8 | 17 | 21 | 25 => { const [ma, mi, pa] = mc.split(".").map(Number); if (ma >= 26) return 25; return mi > 20 || (mi === 20 && (pa ?? 0) >= 5) ? 21 : mi >= 18 ? 17 : 8; };
 const SEED: Cluster[] = [
   { id: "c-1214", name: "Luminos 1.21.4 Latest", mc: "1.21.4", tag: "Latest", loader: "Fabric", loaderVer: "0.16.10", bundle: "max", ramMb: 4096, java: 21, copyMods: true },
   { id: "c-1211", name: "Luminos 1.21.1 Stable", mc: "1.21.1", tag: "Stable", loader: "Fabric", loaderVer: "0.16.10", bundle: "max", ramMb: 4096, java: 21, copyMods: true },

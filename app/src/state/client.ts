@@ -9,7 +9,7 @@ import { ITEMS, getLocker, onLocker, setCapeFromGame } from "../locker/catalog";
 export type Preset = "Competitive PvP" | "Survival Plus";
 export type Prefs = {
   resolution: string; launcherVis: "Keep Open" | "Hide while Playing" | "Minimize to Tray"; engine: "Max FPS" | "Balanced"; preset: Preset;
-  gameVersion: string; enginePreset: EnginePreset; windowMode: WindowMode; alwaysOnTop: boolean; tab: string; hudPos: Record<string, [number, number]>; hudLock: boolean; hudGui: boolean;
+  gameVersion: string; /** true once the player picked a version by hand; until then the launcher follows the newest stable release */ pinned?: boolean; enginePreset: EnginePreset; windowMode: WindowMode; alwaysOnTop: boolean; tab: string; hudPos: Record<string, [number, number]>; hudLock: boolean; hudGui: boolean;
 };
 type State = { on: Record<string, boolean>; cfg: Record<string, Record<string, unknown>>; favs: string[]; keys: Record<string, { key: string; mode?: "Hold" | "Toggle" }>; prefs: Prefs };
 
@@ -23,7 +23,7 @@ const fresh = (): State => ({
   on: Object.fromEntries(MODULES.map((m) => [m.id, m.on])),
   cfg: {}, favs: ["waypoints", "minimap", "zoom"],
   keys: Object.fromEntries(BINDS.map((b) => [b.id, { key: b.key, mode: b.mode }])),
-  prefs: { resolution: "1280 × 800 (Default)", launcherVis: "Keep Open", engine: "Balanced", preset: "Competitive PvP", gameVersion: "1.21.4", enginePreset: "Max FPS Engine", windowMode: "Windowed (1280×720)", alwaysOnTop: false, tab: "general", hudPos: {}, hudLock: false, hudGui: true },
+  prefs: { resolution: "1280 × 800 (Default)", launcherVis: "Keep Open", engine: "Balanced", preset: "Competitive PvP", gameVersion: "26.3", enginePreset: "Max FPS Engine", windowMode: "Windowed (1280×720)", alwaysOnTop: false, tab: "general", hudPos: {}, hudLock: false, hudGui: true },
 });
 let state: State = fresh();
 try {
@@ -114,9 +114,17 @@ export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]) {
 /** Version / engine preset / window mode: saved at once to localStorage AND to launcher.json through Rust (`save_launcher_config`). */
 export function setLaunchChoice(patch: Partial<Pick<Prefs, "gameVersion" | "enginePreset" | "windowMode">>) {
   const prefs = { ...state.prefs, ...patch };
+  if (patch.gameVersion) prefs.pinned = true;
   if (patch.enginePreset) prefs.engine = patch.enginePreset === "Max FPS Engine" || patch.enginePreset === "Vanilla+" ? "Max FPS" : "Balanced";
   commit({ ...state, prefs });
   void safeInvoke("save_launcher_config", { config: { selectedVersion: prefs.gameVersion, enginePreset: prefs.enginePreset, windowMode: prefs.windowMode } }, null);
+}
+/** The live catalog arrived: unless the player chose a version by hand, follow the newest stable release. */
+export function applyRecommendedVersion(v: string) {
+  if (state.prefs.pinned || state.prefs.gameVersion === v) return;
+  const prefs = { ...state.prefs, gameVersion: v };
+  commit({ ...state, prefs });
+  void safeInvoke("save_launcher_config", { config: { selectedVersion: v, enginePreset: prefs.enginePreset, windowMode: prefs.windowMode } }, null);
 }
 export function setAlwaysOnTop(v: boolean) {
   commit({ ...state, prefs: { ...state.prefs, alwaysOnTop: v } });

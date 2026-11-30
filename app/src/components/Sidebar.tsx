@@ -4,7 +4,8 @@ import Head from "./Head";
 import LuminosLogo from "./LuminosLogo";
 import { setLaunchChoice, useClient } from "../state/client";
 import { stopGame, useGame } from "../state/game";
-import { ENGINE_PRESETS, MC_VERSIONS, PRESET_LABEL } from "../data/launcher";
+import { ENGINE_PRESETS, PRESET_LABEL } from "../data/launcher";
+import { flatVersions, useCatalog } from "../state/versions";
 import { STAGES, launchGame } from "../state/launch";
 import type { Inst } from "../api";
 import { IconPlay, IconCheck, IconChevronDown, IconClose, IconStop } from "./LuminosIcons";
@@ -33,7 +34,7 @@ function Pop({ open, onClose, children, w = 276, up = true }: { open: boolean; o
 }
 
 export function LaunchDock({ instances, version }: { instances: Inst[]; version: string }) {
-  const c = useClient(), g = useGame();
+  const c = useClient(), g = useGame(), cat = useCatalog();
   const [vOpen, setV] = useState(false), [pOpen, setP] = useState(false), [log, setLog] = useState<string[]>([]), [drawer, setDrawer] = useState(false);
   const step = g.progress?.stepIndex ?? 1, pct = Math.max(0, Math.min(100, Math.round(g.progress?.percent ?? 0)));
   useEffect(() => { const l = g.progress?.logLine || g.progress?.detail; if (l) setLog((p) => (p[p.length - 1] === l ? p : [...p.slice(-39), l])); }, [g.progress?.logLine, g.progress?.detail]);
@@ -49,7 +50,7 @@ export function LaunchDock({ instances, version }: { instances: Inst[]; version:
             </button>
             <Pop open={vOpen} onClose={() => setV(false)}>
               <ul role="listbox" aria-label="Minecraft version" className="m-0 p-0 list-none">
-                {MC_VERSIONS.map((v) => (
+                {flatVersions(cat).map((v) => (
                   <li key={v.id}><button role="option" aria-selected={v.id === c.prefs.gameVersion} onClick={() => { setLaunchChoice({ gameVersion: v.id }); setV(false); }} className="w-full h-[40px] px-4 rounded-full flex items-center justify-between t hover:bg-white/5">
                     <span className="flex items-baseline gap-3"><span className="text-[13px] font-semibold w-[48px] text-left">{v.id}</span><span className="text-[11px]" style={{ color: "var(--mute)" }}>{v.tag}</span></span>{v.id === c.prefs.gameVersion && <Icon n="check" s={14} />}
                   </button></li>

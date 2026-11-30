@@ -43,16 +43,21 @@ export const PRESETS = {
 
 
 
-/** Minecraft lines the launcher can start (Fabric). The in-game Luminos Client targets the newest line; older lines launch Fabric + the performance stack. */
+/** Static list for screens that have no live catalog (Instances drafts). The launch bar and sidebar use the live catalog from `state/versions.ts`. */
 export const MC_VERSIONS = [
-  { id: "1.21.4", tag: "Latest · Recommended" },
-  { id: "1.21.3", tag: "Fabric Performance" },
+  { id: "26.3", tag: "Latest · Recommended" },
+  { id: "26.2", tag: "Current" },
+  { id: "26.1.2", tag: "Current" },
+  { id: "26.1", tag: "Current" },
+  { id: "1.21.11", tag: "Last 1.21" },
+  { id: "1.21.8", tag: "Current" },
+  { id: "1.21.5", tag: "Current" },
+  { id: "1.21.4", tag: "Fabric Performance" },
   { id: "1.21.1", tag: "Fabric Long-Term" },
   { id: "1.20.6", tag: "Fabric Stable" },
   { id: "1.20.4", tag: "Competitive SMP" },
   { id: "1.20.1", tag: "Modded / Classic Fabric" },
   { id: "1.19.4", tag: "Legacy Fabric" },
-  { id: "1.8.9", tag: "Legacy Ornithe / Fabric" },
 ] as const;
 export const ENGINE_PRESETS = [
   { id: "Max FPS Engine", blurb: "Aggressive entity/particle culling + Sodium + FerriteCore" },

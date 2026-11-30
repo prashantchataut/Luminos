@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
-import { ENGINE_PRESETS, MC_VERSIONS, WINDOW_MODES, type EnginePreset, type WindowMode } from "../data/launcher";
+import { flatVersions, useCatalog } from "../state/versions";
+import { ENGINE_PRESETS, WINDOW_MODES, type EnginePreset, type WindowMode } from "../data/launcher";
 import { setLaunchChoice, useClient } from "../state/client";
 
 /** One popover list: used for the Minecraft version and the engine preset. Opens upward on Home (above the launch bar) or downward in Preferences. */
@@ -36,8 +37,8 @@ function Pop<T extends string>({ label, value, shown, options, onPick, up = true
 }
 
 export function VersionSelect({ up = true }: { up?: boolean }) {
-  const v = useClient().prefs.gameVersion;
-  return <Pop testid="version-select" label="Minecraft" value={v} up={up} options={MC_VERSIONS.map((m) => ({ id: m.id as string, sub: m.tag }))} onPick={(id) => setLaunchChoice({ gameVersion: id })} />;
+  const v = useClient().prefs.gameVersion, cat = useCatalog();
+  return <Pop testid="version-select" label="Minecraft" value={v} up={up} options={flatVersions(cat).map((m) => ({ id: m.id as string, sub: m.tag }))} onPick={(id) => setLaunchChoice({ gameVersion: id })} />;
 }
 export function PresetSelect({ up = true }: { up?: boolean }) {
   const v = useClient().prefs.enginePreset;

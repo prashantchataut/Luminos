@@ -1,6 +1,6 @@
-import { safeInvoke, isTauri } from "../lib/tauri-bridge";
+import { invokeStrict, isTauri } from "../lib/tauri-bridge";
 import { getClient, writeGameConfigNow } from "./client";
-import { markIdle, markPreparing, notify } from "./game";
+import { markFailed, markPreparing, notify } from "./game";
 import type { Inst } from "../api";
 
 export type LaunchTarget = { label: string; quick?: string; worldPath?: string; instanceId?: string | null };
@@ -12,16 +12,20 @@ export async function launchGame(instances: Inst[], t?: LaunchTarget, say: (m: s
   const c = getClient();
   if (!isTauri()) { say("Launching runs in the desktop app."); return; }
   markPreparing();
-  await writeGameConfigNow();
-  const want = c.prefs.gameVersion;
-  let id = t?.instanceId ?? instances.find((i) => i.loader === "Fabric" && i.mc === want)?.id;
-  if (!id) {
-    say(`Setting up Luminos for Minecraft ${want}…`);
-    const made = await safeInvoke<{ instance?: { id: string } } | null>("create_instance", { name: `Luminos ${want}`, mc: want, withPreset: true }, null, 180000);
-    id = made?.instance?.id;
-    if (!id) { markIdle(); say("Could not create a Luminos instance. Check your connection and try again."); return; }
+  try {
+    await writeGameConfigNow();
+    const want = c.prefs.gameVersion;
+    let id = t?.instanceId ?? instances.find((i) => i.loader === "Fabric" && i.mc === want)?.id;
+    if (!id) {
+      say(`Setting up Luminos for Minecraft ${want}…`);
+      const made = await invokeStrict<{ instance?: { id: string } } | null>("create_instance", { name: `Luminos ${want}`, mc: want, withPreset: true }, 180000);
+      id = made?.instance?.id;
+      if (!id) throw new Error(`Could not create a Luminos instance for Minecraft ${want}. Check your connection and try again.`);
+    }
+    await invokeStrict<unknown>("launch_instance", { id, quick: t?.quick ?? null, worldPath: t?.worldPath ?? null, mcVersion: t?.instanceId ? null : want, enginePreset: c.prefs.enginePreset, windowMode: c.prefs.windowMode }, 30000);
+    say(t ? `Starting ${t.label}…` : "Starting Minecraft…");
+  } catch (e) {
+    // Never silent: the exact reason goes into the launch bar (Copy Error Log / Repair & Retry).
+    markFailed(e instanceof Error ? e.message : String(e));
   }
-  const r = await safeInvoke<unknown>("launch_instance", { id, quick: t?.quick ?? null, worldPath: t?.worldPath ?? null, mcVersion: t?.instanceId ? null : want, enginePreset: c.prefs.enginePreset, windowMode: c.prefs.windowMode }, "__failed__", 20000);
-  if (r === "__failed__") { markIdle(); say("Minecraft did not start. If it is already running, use Quit Game first."); return; }
-  say(t ? `Starting ${t.label}…` : "Starting Minecraft…");
 }

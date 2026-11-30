@@ -305,6 +305,13 @@ pub fn supports_quick_play(mc: &str) -> bool {
     major > 1 || (major == 1 && minor >= 20)
 }
 
+/// Contents of a Java `@argfile` carrying the classpath. Inside quotes a backslash is an escape character, so Windows
+/// separators are doubled and any quote is escaped; the quotes also keep paths with spaces in one piece.
+pub fn classpath_argfile(classpath: &str) -> String {
+    let escaped = classpath.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("-cp \"{escaped}\"\n")
+}
+
 pub fn build_command_ext(
     inst: &Instance,
     settings: &Settings,
@@ -418,8 +425,24 @@ pub fn build_command_ext(
             (jvm, game)
         }
     };
-    for a in jvm {
-        cmd.arg(substitute(&a, &vars));
+    // Windows CreateProcess caps a command line at 32,767 characters (and a long Fabric classpath can get close, which fails
+    // with os error 206). Java 9+ can read `-cp <path>` from an @argfile, so the classpath never touches the command line.
+    let mut it = jvm.into_iter();
+    while let Some(a) = it.next() {
+        let a = substitute(&a, &vars);
+        if prep.java_major >= 9 && (a == "-cp" || a == "-classpath" || a == "--class-path") {
+            if let Some(cp) = it.next() {
+                let cp = substitute(&cp, &vars);
+                let file = game_dir.join("luminos-classpath.args");
+                if fs::write(&file, classpath_argfile(&cp)).is_ok() {
+                    cmd.arg(format!("@{}", file.display()));
+                    continue;
+                }
+                cmd.arg(a).arg(cp);
+                continue;
+            }
+        }
+        cmd.arg(a);
     }
     cmd.arg(&prep.version.main_class);
     for a in game {
@@ -674,5 +697,14 @@ pub fn branded_java(java: &std::path::Path) -> std::path::PathBuf {
         dst
     } else {
         java.to_path_buf()
+    }
+}
+
+#[cfg(test)]
+mod argfile_tests {
+    #[test]
+    fn classpath_argfile_escapes_windows_paths() {
+        let f = super::classpath_argfile(r"C:\Users\Pra shant\a.jar;C:\x\b.jar");
+        assert_eq!(f, "-cp \"C:\\\\Users\\\\Pra shant\\\\a.jar;C:\\\\x\\\\b.jar\"\n");
     }
 }
