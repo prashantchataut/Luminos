@@ -9,7 +9,7 @@ You are continuing a multi-session project. **Before doing anything: read `CONTI
 3. **Never block the UI thread.** Network/disk/process work goes in a thread and reports through `Bg::send(Msg::…)`.
 4. **Honesty over hype.** Mark anything not run on real hardware as 🟡 in CONTINUITY. Never claim a feature works if it was only compiled.
 5. **Commit and push often** (small commits, imperative messages). Never commit tokens or secrets. If a user pastes a token in chat, tell them to revoke it and use a scoped fine-grained token / `gh auth login` instead.
-6. **Legal/safety line:** Luminos supports offline accounts (a normal, lawful launcher feature) and will support Microsoft login. It never bundles or redistributes Mojang assets or game jars — everything is downloaded from Mojang's official endpoints at runtime. Don't add anything that bypasses server authentication or license checks.
+6. **Legal/safety line:** Luminos supports offline accounts (a normal, lawful launcher feature) and Microsoft login (5.7.0 embeds the Minecraft Launcher's public client id `00000000402b5328` as the default on the owner's instruction; see docs/MICROSOFT_AUTH.md for the risk, override with `LUMINOS_MS_CLIENT_ID`). It never bundles or redistributes Mojang assets or game jars — everything is downloaded from Mojang's official endpoints at runtime. Don't add anything that bypasses server authentication or license checks.
 7. Don't copy GPL code from other launchers. Study features, write original code. Luminos itself is proprietary (see LICENSE) — never add GPL/AGPL dependencies or paste code from such projects.
 
 ## Architecture rules

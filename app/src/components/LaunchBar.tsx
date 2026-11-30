@@ -50,7 +50,7 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
           {g.versions.map((v) => (
             <button key={v.id} role="option" aria-selected={c.prefs.gameVersion === v.id} onClick={() => { setLaunchChoice({ gameVersion: v.id }); onClose(); }}
               className="w-full h-8 px-3 rounded-[8px] flex items-center justify-between text-[14px] t hover:bg-white/5">
-              <span className="flex items-baseline gap-3 min-w-0"><span className="num w-[84px] text-left truncate">{v.id}</span><span className="text-[11.5px] mute truncate">{v.tag}</span></span>
+              <span className="flex items-baseline gap-3 min-w-0"><span className="num w-[84px] text-left truncate">{v.id}</span><span className="text-[11.5px] mute truncate pr-2">{v.tag}</span></span>
               <span className="flex items-center gap-1.5 shrink-0"><span className="h-[18px] px-1.5 rounded-[5px] text-[10.5px] font-semibold num grid place-items-center" style={{ background: "rgba(255,255,255,.07)", color: "#C4CCDA" }}>Java {javaFor(v.id)}</span><span className="h-[18px] px-1.5 rounded-full text-[10.5px] font-semibold grid place-items-center" style={{ background: "rgba(34,197,94,.14)", color: "#86EFAC" }}>Ready</span>{c.prefs.gameVersion === v.id ? <Icon n="check" s={14} /> : <span className="w-[14px]" />}</span>
             </button>
           ))}

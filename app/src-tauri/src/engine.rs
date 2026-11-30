@@ -58,7 +58,7 @@ fn offline_packs(gd: &Path) -> Value {
     Value::Array(out)
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn live_snapshot(instance: String) -> R<Value> {
     blocking(move || {
         let inst = find(&instance)?;
@@ -106,7 +106,7 @@ fn write_module_offline(gd: &Path, id: &str, on: bool) -> R<()> {
 
 /// Apply a confirmed switch. A change is reported `live` only when the game is connected and acknowledged the command was sent;
 /// everything else is `queued` (applied by renaming jars at the next launch) or an error. Never the other way round.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn live_apply(instance: String, changes: Vec<Change>) -> R<Value> {
     blocking(move || {
         let inst = find(&instance)?;
@@ -140,12 +140,12 @@ pub async fn live_apply(instance: String, changes: Vec<Change>) -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn live_cancel_batch(instance: String, batch: u64) -> R<usize> {
     blocking(move || pending::cancel_batch(&find(&instance)?.game_dir(), batch).map_err(err)).await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn live_events(since: u64) -> R<Value> {
     blocking(move || {
         let (events, seq) = agent::global().map(|h| h.events_since(since)).unwrap_or((vec![], since));
@@ -155,7 +155,7 @@ pub async fn live_events(since: u64) -> R<Value> {
 }
 
 /// Pause (or resume) the running game. Errors when no game is connected: the UI then shows the pause toggle as unavailable.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn live_pause(on: bool) -> R<u64> {
     blocking(move || agent::global().ok_or("The agent link is not available")?.send(json!({ "t": "pause", "on": on })).map_err(err)).await
 }
@@ -175,7 +175,7 @@ pub struct StoreQuery {
 }
 
 /// Real Modrinth search (mods, resource packs, shaders, data packs) with category facets.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn store_search(q: StoreQuery) -> R<Value> {
     blocking(move || {
         if !["mod", "resourcepack", "shader", "datapack"].contains(&q.kind.as_str()) {
@@ -202,7 +202,7 @@ fn ledger_path(inst: &Instance) -> PathBuf {
     inst.game_dir().join("luminos-installed.json")
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn store_install(instance: String, slug: String, kind: String) -> R<Vec<String>> {
     blocking(move || {
         let inst = find(&instance)?;
@@ -219,7 +219,7 @@ pub async fn store_install(instance: String, slug: String, kind: String) -> R<Ve
 }
 
 /// What counts as installed for "hide installed": items installed through the store, plus mod ids and pack file names found on disk.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn store_installed(instance: String) -> R<Vec<String>> {
     blocking(move || {
         let inst = find(&instance)?;
@@ -257,7 +257,7 @@ fn dedup_store() -> PathBuf {
     paths::root().join("dedup-store")
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn dedup_status() -> R<Value> {
     blocking(|| {
         let (insts, dirs) = dedup_dirs();
@@ -268,7 +268,7 @@ pub async fn dedup_status() -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn dedup_run() -> R<Value> {
     blocking(|| {
         let (insts, dirs) = dedup_dirs();
@@ -278,7 +278,7 @@ pub async fn dedup_run() -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn deps_check(instance: String) -> R<Value> {
     blocking(move || {
         let mods = livemod::list_mods(&find(&instance)?.game_dir());
@@ -290,14 +290,14 @@ pub async fn deps_check(instance: String) -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn redact_scrub(text: String) -> String {
     redact::scrub(&text)
 }
 
 // ------------------------------------------------------------------------------------------------ Quick Play
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn quickplay_parse(link: String) -> R<Value> {
     let l = quickplay::PlayLink::parse(&link).map_err(err)?;
     Ok(match l.target {
@@ -317,7 +317,7 @@ fn desktop() -> PathBuf {
 }
 
 /// Writes a `.url` shortcut that opens `luminos://play?...`. Registering the scheme with Windows is the installer's job (UNVERIFIED).
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn quickplay_shortcut(instance: String, kind: String, value: String) -> R<String> {
     blocking(move || {
         let inst = find(&instance)?;
@@ -335,24 +335,24 @@ pub async fn quickplay_shortcut(instance: String, kind: String, value: String) -
 
 // ------------------------------------------------------------------------------------------------ presence
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn presence_update(input: PresenceInput) -> Value {
     discord::set_base(input)
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn presence_status() -> Value {
     discord::status()
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn presence_preview(input: PresenceInput) -> Option<Value> {
     luminos_core::presence::build(&input)
 }
 
 // ------------------------------------------------------------------------------------------------ cross-instance sharing
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn shares_scan(saves: bool) -> R<Value> {
     blocking(move || {
         let t = shares::Targets { saves, ..Default::default() };
@@ -362,7 +362,7 @@ pub async fn shares_scan(saves: bool) -> R<Value> {
 }
 
 /// `choice` is an instance id, or `"both"` (saves only).
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn shares_resolve(item: String, choice: String) -> R<Vec<String>> {
     blocking(move || {
         let c = if choice == "both" { shares::Choice::KeepBoth } else { shares::Choice::Use(choice) };
@@ -421,13 +421,13 @@ fn bridge(app: &AppHandle) -> Arc<p2p::Bridge> {
         .clone()
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn p2p_room_code() -> String {
     p2p::new_room_code()
 }
 
 /// Guest: open a loopback port. Add `localhost:<port>` as a server in Minecraft.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn p2p_guest_listen(app: AppHandle) -> R<u16> {
     blocking(move || {
         let a = app.clone();
@@ -439,17 +439,17 @@ pub async fn p2p_guest_listen(app: AppHandle) -> R<u16> {
 }
 
 /// Host: connect one local socket to the world opened to LAN on `port`.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn p2p_host_dial(app: AppHandle, port: u16) -> R<u32> {
     blocking(move || bridge(&app).dial(port).map_err(err)).await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn p2p_write(app: AppHandle, conn: u32, b64: String) -> R<()> {
     bridge(&app).write(conn, &dec(&b64)?).map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn p2p_close(app: AppHandle, conn: u32) {
     bridge(&app).close(conn);
 }

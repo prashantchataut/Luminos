@@ -20,3 +20,9 @@ Without a client id the UI says so and offers an offline profile. There is no bu
 
 ## Tests
 `cargo test -p luminos-core` covers the parsers with mocked data (`mojang.rs`: base64, textures property, multipart body; `msauth.rs`: Xbox error text, device-code defaults). **Not built:** a mock HTTP server for the token exchange; the endpoints are constants in `msauth.rs`, so a mock needs an override hook first.
+
+## 5.7.0 default client id (read this)
+
+Since 5.7.0 Luminos falls back to the Minecraft Launcher's public application id `00000000402b5328` when no id is configured. It uses the legacy `login.live.com` endpoints: authorize `https://login.live.com/oauth20_authorize.srf`, token `https://login.live.com/oauth20_token.srf`, scope `service::user.auth.xboxlive.com::MBI_SSL`, redirect `https://login.live.com/oauth20_desktop.srf`, and the Xbox Live ticket is sent as `t=<access token>`.
+
+That id belongs to another application: Microsoft's consent page names it, and Microsoft or Mojang can revoke or restrict it at any time. The owner chose this default for 5.7.0 (it supersedes the earlier "never embed it" rule). To use your own Azure app instead, set `LUMINOS_MS_CLIENT_ID` (or `settings.ms_client_id`); any other id uses the Azure v2 flow and enables the device-code sign-in. Not yet run against a real Microsoft account.

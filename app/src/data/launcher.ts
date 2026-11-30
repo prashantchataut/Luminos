@@ -55,7 +55,7 @@ export const MC_VERSIONS = [
   { id: "1.21.4", tag: "Fabric Performance" },
   { id: "1.21.1", tag: "Fabric Long-Term" },
   { id: "1.20.6", tag: "Fabric Stable" },
-  { id: "1.20.4", tag: "Competitive SMP" },
+  { id: "1.20.4", tag: "Competitive" },
   { id: "1.20.1", tag: "Modded / Classic Fabric" },
   { id: "1.19.4", tag: "Legacy Fabric" },
 ] as const;
