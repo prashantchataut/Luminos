@@ -276,12 +276,13 @@ public final class LuminosModuleRegistry {
 	public static int enabledCount() { int n = 0; for (Module m : ALL) if (m.enabled()) n++; return n; }
 
 	// ------------------------------------------------------------------ profiles
-	public static final String[] PROFILES = { "Competitive PvP", "Max FPS 900+", "SkyBlock Pro", "Vanilla+ Clean" };
+	public static final String[] PROFILES = { "Competitive PvP", "Max FPS 900+", "Skyblock / Modded", "Vanilla+ Clean", "Cinematic" };
 	private static final String[][] PROFILE_ON = {
 			{ "fps", "cps", "keystrokes", "armor", "potions", "ping", "reach", "combo", "crosshair", "fullbright", "zoom", "low_fire", "toggle_sprint", "freelook", "anim17", "raw_input", "hitbox", "particles", "shulker" },
 			{ "fps", "fullbright", "zoom", "raw_input", "toggle_sprint", "particles", "clear_fog" },
 			{ "fps", "coords", "potions", "armor", "server_ip", "clock", "minimap", "scoreboard", "chatting", "shulker", "scroll_tooltips", "zoom", "fullbright", "nametag" },
-			{ "fps", "crosshair", "shulker", "zoom", "chatting", "toggle_sprint" } };
+			{ "fps", "crosshair", "shulker", "zoom", "chatting", "toggle_sprint" },
+			{ "fps", "zoom", "polyblur", "motion_blur", "skin_layers", "clear_fog", "low_fire", "fullbright", "polytime", "chatting" } };
 
 	public static void applyProfile(int index) {
 		java.util.Set<String> on = new java.util.HashSet<>(List.of(PROFILE_ON[Math.floorMod(index, PROFILES.length)]));

@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.8.0
+- In-game startup screen and mod menu rebuilt to the Lunar-style and OneConfig-style layouts (status card, presets, character and cape card, Native Engine and Bundled Stack views, filter pills, Soft Glass or Matte Solid).
+- 09 and 10 screenshots are now renders of the real client classes (v5.7 images came from the retired v4.4 views).
+- Website: "What is new" section rewritten with real counts (42 modules, 27 bundled mods). Version bumped everywhere.
+
 ## 5.7.0
 
 ### English

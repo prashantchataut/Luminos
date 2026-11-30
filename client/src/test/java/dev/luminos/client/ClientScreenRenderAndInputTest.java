@@ -143,7 +143,7 @@ class ClientScreenRenderAndInputTest {
 	}
 
 	// ------------------------------------------------------------------ Test 2: startup screen
-	static StartupMenu.Telemetry telemetry() { return new StartupMenu.Telemetry("PlayerOne", "Microsoft", 842, 1126, 4096, true, "1.21.11", "Fabric  |  KnotClient", 11); }
+	static StartupMenu.Telemetry telemetry() { return new StartupMenu.Telemetry("PlayerOne", "Microsoft", 842, 1126, 4096, true, "1.21.11", "Fabric  |  KnotClient", 5, 6); }
 
 	@Test
 	void test2_StartupScreenButtonsAndNavigation() throws Exception {
@@ -155,15 +155,16 @@ class ClientScreenRenderAndInputTest {
 		assertTrue(g.hasTexture(TitleScene.LOGO), "the dithered-moon emblem is bundled");
 		assertEquals(0, g.blurCalls, "no blur pass may touch the custom menu");
 
-		List<String> main = List.of("single", "multi", "panel", "hud", "capes", "options", "quit");
-		assertTrue(menu.regions().stream().map(StartupMenu.Hit::id).toList().containsAll(main), "all seven actions exist");
-		assertEquals(9, menu.regions().size(), "seven buttons + quick join + theme pills");
+		List<String> main = List.of("single", "multi", "panel", "hud", "engine", "capes", "options", "quit", "lang", "surface", "preset0", "preset2", "preset4");
+		assertTrue(menu.regions().stream().map(StartupMenu.Hit::id).toList().containsAll(main), "every action exists");
+		assertEquals(14, menu.regions().size(), "six nav cards + surface pill + language/options/quit + three presets + change-cape button");
 
 		// virtual-space geometry from the design: 360x48 rows, 174-wide pairs
-		assertArrayEquals(new int[] { 780, 380, 360, 48 }, menu.rect("single"));
-		assertArrayEquals(new int[] { 780, 496, 360, 48 }, menu.rect("panel"));
-		assertEquals(174, menu.rect("hud")[2]);
-		assertEquals(174, menu.rect("quit")[2]);
+		assertArrayEquals(new int[] { 740, 440, 440, 58 }, menu.rect("single"));
+		assertArrayEquals(new int[] { 740, 576, 215, 54 }, menu.rect("panel"));
+		assertEquals(215, menu.rect("hud")[2]);
+		assertEquals(40, menu.rect("quit")[2], "quit is a 40px icon button in the utility bar");
+		assertTrue(menu.rect("surface")[0] < menu.rect("lang")[0], "surface pill sits left of the icon buttons");
 
 		for (String id : main) {
 			int[] r = menu.rect(id);
@@ -179,8 +180,8 @@ class ClientScreenRenderAndInputTest {
 			StartupMenu m = new StartupMenu(fired::add);
 			BufferedImageBackend gg = new BufferedImageBackend(size[0], size[1], 1);
 			m.render(gg, -1, -1, telemetry());
-			assertArrayEquals(new int[] { 780, 496, 360, 48 }, m.rect("panel"), "virtual rect is independent of the window / GUI scale at " + size[0]);
-			float[] c = guiOf(m.space(), 960, 520);
+			assertArrayEquals(new int[] { 740, 576, 215, 54 }, m.rect("panel"), "virtual rect is independent of the window / GUI scale at " + size[0]);
+			float[] c = guiOf(m.space(), 847, 603);
 			assertTrue(m.click(c[0], c[1], 0));
 			assertEquals("panel", fired.get(0), "click maps 1:1 at " + size[0] + "x" + size[1]);
 		}
@@ -287,6 +288,7 @@ class ClientScreenRenderAndInputTest {
 
 		click(p, "nav:ALL", 0);
 		click(p, "star:fps", 0);
+		p.revealModule("zoom");   // below the fold in the 1280x760 panel
 		click(p, "star:zoom", 0);
 		click(p, "nav:FAVORITES", 0);
 		assertEquals(Section.FAVORITES, p.section());
