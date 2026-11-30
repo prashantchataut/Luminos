@@ -30,4 +30,6 @@ public interface Gfx {
 	default boolean cover(String texture, int texW, int texH, int x, int y, int w, int h) { return false; }
 	/** Draws the whole texture into the rectangle. False when unsupported or missing. */
 	default boolean texture(String texture, int x, int y, int w, int h, int texW, int texH) { return false; }
+	/** Draws the texel rectangle (u, v, uw, vh) of {@code texture} into the rectangle (x, y, w, h). False when unsupported or missing. */
+	default boolean region(String texture, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) { return false; }
 }

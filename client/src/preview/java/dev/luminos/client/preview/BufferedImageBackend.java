@@ -150,5 +150,12 @@ public final class BufferedImageBackend implements LuminosRenderBackend {
 		return true;
 	}
 
+	public boolean region(String texture, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH) {
+		BufferedImage t = load(texture);
+		if (t == null) return false;
+		g.drawImage(t, x, y, x + w, y + h, u, v, u + uw, v + vh, null);   // nearest neighbour: cape pixels stay crisp
+		return true;
+	}
+
 	public void save(File f) throws Exception { g.dispose(); ImageIO.write(img, "png", f); }
 }

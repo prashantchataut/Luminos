@@ -148,7 +148,7 @@ public final class StartupMenu {
 		if (!g.texture(TitleScene.LOGO, 924, 170, 72, 72, 64, 64)) drawCircle(g, 960, 206, 34, ac);
 		int tw = spacedWidth(g, "LUMINOS", 40, 14);
 		textSpaced(g, "LUMINOS", 960 - tw / 2f, 262, 40, INK, 14);
-		String sub = "OPEN-SOURCE PERFORMANCE CLIENT  |  v5.0.0";
+		String sub = "Open-source performance client  |  v" + dev.luminos.client.LuminosClient.VERSION;
 		int sw = textWidth(g, sub, 12) + 32;
 		drawRoundedRect(g, 960 - sw / 2, 318, sw, 28, 14, 0x66101318);
 		drawRoundedBorder(g, 960 - sw / 2, 318, sw, 28, 14, 0x14FFFFFF);
@@ -186,7 +186,7 @@ public final class StartupMenu {
 
 	private void drawFooter(Gfx g) {
 		vGradient(g, 0, 1034, 1920, 46, 0x000E1013, 0xC00E1013, 2);
-		text(g, "Luminos Client v5.0.0  |  Open source. Native mixins, no embedded browser", 36, 1049, 12, 0xFF9AA2B8);
+		text(g, "Luminos Client v" + dev.luminos.client.LuminosClient.VERSION + "  |  Open source. Native mixins, no embedded browser", 36, 1049, 12, 0xFF9AA2B8);
 		String a = "Press", b = "or", c = "anytime to open the Luminos Mod Menu";
 		int kw1 = Math.max(26, textWidth(g, "Right Shift", 12) + 14), kw2 = Math.max(26, textWidth(g, "Right Ctrl", 12) + 14);
 		int total = textWidth(g, a, 12) + 10 + kw1 + 10 + textWidth(g, b, 12) + 10 + kw2 + 10 + textWidth(g, c, 12);

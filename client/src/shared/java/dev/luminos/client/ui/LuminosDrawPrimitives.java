@@ -133,7 +133,6 @@ public final class LuminosDrawPrimitives {
 	public static void drawToggleSwitch(Gfx g, int x, int y, int w, int h, boolean enabled, float anim) {
 		int accent = UiTheme.accent();
 		float a = Math.max(0, Math.min(1, anim));
-		if (enabled || a > 0.5f) drawGlowRect(g, x, y, w, h, h / 2, accent, 4);
 		drawRoundedRect(g, x, y, w, h, h / 2, UiTheme.lerp(UiTheme.SW_OFF, accent, a));
 		int d = h - 6;
 		int kx = Math.round(x + 3 + a * (w - h));
@@ -247,6 +246,7 @@ public final class LuminosDrawPrimitives {
 			case "target" -> { drawRing(g, x + s / 2, y + s / 2, s * .46f, t, c); drawRing(g, x + s / 2, y + s / 2, s * .26f, t, c); drawCircle(g, x + s / 2, y + s / 2, s * .09f, c); }
 			case "cross" -> { drawRing(g, x + s / 2, y + s / 2, s * .30f, t, c); for (int i = 0; i < 4; i++) { float dx = i == 0 ? -1 : i == 1 ? 1 : 0, dy = i == 2 ? -1 : i == 3 ? 1 : 0; drawLine(g, x + s / 2 + dx * s * .32f, y + s / 2 + dy * s * .32f, x + s / 2 + dx * s * .5f, y + s / 2 + dy * s * .5f, t, c); } }
 			case "crown" -> poly(g, x, y, s, c, .04f, .80f, .04f, .24f, .30f, .50f, .50f, .12f, .70f, .50f, .96f, .24f, .96f, .80f);
+			case "sliders" -> { float[] ys = { .22f, .5f, .78f }, ks = { .64f, .30f, .56f }; for (int i = 0; i < 3; i++) { drawLine(g, x + s * .08f, y + s * ys[i], x + s * .92f, y + s * ys[i], t, c); drawCircle(g, x + s * ks[i], y + s * ys[i], s * .13f, c); } }
 			case "gear" -> { for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; drawLine(g, x + s / 2 + (float) Math.cos(a) * s * .30f, y + s / 2 + (float) Math.sin(a) * s * .30f, x + s / 2 + (float) Math.cos(a) * s * .47f, y + s / 2 + (float) Math.sin(a) * s * .47f, s * .2f, c); } drawRing(g, x + s / 2, y + s / 2, s * .34f, s * .15f, c); }
 			case "x" -> { drawLine(g, x + s * .15f, y + s * .15f, x + s * .85f, y + s * .85f, t * 1.2f, c); drawLine(g, x + s * .85f, y + s * .15f, x + s * .15f, y + s * .85f, t * 1.2f, c); }
 			case "check" -> { drawLine(g, x + s * .1f, y + s * .55f, x + s * .38f, y + s * .85f, t * 1.3f, c); drawLine(g, x + s * .38f, y + s * .85f, x + s * .92f, y + s * .18f, t * 1.3f, c); }

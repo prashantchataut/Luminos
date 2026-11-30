@@ -2,7 +2,7 @@ package dev.luminos.client;
 
 /**
  * The single drawing surface every Luminos screen paints through. {@code LuminosMainMenuScreen}, {@code LuminosQuickPanelScreen},
- * {@code HudEditorScreen} and the in-game HUD hand one of these to the shared views ({@code StartupMenu}, {@code OneConfigPanel},
+ * {@code HudEditorScreen} and the in-game HUD hand one of these to the shared views ({@code StartupMenu}, {@code ModMenuPanel},
  * {@code HudStudio}, {@code Hud}); the views contain ALL layout, colour and hit-testing, and never touch Minecraft's renderer directly.
  *
  * <ul>

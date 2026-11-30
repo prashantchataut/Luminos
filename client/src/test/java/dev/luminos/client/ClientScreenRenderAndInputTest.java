@@ -12,8 +12,8 @@ import dev.luminos.client.ui.LuminosModuleRegistry;
 import dev.luminos.client.ui.LuminosModuleRegistry.Module;
 import dev.luminos.client.ui.LuminosModuleRegistry.Setting;
 import dev.luminos.client.ui.LuminosUiScaler;
-import dev.luminos.client.ui.OneConfigPanel;
-import dev.luminos.client.ui.OneConfigPanel.Section;
+import dev.luminos.client.ui.ModMenuPanel;
+import dev.luminos.client.ui.ModMenuPanel.Section;
 import dev.luminos.client.ui.StartupMenu;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Headless render + input verification of the three in-game Luminos screens (startup menu, in-game mod menu, HUD studio).
  *
- * <p>What this really exercises: {@link StartupMenu}, {@link OneConfigPanel} and {@link HudStudio}, the classes the Minecraft {@code Screen}
+ * <p>What this really exercises: {@link StartupMenu}, {@link ModMenuPanel} and {@link HudStudio}, the classes the Minecraft {@code Screen}
  * subclasses delegate every paint, click, drag, scroll and key to, painted through the Java2D {@link BufferedImageBackend} Gfx at GUI size 640x360 scaled x3, which
  * is exactly what vanilla GUI scale 3 does on a 1920x1080 window (the PNGs are 1920x1080). Clicks are sent in <i>GUI</i> coordinates and go through
  * {@code LuminosUiScaler}, so hit-testing alignment is part of what is verified.
@@ -77,7 +77,7 @@ class ClientScreenRenderAndInputTest {
 
 	record Exits(AtomicInteger closed, AtomicInteger editor) { static Exits none() { return new Exits(new AtomicInteger(), new AtomicInteger()); } }
 
-	static OneConfigPanel panel(Exits e) { return new OneConfigPanel(e.closed::incrementAndGet, e.editor::incrementAndGet); }
+	static ModMenuPanel panel(Exits e) { return new ModMenuPanel(e.closed::incrementAndGet, e.editor::incrementAndGet); }
 
 	static BufferedImageBackend newFrame(boolean world) throws Exception {
 		BufferedImageBackend g = new BufferedImageBackend(GUI_W, GUI_H, SCALE);
@@ -86,7 +86,7 @@ class ClientScreenRenderAndInputTest {
 	}
 
 	/** Renders the panel twice over the stand-in world (second pass: regions + hover + eased switches settled). */
-	static BufferedImageBackend frame(OneConfigPanel p, int guiX, int guiY) throws Exception {
+	static BufferedImageBackend frame(ModMenuPanel p, int guiX, int guiY) throws Exception {
 		BufferedImageBackend g = null;
 		for (int i = 0; i < 3; i++) { g = newFrame(true); HudLayout.drawAll(g, MC, true, m -> false); p.render(g, guiX, guiY); }
 		return g;
@@ -94,14 +94,14 @@ class ClientScreenRenderAndInputTest {
 
 	static float[] guiOf(LuminosUiScaler.Space s, double vx, double vy) { return new float[] { s.toGuiX(vx), s.toGuiY(vy) }; }
 
-	static float[] centerOf(OneConfigPanel p, String key) {
+	static float[] centerOf(ModMenuPanel p, String key) {
 		int[] r = p.rect(key);
 		assertNotNull(r, "rectangle '" + key + "' was not registered by the last frame");
 		return guiOf(p.space(), r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
 	}
 
 	/** Click the named rectangle exactly where it was drawn, in GUI coordinates; re-render afterwards like the game does every frame. */
-	static void click(OneConfigPanel p, String key, int button) throws Exception {
+	static void click(ModMenuPanel p, String key, int button) throws Exception {
 		frame(p, -1, -1);
 		float[] c = centerOf(p, key);
 		assertTrue(p.click(c[0], c[1], button), "click on " + key + " was not handled");
@@ -266,9 +266,9 @@ class ClientScreenRenderAndInputTest {
 
 	// ------------------------------------------------------------------ Test 4: sidebar + search
 	@Test
-	void test4_OneConfigSidebarCategorySwitchingAndSearch() throws Exception {
+	void test4_ModMenuSidebarCategorySwitchingAndSearch() throws Exception {
 		assertEquals(42, LuminosModuleRegistry.ALL.size());
-		OneConfigPanel p = panel(Exits.none());
+		ModMenuPanel p = panel(Exits.none());
 		frame(p, -1, -1);
 		int[] expected = { 42, 18, 10, 7, 7 };
 		Section[] mods = { Section.ALL, Section.HUD, Section.RENDER, Section.PVP, Section.QOL };
@@ -322,7 +322,7 @@ class ClientScreenRenderAndInputTest {
 	@Test
 	void test5_InPlaceToggleAndFavoriteNeverPopOutScreen() throws Exception {
 		Exits exits = Exits.none();
-		OneConfigPanel p = panel(exits);
+		ModMenuPanel p = panel(exits);
 		frame(p, -1, -1);
 		for (String id : List.of("fps", "keystrokes", "fullbright", "zoom", "toggle_sprint", "freelook", "raw_input", "chatting")) {
 			Module m = LuminosModuleRegistry.byId(id);
@@ -361,16 +361,16 @@ class ClientScreenRenderAndInputTest {
 		assertNull(p.activeSettingsModule());
 		assertEquals(fpsOn, LuminosModuleRegistry.byId("fps").enabled());
 
-		// a card scrolled half under the header cannot receive a click aimed at the header area (strict 174..970 clipping)
+		// a card scrolled half under the header cannot receive a click aimed at the header area (strict 184..960 clipping)
 		p.setSection(Section.ALL);
-		p.scrollVirtual(1000, 500, -2.5);   // 150 px down
+		p.scrollVirtual(1000, 500, -1.7);   // about 100 px down
 		frame(p, -1, -1);
 		int[] t = p.rect("toggle:fps");
-		assertTrue(t[1] < OneConfigPanel.VIEW_TOP, "this toggle now sits under the header: y=" + t[1]);
+		assertTrue(t[1] < ModMenuPanel.VIEW_TOP, "this toggle now sits under the header: y=" + t[1]);
 		boolean before = LuminosModuleRegistry.byId("fps").enabled();
 		float[] hid = guiOf(p.space(), t[0] + 20, t[1] + 11);
 		p.click(hid[0], hid[1], 0);
-		assertEquals(before, LuminosModuleRegistry.byId("fps").enabled(), "clipped card is not clickable above 174");
+		assertEquals(before, LuminosModuleRegistry.byId("fps").enabled(), "clipped card is not clickable above 184");
 		assertEquals(0, exits.closed().get(), "and the header area did not close the menu either");
 	}
 
@@ -378,7 +378,7 @@ class ClientScreenRenderAndInputTest {
 	@Test
 	void test6_InlineSubSettingsPanelAndHudEditorDragSnap() throws Exception {
 		Exits exits = Exits.none();
-		OneConfigPanel p = panel(exits);
+		ModMenuPanel p = panel(exits);
 		frame(p, -1, -1);
 		p.revealModule("keystrokes");
 		click(p, "card:keystrokes", 0);
@@ -517,7 +517,7 @@ class ClientScreenRenderAndInputTest {
 	}
 
 	@Test
-	void renderSixClientStates() throws Exception {
+	void renderSevenClientStates() throws Exception {
 		believableState();
 		// 1. startup
 		StartupMenu menu = new StartupMenu(id -> {});
@@ -526,27 +526,34 @@ class ClientScreenRenderAndInputTest {
 		g.save(out("01-mc-startup-screen"));
 
 		// 2. all mods, a card hovered
-		OneConfigPanel p = panel(Exits.none());
+		ModMenuPanel p = panel(Exits.none());
 		frame(p, -1, -1);
 		int[] cps = p.rect("card:cps");
 		float[] hc = guiOf(p.space(), cps[0] + 200, cps[1] + 40);
-		frame(p, Math.round(hc[0]), Math.round(hc[1])).save(out("02-mc-oneconfig-all-mods"));
+		frame(p, Math.round(hc[0]), Math.round(hc[1])).save(out("02-mc-mod-menu-all"));
 
 		// 3. PvP filtered, search focused
 		p.setSection(Section.PVP);
 		p.focusSearch();
-		frame(p, -1, -1).save(out("03-mc-oneconfig-pvp-filtered"));
+		frame(p, -1, -1).save(out("03-mc-mod-menu-pvp"));
 
 		// 4. inline sub-settings for Keystrokes
-		OneConfigPanel q = panel(Exits.none());
+		ModMenuPanel q = panel(Exits.none());
 		q.openSettings("keystrokes");
 		Module ks = LuminosModuleRegistry.byId("keystrokes");
 		ks.set(ks.settings.stream().filter(s -> s.key.equals("fade")).findFirst().orElseThrow(), 72);
-		ks.setArgb(ks.settings.stream().filter(s -> s.key.equals("pressed")).findFirst().orElseThrow(), 0xFF5B7CFF);
+		ks.setArgb(ks.settings.stream().filter(s -> s.key.equals("pressed")).findFirst().orElseThrow(), 0xFF2B4BFF);
 		ks.set(ks.settings.stream().filter(s -> s.key.equals("vis")).findFirst().orElseThrow(), 86);
-		frame(q, -1, -1).save(out("04-mc-oneconfig-subsettings"));
+		frame(q, -1, -1).save(out("04-mc-mod-menu-subsettings"));
 
-		// 5. HUD studio: Keystrokes dragged onto the centre line, context menu open on Ping
+		// 5. 3D capes wardrobe, one cape equipped
+		ModMenuPanel cp = panel(Exits.none());
+		cp.setSection(Section.CAPES);
+		Config.setNum("v5.cape", 0);
+		frame(cp, -1, -1).save(out("05-mc-mod-menu-3d-capes"));
+		Config.setNum("v5.cape", 1);
+
+		// 6. HUD studio: Keystrokes dragged onto the centre line, context menu open on Ping
 		HudStudio st = new HudStudio(() -> {}, id -> {}, () -> {});
 		LuminosModuleRegistry.byId("speed").setEnabled(true);
 		for (int i = 0; i < 2; i++) st.render(newFrame(true), MC, -1, -1);
@@ -562,17 +569,17 @@ class ClientScreenRenderAndInputTest {
 		st.click(pc[0], pc[1], 1);
 		BufferedImageBackend sg = null;
 		for (int i = 0; i < 2; i++) { sg = newFrame(true); st.render(sg, MC, -1, -1); }
-		sg.save(out("05-mc-hud-editor-studio"));
+		sg.save(out("06-mc-hud-editor-studio"));
 		st.release();
 		Config.replace(new Config());
 		believableState();
 
-		// 6. gameplay: widgets over the world, no menu open
+		// 7. gameplay: widgets over the world, no menu open
 		for (String id : List.of("armor", "potions", "ping")) LuminosModuleRegistry.byId(id).setEnabled(true);
 		BufferedImageBackend gp = null;
 		for (int i = 0; i < 2; i++) { gp = newFrame(true); HudLayout.drawAll(gp, MC, true, m -> false); }
-		gp.save(out("06-mc-ingame-gameplay-hud"));
-		for (String n : List.of("01-mc-startup-screen", "02-mc-oneconfig-all-mods", "03-mc-oneconfig-pvp-filtered", "04-mc-oneconfig-subsettings", "05-mc-hud-editor-studio", "06-mc-ingame-gameplay-hud"))
+		gp.save(out("07-mc-ingame-gameplay-hud"));
+		for (String n : List.of("01-mc-startup-screen", "02-mc-mod-menu-all", "03-mc-mod-menu-pvp", "04-mc-mod-menu-subsettings", "05-mc-mod-menu-3d-capes", "06-mc-hud-editor-studio", "07-mc-ingame-gameplay-hud"))
 			assertTrue(out(n).length() > 20_000, n + " rendered");
 		var img = javax.imageio.ImageIO.read(out("01-mc-startup-screen"));
 		assertEquals(1920, img.getWidth());
@@ -609,7 +616,7 @@ class ClientScreenRenderAndInputTest {
 		}
 		assertTrue(srcOf("legacy", "HudEditorScreen.java").contains("studio.render(new DrawContextBackend(g)"));
 		// (3) the shared views never reference Minecraft's renderer or Java2D: they can only draw through the interface
-		for (String view : new String[] { "StartupMenu", "OneConfigPanel", "HudStudio", "HudLayout" }) {
+		for (String view : new String[] { "StartupMenu", "ModMenuPanel", "HudStudio", "HudLayout" }) {
 			String code = read("shared/java/dev/luminos/client/ui/" + view + ".java");
 			// java.awt.Color.HSBtoRGB is colour math in the picker, not drawing; any drawing API would be a leak
 			assertFalse(code.contains("GuiGraphics") || code.contains("java.awt.Graphics") || code.contains("BufferedImage"), view + " must be backend-agnostic");

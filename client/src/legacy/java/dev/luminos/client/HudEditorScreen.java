@@ -1,7 +1,7 @@
 package dev.luminos.client;
 
 import dev.luminos.client.ui.HudStudio;
-import dev.luminos.client.ui.OneConfigPanel;
+import dev.luminos.client.ui.ModMenuPanel;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,7 +22,7 @@ public final class HudEditorScreen extends Screen {
 		this.parent = parent;
 		this.studio = new HudStudio(this::onClose,
 				id -> Nav.open(minecraft, new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this).showModule(id)),
-				() -> Nav.open(minecraft, new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this).showSection(OneConfigPanel.Section.HUD)));
+				() -> Nav.open(minecraft, new LuminosQuickPanelScreen(Panel.Tab.MODULES, false, this).showSection(ModMenuPanel.Section.HUD)));
 	}
 
 	/** The studio paints its own light dim; vanilla's blurred background must not touch the world. */

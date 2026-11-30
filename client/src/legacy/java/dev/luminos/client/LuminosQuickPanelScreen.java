@@ -1,6 +1,6 @@
 package dev.luminos.client;
 
-import dev.luminos.client.ui.OneConfigPanel;
+import dev.luminos.client.ui.ModMenuPanel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,7 +22,7 @@ public final class LuminosQuickPanelScreen extends Screen {
 	private final boolean focusSearch;
 	private final boolean legacy;
 	private Panel panel;
-	private final OneConfigPanel view;
+	private final ModMenuPanel view;
 
 	public LuminosQuickPanelScreen(Panel.Tab tab, boolean focusSearch, Screen parent) { this(tab, focusSearch, parent, tab != Panel.Tab.MODULES); }
 
@@ -32,13 +32,13 @@ public final class LuminosQuickPanelScreen extends Screen {
 		this.tab = tab;
 		this.focusSearch = focusSearch;
 		this.legacy = legacy;
-		this.view = new OneConfigPanel(this::onClose, () -> Nav.open(Minecraft.getInstance(), new HudEditorScreen(this)));
+		this.view = new ModMenuPanel(this::onClose, () -> Nav.open(Minecraft.getInstance(), new HudEditorScreen(this)));
 		this.view.setClickSound(() -> Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f)));
 		if (focusSearch) this.view.focusSearch();
 	}
 
 	/** Opens the menu on a sidebar section (for example Capes & Cosmetics). */
-	public LuminosQuickPanelScreen showSection(OneConfigPanel.Section section) { view.setSection(section); return this; }
+	public LuminosQuickPanelScreen showSection(ModMenuPanel.Section section) { view.setSection(section); return this; }
 
 	/** Opens the inline settings pane of one module inside this same screen. */
 	public LuminosQuickPanelScreen showModule(String moduleId) { view.openSettings(moduleId); return this; }
