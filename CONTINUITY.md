@@ -23,6 +23,14 @@ Luminos is a light, fast, **all-Rust** Minecraft Java launcher with a dithered-b
 ## Status legend
 ✅ done & verified · 🟡 written, not yet verified end-to-end · ⬜ planned
 
+## Session 5.5.0: launch/auth/versions hotfix (branch fix/v5.5-launch-auth-2026-versions-hotfix, PR #27)
+- Done and run: `cargo test -p luminos-core` (167 unit + integration, `--no-fail-fast`, all pass); `test_e2e_real_fabric_jvm_boot --ignored` booted real Fabric on Minecraft 26.3 / Java 25 (Linux) and saw `Loading Minecraft 26.3 with Fabric Loader 0.20.1` (log in `docs/renders/v5.5-hotfix/logs/`); invoke audit: all 45 commands the UI calls are in `generate_handler!` (72 registered); `verify-v2.1-fixes.mjs` 28/28.
+- CI fixes this session: version bump 5.3.0 -> 5.5.0 (also refreshes both Cargo.lock files so `--locked` passes); `login.live.com` registered in `netaudit` (+ regenerated `site/src/lib/hosts.json`); memguard test no longer assumes a roomy PC; `release.yml` PR builds stamp the version from `client/gradle.properties` instead of a hard-coded 0.6.0.
+- Microsoft sign-in: still needs a Luminos-owned Azure client id (`LUMINOS_MS_CLIENT_ID`, see `docs/MICROSOFT_AUTH.md`). The official Minecraft Launcher id (`00000000402b5328`) is deliberately NOT embedded: it is another application's identity (AGENTS.md rule 6). Offline and Ely.by sign-in need no id.
+- `site/public/release.json` and `client/client-compat.json` are NOT bumped: they link to v5.5.0 assets that exist only after the release is published (the release workflow regenerates them).
+- 🟡 Not verified: anything on a real Windows PC (Launch click, game window, Microsoft or Ely.by sign-in against live services); Tauri crate was not compiled in this sandbox (CI Windows job is the check). `capture` (theme-regression) has failed on every PR since v5-part3 (2px timing diffs, also reproduced on main's build locally); not caused by this PR, not fixed.
+- Known UI nit: the version popover's top edge overlaps the title-bar status text on a 1280x800 window.
+
 ## Session 5.1.0: human-craft launcher overhaul (branch feat/v5.1-human-curvy-launcher-overhaul)
 - Done and run: `tsc` + `vite build` for app and site, `npm test` in app, 3 Playwright rounds (`docs/design/rounds/v5.1-r*`), final renders in `docs/renders/v5.1-launcher/` and `site/public/renders/v5/`. Critique: `docs/design/v5.1-human-craft-critique.md`.
 - 🟡 Not run here: `cargo test --workspace`, `./gradlew test build` (no cargo or JDK in this sandbox), the Tauri shell on real Windows. `client/` is unchanged.
