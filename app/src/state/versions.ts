@@ -14,7 +14,7 @@ export type Catalog = { recommended: string; source: "live" | "fallback"; groups
 const POPULAR = ["1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"];
 /** Offline catalog, newest first. Kept in step with FALLBACK_RELEASES in versions.rs. */
 export const FALLBACK_RELEASES = ["26.3", "26.2", "26.1.2", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5"];
-const POPULAR_TAG: Record<string, string> = { "1.21.4": "Fabric performance", "1.21.1": "Long-term", "1.20.6": "Stable", "1.20.4": "Competitive SMP", "1.20.1": "Modded", "1.19.4": "Legacy Fabric", "1.18.2": "Legacy Fabric", "1.16.5": "Classic modded" };
+const POPULAR_TAG: Record<string, string> = { "1.21.4": "Performance", "1.21.1": "Long-term", "1.20.6": "Stable", "1.20.4": "Competitive", "1.20.1": "Modded", "1.19.4": "Legacy Fabric", "1.18.2": "Legacy Fabric", "1.16.5": "Classic modded" };
 
 /** Java major Mojang ships for a Minecraft release (mirrors `javaVersion.majorVersion` in the version JSON). */
 export function javaFor(id: string): number {

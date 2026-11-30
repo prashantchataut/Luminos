@@ -2,7 +2,7 @@ import Sky from "./Sky";
 import Reveal from "./Reveal";
 import { DownloadCTA, Frame, Sparkle } from "./ui";
 import type { ReleaseState } from "../lib/useRelease";
-const home = `${import.meta.env.BASE_URL}screenshots/v5.6/02-launcher-home.png`;
+const home = `${import.meta.env.BASE_URL}screenshots/v5.7/02-launcher-home.png`;
 
 // Skills applied here
 //  taste-skill: one serif display + one sans, one accent word, no emoji, plain copy, real product UI in the frame.

@@ -1,4 +1,4 @@
-// v5.6.0 renders, 1280x800 @2x.   node tools/rounds-v56.mjs <round> [outDir]   (needs `npx vite preview --port 4173`)
+// v5.7.0 renders, 1280x800 @2x.   node tools/rounds-v57.mjs <round> [outDir]   (needs `npx vite preview --port 4173`)
 // Asserts DOM facts so a PNG cannot pass while the UI is wrong, and prints the sha256 of every file.
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -29,8 +29,12 @@ const SHOTS = [
     await p.fill("[data-testid=version-search]", ""); await p.waitForTimeout(200);
   }],
   ["04-launcher-signin-modal", "/#/home", async (p) => {
+    await p.waitForTimeout(800); await p.evaluate(() => sessionStorage.setItem("luminos.accounts.tab", "ms")); await p.click("[data-testid=pf-account]"); await p.waitForSelector("[data-testid=ms-signin]");
+    const t = await p.innerText("[role=dialog]"); for (const k of ["Play offline", "Microsoft", "Ely.by", "Sign in with Microsoft", "Use my browser instead"]) must(t.includes(k), "sign-in missing: " + k);
+    await p.waitForTimeout(400);
+  }],
+  ["04b-launcher-signin-offline", "/#/home", async (p) => {
     await p.waitForTimeout(800); await p.click("[data-testid=pf-account]"); await p.waitForSelector("[data-testid=account-submit]");
-    const t = await p.innerText("[role=dialog]"); for (const k of ["Play offline", "Microsoft", "Ely.by"]) must(t.includes(k), "sign-in tab missing: " + k);
     await p.fill("input[aria-label='Player name']", "Prashant"); await p.waitForTimeout(500);
   }],
   ["05-launcher-launching-progress", "/?demo=launching#/home", async (p) => {

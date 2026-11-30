@@ -134,7 +134,7 @@ pub fn finish_crashed(app: &AppHandle, gen: u64, code: Option<i32>, error_log: S
     }
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn get_game_status(app: AppHandle, state: State<'_, GameProcessState>) -> GameStatusPayload {
     // Ask the OS about the child right now, so a closed game window is noticed even if the watcher is mid-sleep.
     let child = state.child.lock().ok().and_then(|c| c.clone());
@@ -148,7 +148,7 @@ pub fn get_game_status(app: AppHandle, state: State<'_, GameProcessState>) -> Ga
     state.snapshot()
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn stop_game(app: AppHandle, state: State<'_, GameProcessState>) -> R<()> {
     let child = state.child.lock().map_err(err)?.clone();
     if let Some(child) = child {
@@ -165,7 +165,7 @@ pub fn stop_game(app: AppHandle, state: State<'_, GameProcessState>) -> R<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn quit_launcher(app: AppHandle) {
     app.exit(0);
 }
@@ -184,12 +184,12 @@ fn roots() -> Vec<(String, PathBuf, Option<String>)> {
 }
 
 /// Free physical memory right now, in MiB (what the launch-time heap clamp uses). `None` when the OS cannot say.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub fn free_memory_mb() -> Option<u64> {
     luminos_core::memguard::available_memory_mb()
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn scan_local_worlds_and_servers() -> R<Value> {
     blocking(|| {
         let roots = roots();
@@ -225,7 +225,7 @@ pub async fn scan_local_worlds_and_servers() -> R<Value> {
 }
 
 /// Write a server into the real `servers.dat` of the Minecraft folder and of every Luminos instance, so it shows up in game too.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn add_saved_server(name: String, ip: String) -> R<bool> {
     blocking(move || {
         let mut added = false;
@@ -246,7 +246,7 @@ pub async fn add_saved_server(name: String, ip: String) -> R<bool> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn open_minecraft_folder() -> R<String> {
     blocking(|| {
         let dir = worlds::default_minecraft_dir().ok_or("Could not work out where Minecraft keeps its files on this PC.")?;
@@ -318,7 +318,7 @@ fn default_client_config() -> LuminosClientConfig {
 }
 
 /// Reads `<minecraft_dir>/config/luminos/config.json` of the chosen (default: first) instance; creates it with defaults when missing.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn load_client_config(instance: Option<String>) -> R<LuminosClientConfig> {
     blocking(move || {
         let list = instances::list();
@@ -336,7 +336,7 @@ pub async fn load_client_config(instance: Option<String>) -> R<LuminosClientConf
 }
 
 /// Atomically writes the config into every instance (merged over what the game wrote). Returns how many instances were written.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn save_client_config(config: LuminosClientConfig) -> R<usize> {
     blocking(move || {
         let mut cfg = config;
@@ -356,7 +356,7 @@ pub async fn save_client_config(config: LuminosClientConfig) -> R<usize> {
 }
 
 /// Raw-JSON form of `save_client_config`, kept for the older call sites.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn write_luminos_config(json: String) -> R<usize> {
     blocking(move || {
         let value = serde_json::from_str::<Value>(&json).map_err(err)?;
@@ -371,7 +371,7 @@ pub async fn write_luminos_config(json: String) -> R<usize> {
 }
 
 /// What the game last wrote (in-game toggles), so the launcher can show the same state after a session.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 pub async fn read_luminos_config(instance: Option<String>) -> R<Value> {
     blocking(move || {
         let list = instances::list();

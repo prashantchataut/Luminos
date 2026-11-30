@@ -79,10 +79,10 @@ fn tag_for(id: &str, recommended: &str) -> String {
         return "Recommended".into();
     }
     match id {
-        "1.21.4" => "Fabric performance".into(),
+        "1.21.4" => "Performance".into(),
         "1.21.1" => "Long-term".into(),
         "1.20.6" => "Stable".into(),
-        "1.20.4" => "Competitive SMP".into(),
+        "1.20.4" => "Competitive".into(),
         "1.20.1" => "Modded".into(),
         "1.19.4" | "1.18.2" => "Legacy Fabric".into(),
         "1.16.5" => "Classic modded".into(),

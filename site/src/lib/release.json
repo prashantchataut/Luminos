@@ -1,23 +1,23 @@
 {
   "published": false,
-  "tag": "v5.6.0",
-  "version": "5.6.0",
+  "tag": "v5.7.0",
+  "version": "5.7.0",
   "prerelease": false,
-  "releasePage": "https://github.com/prashantchataut/Luminos/releases/tag/v5.6.0",
+  "releasePage": "https://github.com/prashantchataut/Luminos/releases/tag/v5.7.0",
   "windows": {
     "name": "Luminos-Setup.exe",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/Luminos-Setup.exe",
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.7.0/Luminos-Setup.exe",
     "sha256": null,
     "portable": {
       "name": "Luminos-Portable.zip",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/Luminos-Portable.zip",
+      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.7.0/Luminos-Portable.zip",
       "sha256": null
     },
     "signed": false
   },
   "android": {
-    "name": "Luminos-5.6.0.apk",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/Luminos-5.6.0.apk",
+    "name": "Luminos-5.7.0.apk",
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.7.0/Luminos-5.7.0.apk",
     "sha256": null,
     "status": "launcher-preview",
     "label": "Android launcher preview: installs and manages instances; Minecraft does not launch yet.",
@@ -33,14 +33,14 @@
   },
   "jars": [
     {
-      "name": "luminos-client-5.6.0.jar",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/luminos-client-5.6.0.jar",
+      "name": "luminos-client-5.7.0.jar",
+      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.7.0/luminos-client-5.7.0.jar",
       "sha256": null
     }
   ],
   "checksums": {
     "name": "SHA256SUMS.txt",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.6.0/SHA256SUMS.txt"
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.7.0/SHA256SUMS.txt"
   },
-  "note": "Pending: CI regenerates this file with real SHA-256 values and flips published to true once the installer, APK and jars are uploaded to v5.6.0."
+  "note": "Pending: CI regenerates this file with real SHA-256 values and flips published to true once the installer, APK and jars are uploaded to v5.7.0."
 }

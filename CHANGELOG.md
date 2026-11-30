@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.7.0
+
+### English
+- Microsoft sign-in opens in an embedded Luminos window (Tauri `WebviewWindow`) on `login.live.com`, catches the `oauth20_desktop.srf?code=` redirect, and completes Xbox Live, XSTS and Minecraft Services in the background; the browser paste-the-address flow remains. Built-in application id `00000000402b5328` (override with `LUMINOS_MS_CLIENT_ID`, which switches to the Azure v2 flow and device code).
+- Launcher: `userManuallySelectedVersion` replaces `pinned` for the 1.21.4 migration; version switcher tags shortened; sign-in panel spacing fixed.
+- Engine: `msauth` supports both the legacy `t=` ticket flow and the Azure `d=` flow, with unit tests; all Tauri commands declare `rename_all = "camelCase"`; new `scripts/audit-ipc.mjs` gate.
+- Versions: all packages move to 5.7.0 in lockstep (app, Tauri, crates, client mod, site manifest).
+- Verified locally: 170 core tests, real JVM boot of Fabric on Minecraft 26.3, 26.1.2 and 1.21.11 through the generated `@argfile`, `./gradlew clean build test`, app and site builds, zero-slop gate. Not verified: anything on a real Windows desktop, and a live Microsoft account sign-in.
+
+### Español
+- El inicio de sesión de Microsoft se abre en una ventana de Luminos integrada (`WebviewWindow` de Tauri) en `login.live.com`, captura la redirección `oauth20_desktop.srf?code=` y completa Xbox Live, XSTS y Minecraft Services en segundo plano; se mantiene el flujo de pegar la dirección en el navegador. Id de aplicación integrado `00000000402b5328` (se cambia con `LUMINOS_MS_CLIENT_ID`).
+- Launcher: `userManuallySelectedVersion` sustituye a `pinned` en la migración de 1.21.4; etiquetas del selector de versiones más cortas; espaciado del panel de inicio de sesión corregido.
+- Motor: `msauth` admite el flujo heredado (`t=`) y el de Azure (`d=`), con pruebas; todos los comandos de Tauri usan `rename_all = "camelCase"`; nuevo control `scripts/audit-ipc.mjs`.
+- Versiones: todos los paquetes pasan a 5.7.0 a la vez.
+- Verificado en local: 170 pruebas del núcleo, arranque real de la JVM con Fabric en Minecraft 26.3, 26.1.2 y 1.21.11, compilación de `client/` y de la app y el sitio. No verificado: un escritorio Windows real ni un inicio de sesión real de Microsoft.
+
 ## 5.6.0
 
 - Launcher: pre-flight bar, four launch states with download speed, Live Game Log & Diagnostics drawer, Ctrl+K command palette, curated unclipped version switcher with search and Java badges, 1.21.4 default migration, Soft Glass and Matte Solid labels.

@@ -23,6 +23,12 @@ Luminos is a light, fast, **all-Rust** Minecraft Java launcher with a dithered-b
 ## Status legend
 ✅ done & verified · 🟡 written, not yet verified end-to-end · ⬜ planned
 
+## Session 5.7.0: embedded Microsoft window, lockstep bump, release (branch release/v5.7.0-production)
+- Done and run (Linux sandbox): `cargo test -p luminos-core` (170 pass); `test_e2e_real_fabric_jvm_boot --ignored` booted real Fabric on 26.3 and 26.1.2 (Java 25) and 1.21.11 (Java 21) from the generated `@luminos-classpath.args` (`Loading Minecraft <v> with Fabric Loader 0.20.1`); `./gradlew clean build test` for `client/`; `scripts/audit-ipc.mjs` (73 handlers, 0 missing); zero-slop gate 0 violations; app + site builds; 3 render rounds (`artifacts/renders/round1..3`, finals in `docs/screenshots/v5.7/`).
+- New: `msauth` legacy `login.live.com` flow with built-in id `00000000402b5328` (owner's instruction, supersedes the 5.5 "never embed" note; risk in docs/MICROSOFT_AUTH.md), Tauri `ms_auth_window` (WebviewWindow + `on_navigation`), `userManuallySelectedVersion`, `scripts/audit-ipc.mjs`, `app/tools/rounds-v57.mjs`.
+- Decisions kept: 1.8.9 stays disabled (Fabric Loader needs 1.14+; Legacy Fabric is not implemented); the client jar manifest range stays exact per build (widening `minecraft` to `>=1.21 <=26.99` would load a 1.21.11 jar on versions its mixins do not match); `launcher` default follows the newest live release (26.3) rather than 26.1.2.
+- 🟡 Not verified: the Tauri crate was not compiled in this sandbox (no webkit2gtk), CI's Windows job is the check; no real Windows launch, no live Microsoft or Ely.by sign-in.
+
 ## Session 5.5.0: launch/auth/versions hotfix (branch fix/v5.5-launch-auth-2026-versions-hotfix, PR #27)
 - Done and run: `cargo test -p luminos-core` (167 unit + integration, `--no-fail-fast`, all pass); `test_e2e_real_fabric_jvm_boot --ignored` booted real Fabric on Minecraft 26.3 / Java 25 (Linux) and saw `Loading Minecraft 26.3 with Fabric Loader 0.20.1` (log in `docs/renders/v5.5-hotfix/logs/`); invoke audit: all 45 commands the UI calls are in `generate_handler!` (72 registered); `verify-v2.1-fixes.mjs` 28/28.
 - CI fixes this session: version bump 5.3.0 -> 5.5.0 (also refreshes both Cargo.lock files so `--locked` passes); `login.live.com` registered in `netaudit` (+ regenerated `site/src/lib/hosts.json`); memguard test no longer assumes a roomy PC; `release.yml` PR builds stamp the version from `client/gradle.properties` instead of a hard-coded 0.6.0.

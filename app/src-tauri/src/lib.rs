@@ -42,7 +42,7 @@ fn b64(data: &[u8]) -> String {
     out
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn bootstrap() -> R<Value> {
     blocking(|| {
         let store = AccountStore::load();
@@ -60,7 +60,7 @@ async fn bootstrap() -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn set_setting(key: String, value: Value) -> R<()> {
     blocking(move || {
         let mut v = serde_json::to_value(Settings::load()).map_err(err)?;
@@ -72,7 +72,7 @@ async fn set_setting(key: String, value: Value) -> R<()> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn name_check(name: String) -> R<Value> {
     blocking(move || {
         if let Err(reason) = namecheck::check_format(&name) {
@@ -91,7 +91,7 @@ async fn name_check(name: String) -> R<Value> {
 const NO_MS_ID: &str = "Microsoft sign-in needs an Azure application (client) id. Paste yours under Accounts > Microsoft > Application ID (a free, two-minute registration at portal.azure.com), or play right now with an offline name.";
 
 /// Step 1 of Microsoft sign-in: ask Microsoft for a device code the player types at microsoft.com/link.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn ms_device_begin() -> R<Value> {
     blocking(|| {
         let id = luminos_core::msauth::client_id().ok_or_else(|| NO_MS_ID.to_string())?;
@@ -157,20 +157,20 @@ fn store_active_account(acc: Account) {
 
 /// Step 2: block on a worker thread until the player approves (kept for callers that drive the polling themselves).
 /// Live Minecraft version catalog (Fabric Meta + Mojang manifest, built-in list when offline).
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn get_available_mc_versions() -> R<Value> {
     blocking(|| serde_json::to_value(luminos_core::versions::load()).map_err(err)).await
 }
 
 /// Microsoft sign-in, browser flow: the page to open. The player signs in, lands on a blank page and pastes its address back.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn ms_auth_begin() -> R<Value> {
     let id = luminos_core::msauth::client_id().ok_or_else(|| NO_MS_ID.to_string())?;
     Ok(json!({ "url": luminos_core::msauth::authorize_url(&id), "redirect": luminos_core::msauth::DESKTOP_REDIRECT }))
 }
 
 /// Microsoft sign-in, browser flow, step 2: the pasted address (or bare code) -> Microsoft tokens -> Xbox Live -> XSTS -> Minecraft profile.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn ms_auth_complete(pasted: String) -> R<Value> {
     blocking(move || {
         let id = luminos_core::msauth::client_id().ok_or_else(|| NO_MS_ID.to_string())?;
@@ -182,8 +182,59 @@ async fn ms_auth_complete(pasted: String) -> R<Value> {
     .await
 }
 
+/// Microsoft sign-in, embedded window: opens Microsoft's page in a Tauri `WebviewWindow`, watches for the redirect to
+/// `oauth20_desktop.srf?code=...`, closes the window and finishes the Xbox Live -> XSTS -> Minecraft chain in the
+/// background. The result arrives on the `ms-login` event (`{ ok, username?, uuid?, error? }`), like the device-code flow.
+#[tauri::command(rename_all = "camelCase")]
+async fn ms_auth_window(app: AppHandle) -> R<Value> {
+    use tauri::{WebviewUrl, WebviewWindowBuilder};
+    let id = luminos_core::msauth::client_id().ok_or_else(|| NO_MS_ID.to_string())?;
+    let url = luminos_core::msauth::authorize_url(&id);
+    if let Some(old) = app.get_webview_window("ms-signin") {
+        let _ = old.close();
+    }
+    let handled = Arc::new(AtomicBool::new(false));
+    let nav_app = app.clone();
+    let nav_id = id.clone();
+    let parsed: tauri::Url = url.parse().map_err(err)?;
+    WebviewWindowBuilder::new(&app, "ms-signin", WebviewUrl::External(parsed))
+        .title("Sign in to Microsoft")
+        .inner_size(520.0, 720.0)
+        .center()
+        .on_navigation(move |u| {
+            let s = u.as_str();
+            if !s.starts_with(luminos_core::msauth::DESKTOP_REDIRECT) {
+                return true;
+            }
+            // The redirect lands on a blank Microsoft page; take the code from its address and never show that page.
+            if !handled.swap(true, Ordering::SeqCst) {
+                let (app2, id2, redirected) = (nav_app.clone(), nav_id.clone(), s.to_string());
+                std::thread::spawn(move || {
+                    let result: R<Value> = (|| {
+                        let code = luminos_core::msauth::code_from_redirect(&redirected).map_err(err)?;
+                        let (access, refresh) = luminos_core::msauth::exchange_code(&id2, &code).map_err(err)?;
+                        let session = luminos_core::msauth::minecraft_login(&access, &refresh).map_err(err)?;
+                        save_ms_session(&session)
+                    })();
+                    let payload = match result {
+                        Ok(v) => json!({ "ok": true, "username": v["username"], "uuid": v["uuid"] }),
+                        Err(e) => json!({ "ok": false, "error": e }),
+                    };
+                    if let Some(w) = app2.get_webview_window("ms-signin") {
+                        let _ = w.close();
+                    }
+                    let _ = app2.emit("ms-login", payload);
+                });
+            }
+            false
+        })
+        .build()
+        .map_err(err)?;
+    Ok(json!({ "url": url, "window": "ms-signin" }))
+}
+
 /// Instant offline sign-in: any valid name, deterministic UUID, active immediately.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn login_offline(username: String) -> R<Value> {
     blocking(move || {
         let name = username.trim().to_string();
@@ -199,7 +250,7 @@ async fn login_offline(username: String) -> R<Value> {
 }
 
 /// Ely.by sign-in (username or email + password) against its authlib-injector API.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn login_elyby(username: String, password: String) -> R<Value> {
     blocking(move || {
         let acc = luminos_core::yggdrasil::authenticate(AccountKind::Elyby, luminos_core::yggdrasil::ELY_API_ROOT, username.trim(), &password).map_err(err)?;
@@ -210,14 +261,14 @@ async fn login_elyby(username: String, password: String) -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn ms_device_finish(device_code: String, expires_in: u64, interval: u64) -> R<Value> {
     blocking(move || finish_microsoft_login(device_code, expires_in, interval)).await
 }
 
 /// One call for the whole Microsoft sign-in: returns the code to show now, then keeps polling in the
 /// background and reports through the `ms-login` event: `{ ok, username?, uuid?, error? }`.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn start_microsoft_device_login(app: AppHandle) -> R<Value> {
     let begun = ms_device_begin().await?;
     let (dc, exp, int) = (
@@ -236,7 +287,7 @@ async fn start_microsoft_device_login(app: AppHandle) -> R<Value> {
 }
 
 /// Look a player up through Mojang only. Three outcomes: found, no such player, no skin set.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn mojang_skin_lookup(name: String) -> R<Value> {
     use luminos_core::skinlookup::{lookup, Outcome};
     blocking(move || {
@@ -250,7 +301,7 @@ async fn mojang_skin_lookup(name: String) -> R<Value> {
 }
 
 /// Set the signed-in Microsoft account's skin through Mojang, so the server serves it to everyone.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn mojang_skin_apply(png_b64: String, slim: bool) -> R<()> {
     blocking(move || {
         let store = AccountStore::load();
@@ -267,7 +318,7 @@ async fn mojang_skin_apply(png_b64: String, slim: bool) -> R<()> {
 
 /// Persist the locker next to the other config so the client can read it after a restart.
 /// Export an instance as a .mrpack into the user's Documents/Luminos folder and return the path.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn export_instance(id: String) -> R<String> {
     blocking(move || {
         let inst = instances::list().into_iter().find(|i| i.id == id).ok_or("That instance no longer exists")?;
@@ -282,7 +333,7 @@ async fn export_instance(id: String) -> R<String> {
 }
 
 /// Save the Locker (equipped items, skin) where the Luminos Client reads it, next to accounts.json.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn locker_save(json: String) -> R<()> {
     blocking(move || {
         serde_json::from_str::<Value>(&json).map_err(err)?;
@@ -293,7 +344,7 @@ async fn locker_save(json: String) -> R<()> {
 }
 
 /// Settings the in-game client reads: luminos-client-settings.json (theme, crosshair, keystrokes, fog, fonts, classic client).
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn write_client_settings(json: String) -> R<()> {
     blocking(move || {
         serde_json::from_str::<Value>(&json).map_err(err)?;
@@ -303,7 +354,7 @@ async fn write_client_settings(json: String) -> R<()> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn create_account(name: String) -> R<()> {
     blocking(move || {
         let mut store = AccountStore::load();
@@ -317,7 +368,7 @@ async fn create_account(name: String) -> R<()> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn create_instance(name: String, mc: String, with_preset: bool) -> R<Value> {
     blocking(move || {
         let inst = instances::create(&name, &mc, Loader::Fabric, None).map_err(err)?;
@@ -336,7 +387,7 @@ async fn create_instance(name: String, mc: String, with_preset: bool) -> R<Value
 ///  - `launch-progress` `{ stage, percent, detail, stepIndex, totalSteps, logLine? }` across six real stages (see `launch_watch`),
 ///  - `launch` (preparing -> client -> launching -> running -> exited | failed), kept for the existing screens,
 ///  - `game-state` (idle | preparing | running | crashed). "running" is sent only once Minecraft has really opened its window.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn launch_instance(app: AppHandle, state: tauri::State<'_, game::GameProcessState>, id: String, quick: Option<String>, world_path: Option<String>, mc_version: Option<String>, engine_preset: Option<String>, window_mode: Option<String>) -> R<()> {
     let inst = instances::list().into_iter().find(|i| i.id == id).ok_or("That instance no longer exists")?;
     // The launcher resolves the instance for the selected version; refuse a mismatch instead of silently starting another Minecraft.
@@ -551,7 +602,7 @@ fn sync_dir(p: &str) -> std::path::PathBuf {
 }
 
 /// Reconcile every instance with the shared store now; returns one report per instance.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn sync_run() -> R<Value> {
     blocking(|| {
         let s = luminos_core::sync::Syncer::new(Default::default());
@@ -565,17 +616,17 @@ async fn sync_run() -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn sync_export(path: String) -> R<usize> {
     blocking(move || luminos_core::sync::Syncer::new(Default::default()).export(&sync_dir(&path)).map_err(err)).await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn sync_import(path: String) -> R<usize> {
     blocking(move || luminos_core::sync::Syncer::new(Default::default()).import(&sync_dir(&path)).map_err(err)).await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn mod_report(id: String) -> R<Value> {
     blocking(move || {
         let f = luminos_core::paths::instances_dir().join(id).join("resolve-report.json");
@@ -584,7 +635,7 @@ async fn mod_report(id: String) -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn modrinth_search(query: String, kind: String, limit: u32) -> R<Value> {
     blocking(move || {
         let q = modrinth::SearchQuery {
@@ -602,7 +653,7 @@ async fn modrinth_search(query: String, kind: String, limit: u32) -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn install_mod(instance: String, slug: String) -> R<Vec<String>> {
     blocking(move || {
         let inst = instances::list().into_iter().find(|i| i.id == instance).ok_or("instance not found")?;
@@ -611,7 +662,7 @@ async fn install_mod(instance: String, slug: String) -> R<Vec<String>> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn builtin_skins() -> R<Value> {
     blocking(|| {
         let skins: Vec<Value> = cosmetics::SKINS
@@ -627,12 +678,12 @@ async fn builtin_skins() -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn servers_list() -> R<Value> {
     blocking(|| Ok(serde_json::to_value(servers::load()).map_err(err)?)).await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn playtime_stats() -> R<Value> {
     blocking(|| {
         let log = playtime::load();
@@ -642,7 +693,7 @@ async fn playtime_stats() -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn storage_areas() -> R<Value> {
     blocking(|| {
         let a: Vec<Value> = storage::areas()
@@ -654,12 +705,12 @@ async fn storage_areas() -> R<Value> {
     .await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn clear_cache() -> R<u64> {
     blocking(|| storage::clear_cache().map_err(err)).await
 }
 
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn check_update() -> R<Value> {
     blocking(|| {
         Ok(match update::check(luminos_core::VERSION).map_err(err)? {
@@ -671,7 +722,7 @@ async fn check_update() -> R<Value> {
 }
 
 /// Open an https page in the default browser. Only the Microsoft and GitHub pages Luminos itself sends people to.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 fn open_external(url: String) -> R<()> {
     let ok = ["https://www.microsoft.com/", "https://microsoft.com/", "https://login.live.com/", "https://github.com/prashantchataut/Luminos"];
     if !ok.iter().any(|p| url.starts_with(p)) {
@@ -705,7 +756,7 @@ fn update_json(current: &str, r: Option<update::Release>) -> Value {
 /// Ask GitHub (`/releases/latest`, then the release list; the shared HTTP agent sends `User-Agent: Luminos-Launcher/4.0.0`).
 /// ALWAYS returns the latest release's download URL, even when this build is already current, so the UI can offer
 /// "Reinstall / Test Auto-Updater". Errors are returned to the UI as text, never swallowed.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn check_app_update() -> R<Value> {
     blocking(|| {
         let cur = env!("CARGO_PKG_VERSION");
@@ -719,7 +770,7 @@ async fn check_app_update() -> R<Value> {
 /// `update-download-progress`: percent, done, total, bytesPerSec), verify size / `MZ` header / SHA-256, start the detached
 /// `luminos_apply_update.cmd` (waits, runs the NSIS installer with /S, restarts Luminos) and exit this process so the
 /// installer can replace the running exe. Works for a newer release and as "Reinstall latest" when already current.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 async fn install_app_update(app: AppHandle, download_url: String) -> R<()> {
     let handle = app.clone();
     blocking(move || {
@@ -749,7 +800,7 @@ static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::n
 
 /// The frontend calls this after its first painted frame. With LUMINOS_PERF_FILE set (CI only) the
 /// time since process start is written there, so cold start is measured, not guessed.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 fn app_ready() {
     if let (Some(t), Ok(path)) = (STARTED.get(), std::env::var("LUMINOS_PERF_FILE")) {
         let _ = std::fs::write(path, format!("{}", t.elapsed().as_millis()));
@@ -793,13 +844,13 @@ fn fit_window(win: &tauri::WebviewWindow) {
 }
 
 /// Opt-in only (Preferences > "Keep Luminos above other windows"). Default is false and is re-asserted at every start.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 fn set_window_always_on_top(window: tauri::WebviewWindow, always_on_top: bool) -> R<()> {
     window.set_always_on_top(always_on_top).map_err(|e| e.to_string())
 }
 
 /// Persists the launcher's own choices (selected Minecraft version, engine preset, window mode) next to settings.json.
-#[tauri::command]
+#[tauri::command(rename_all = "camelCase")]
 fn save_launcher_config(config: Value) -> R<()> {
     let path = luminos_core::paths::root().join("launcher.json");
     if let Some(dir) = path.parent() { let _ = std::fs::create_dir_all(dir); }
@@ -882,6 +933,7 @@ pub fn run() {
             start_microsoft_device_login,
             get_available_mc_versions,
             ms_auth_begin,
+            ms_auth_window,
             ms_auth_complete,
             login_offline,
             login_elyby,

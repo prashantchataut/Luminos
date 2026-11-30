@@ -1,4 +1,4 @@
-## Luminos v5.6.0: a visible, tactile launch
+## Luminos v5.7.0: a visible, tactile launch
 
 **Launcher**
 - Pre-flight bar (account, Java and RAM, Console), four explicit launch states with MB/s, and a Live Game Log & Diagnostics drawer.
