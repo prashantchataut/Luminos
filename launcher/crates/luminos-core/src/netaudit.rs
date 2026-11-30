@@ -98,6 +98,7 @@ pub const REGISTRY: &[HostRule] = &[
     rule("raw.githubusercontent.com", "Luminos' own server directory and client compatibility list", Category::Luminos, false, PLAIN),
     rule("*.modrinth.com", "Mod search, project pages, hash lookups, mod downloads and icons (api / cdn)", Category::Content, false, "Search text you type, project ids, and SHA-1/SHA-512 hashes of mod files you have installed (to find updates)."),
     rule("login.microsoftonline.com", "Microsoft device-code sign-in", Category::Accounts, false, "Only when you add a Microsoft account: the sign-in handshake. Luminos never sees your password."),
+    rule("login.live.com", "Microsoft browser sign-in: the blank redirect page whose address carries your one-time sign-in code", Category::Accounts, false, "Only when you add a Microsoft account in your browser: you paste that page's address back into Luminos. Luminos itself sends nothing to this host."),
     rule("user.auth.xboxlive.com", "Xbox Live token step of Microsoft sign-in", Category::Accounts, false, "Sign-in tokens for the account you add."),
     rule("xsts.auth.xboxlive.com", "XSTS token step of Microsoft sign-in", Category::Accounts, false, "Sign-in tokens for the account you add."),
     rule("api.minecraftservices.com", "Minecraft profile for Microsoft accounts, and the \"is this name premium?\" check when you type a username", Category::Accounts, false, "Your Minecraft access token (Microsoft accounts only), or the username you typed."),

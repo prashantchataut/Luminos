@@ -173,7 +173,9 @@ mod tests {
         let (xms, xmx, mb) = heap_args(4096);
         assert_eq!(xms, "-Xms512M");
         assert_eq!(xmx, format!("-Xmx{mb}M"));
-        assert!((MIN_XMX_MB..=MAX_XMX_MB).contains(&mb));
+        // On a starved PC the heap shrinks below the 1 GiB convenience floor (never below Xms + 256 MiB), so the floor is
+        // only guaranteed when enough RAM is free.
+        assert!(mb >= XMS_MB + 256 && mb <= MAX_XMX_MB, "Xmx {mb} MiB out of range");
     }
 
     #[cfg(target_os = "linux")]
