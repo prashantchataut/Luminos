@@ -206,25 +206,43 @@ pub fn azul_query_url(major: u32, os: &str, arch: &str) -> String {
     format!("https://api.azul.com/metadata/v1/zulu/packages/?java_version={major}&os={os}&arch={arch}&archive_type={}&java_package_type=jre&latest=true&availability_types=CA", if os == "windows" { "zip" } else { "tar.gz" })
 }
 
-/// Which Mojang runtime component (and Java major) a Minecraft version needs.
-///   1.20.5 and newer (and the year-style 26.x line) -> Java 21, `java-runtime-delta`
+/// Which Mojang runtime component (and Java major) a Minecraft version needs when only its name is known.
+/// The authoritative answer is always the `javaVersion` block in Mojang's own `<version>.json` (see [`component_for_major`]);
+/// this name-based guess is only the fallback for offline use and for tests.
+///   26.1 and newer (year-based releases)             -> Java 25, `java-runtime-epsilon`
+///   1.20.5 – 1.21.11                                 -> Java 21, `java-runtime-delta`
 ///   1.17 – 1.20.4                                    -> Java 17, `java-runtime-gamma`
 ///   1.16.5 and older                                 -> Java 8,  `jre-legacy`
 pub fn component_for_mc(mc: &str) -> (&'static str, u32) {
     let mut it = mc.split(|c: char| !c.is_ascii_digit());
     let first: u32 = it.next().and_then(|s| s.parse().ok()).unwrap_or(1);
+    if first >= 26 {
+        // Year-based releases (26.1, 26.1.2, 26.3, ...) ship on Java 25. Weekly snapshots such as 24w14a also parse as 24 and
+        // were Java 21, so only a real year-based number (26+) selects Java 25.
+        return component_for_major(25);
+    }
     if first != 1 {
-        // 26.x and later (and weekly snapshots like 24w14a, which parse as 24): the newest runtime we know.
-        return ("java-runtime-delta", 21);
+        return component_for_major(21);
     }
     let minor: u32 = it.next().and_then(|s| s.parse().ok()).unwrap_or(0);
     let patch: u32 = it.next().and_then(|s| s.parse().ok()).unwrap_or(0);
     if minor > 20 || (minor == 20 && patch >= 5) {
-        ("java-runtime-delta", 21)
+        component_for_major(21)
     } else if minor >= 17 {
-        ("java-runtime-gamma", 17)
+        component_for_major(17)
     } else {
-        ("jre-legacy", 8)
+        component_for_major(8)
+    }
+}
+
+/// Mojang runtime component for a Java major taken from `javaVersion.majorVersion` of a version JSON.
+/// Any major above the ones we know maps to the newest runtime, so a future Java never fails on a name check.
+pub fn component_for_major(major: u32) -> (&'static str, u32) {
+    match major {
+        0..=8 => ("jre-legacy", 8),
+        9..=17 => ("java-runtime-gamma", 17),
+        18..=21 => ("java-runtime-delta", 21),
+        _ => ("java-runtime-epsilon", 25),
     }
 }
 
@@ -395,6 +413,19 @@ mod portable_tests {
         assert_eq!(component_for_mc("1.17"), ("java-runtime-gamma", 17));
         assert_eq!(component_for_mc("1.16.5"), ("jre-legacy", 8));
         assert_eq!(component_for_mc("1.8.9"), ("jre-legacy", 8));
-        assert_eq!(component_for_mc("26.1"), ("java-runtime-delta", 21));
+        assert_eq!(component_for_mc("26.1"), ("java-runtime-epsilon", 25));
+        assert_eq!(component_for_mc("26.3"), ("java-runtime-epsilon", 25));
+        assert_eq!(component_for_mc("26.4-snapshot-10"), ("java-runtime-epsilon", 25));
+        assert_eq!(component_for_mc("1.21.11"), ("java-runtime-delta", 21));
+        assert_eq!(component_for_mc("24w14a"), ("java-runtime-delta", 21));
+    }
+    #[test]
+    fn maps_java_major_from_version_json() {
+        use super::component_for_major;
+        assert_eq!(component_for_major(8), ("jre-legacy", 8));
+        assert_eq!(component_for_major(17), ("java-runtime-gamma", 17));
+        assert_eq!(component_for_major(21), ("java-runtime-delta", 21));
+        assert_eq!(component_for_major(25), ("java-runtime-epsilon", 25));
+        assert_eq!(component_for_major(29), ("java-runtime-epsilon", 25));
     }
 }

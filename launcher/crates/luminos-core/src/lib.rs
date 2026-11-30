@@ -58,5 +58,6 @@ pub mod offlineskin;
 pub mod resolve;
 pub mod storage;
 pub mod update;
+pub mod versions;
 pub mod worlds;
 pub mod yggdrasil;

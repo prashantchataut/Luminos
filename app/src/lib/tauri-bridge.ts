@@ -40,3 +40,22 @@ export function safeWrite(cmd: string, args: Record<string, unknown>, delay = 18
   clearTimeout(timers.get(cmd));
   timers.set(cmd, window.setTimeout(() => { void safeInvoke(cmd, args, null); }, delay));
 }
+
+/**
+ * For actions the player is waiting on (Launch, sign-in): the real error is never swallowed. Resolves with the command's value,
+ * or throws an Error whose message is exactly what Rust (or the IPC layer) reported, so the UI can show it.
+ */
+export async function invokeStrict<T>(cmd: string, args: Record<string, unknown> | undefined, timeoutMs = 30000): Promise<T> {
+  if (!isTauri()) throw new Error("This action runs in the Luminos desktop app.");
+  let timer = 0;
+  try {
+    const invoke = await loadInvoke();
+    const timeout = new Promise<never>((_, rej) => { timer = window.setTimeout(() => rej(new Error(`${cmd} did not answer within ${Math.round(timeoutMs / 1000)}s`)), timeoutMs); });
+    return await Promise.race([invoke<T>(cmd, args), timeout]);
+  } catch (e) {
+    console.error(`[luminos] ${cmd} failed:`, e);
+    throw new Error(typeof e === "string" ? e : (e as Error)?.message ?? String(e));
+  } finally {
+    clearTimeout(timer);
+  }
+}

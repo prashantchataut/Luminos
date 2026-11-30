@@ -17,12 +17,94 @@ const DEVICE: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/de
 const TOKEN: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
 const SCOPE: &str = "XboxLive.signin offline_access";
 
+/// The Azure public-client application id used for Microsoft sign-in. Order: runtime override, the id CI embedded at build
+/// time, then the id the player saved in Settings (Luminos never borrows another app's identity: Microsoft shows this app's
+/// name on its consent page, so it has to be a Luminos / user-registered application).
 pub fn client_id() -> Option<String> {
-    // Runtime override first, then the id CI embedded at build time (secret LUMINOS_MS_CLIENT_ID).
     std::env::var("LUMINOS_MS_CLIENT_ID")
         .ok()
         .or_else(|| option_env!("LUMINOS_MS_CLIENT_ID").map(str::to_string))
-        .filter(|s| !s.trim().is_empty())
+        .or_else(|| crate::config::Settings::load().ms_client_id)
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+const AUTHORIZE: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
+/// Redirect target of the browser sign-in. It is a blank Microsoft page whose address carries `?code=...`.
+pub const DESKTOP_REDIRECT: &str = "https://login.live.com/oauth20_desktop.srf";
+
+fn pct(s: &str) -> String {
+    let mut o = String::new();
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+            o.push(b as char);
+        } else {
+            o.push_str(&format!("%{b:02X}"));
+        }
+    }
+    o
+}
+
+/// The Microsoft sign-in page for the browser (authorization-code flow). The player signs in, lands on a blank page and
+/// pastes that page's address back into Luminos ([`code_from_redirect`]).
+pub fn authorize_url(client_id: &str) -> String {
+    format!(
+        "{AUTHORIZE}?client_id={}&response_type=code&redirect_uri={}&scope={}&prompt=select_account",
+        pct(client_id),
+        pct(DESKTOP_REDIRECT),
+        pct(SCOPE)
+    )
+}
+
+/// Pull the authorization code out of whatever the player pasted: the whole redirected address
+/// (`https://login.live.com/oauth20_desktop.srf?code=...&lc=1033`), just its query string, or the bare code.
+pub fn code_from_redirect(pasted: &str) -> Result<String> {
+    let t = pasted.trim().trim_matches('"');
+    anyhow::ensure!(!t.is_empty(), "Paste the address of the page you landed on after signing in.");
+    if let Some(i) = t.find("error=") {
+        let rest = &t[i + 6..];
+        let e = rest.split('&').next().unwrap_or("error");
+        let d = t.find("error_description=").map(|j| t[j + 18..].split('&').next().unwrap_or("")).unwrap_or("").replace('+', " ");
+        bail!("Microsoft refused the sign-in ({e}) {d}");
+    }
+    let query = t.split_once('?').map(|(_, q)| q).unwrap_or(t);
+    let query = query.split('#').next().unwrap_or(query);
+    for kv in query.split('&') {
+        if let Some(v) = kv.strip_prefix("code=") {
+            if !v.is_empty() {
+                return Ok(v.to_string());
+            }
+        }
+    }
+    // A bare code has no '=' or '/' in it.
+    if !t.contains('=') && !t.contains('/') && t.len() > 20 {
+        return Ok(t.to_string());
+    }
+    bail!("That does not contain a sign-in code. Copy the full address from the browser's address bar after signing in (it starts with {DESKTOP_REDIRECT}?code=).")
+}
+
+/// Exchange the authorization code for the Microsoft (access, refresh) token pair.
+pub fn exchange_code(client_id: &str, code: &str) -> Result<(String, String)> {
+    let (st, v) = form(
+        TOKEN,
+        &[
+            ("client_id", client_id),
+            ("grant_type", "authorization_code"),
+            ("code", code),
+            ("redirect_uri", DESKTOP_REDIRECT),
+            ("scope", SCOPE),
+        ],
+    )?;
+    if st != 200 {
+        bail!(
+            "Microsoft rejected the code: {}",
+            v.get("error_description").and_then(|x| x.as_str()).unwrap_or("it may have expired; sign in again")
+        );
+    }
+    Ok((
+        v["access_token"].as_str().context("access_token")?.to_string(),
+        v["refresh_token"].as_str().unwrap_or_default().to_string(),
+    ))
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -253,6 +335,21 @@ pub fn minecraft_login(ms_access: &str, ms_refresh: &str) -> Result<Session> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn code_is_found_in_any_pasted_form() {
+        let url = "https://login.live.com/oauth20_desktop.srf?code=M.C123-abc_DEF&lc=1033";
+        assert_eq!(code_from_redirect(url).unwrap(), "M.C123-abc_DEF");
+        assert_eq!(code_from_redirect("?lc=1033&code=XYZ").unwrap(), "XYZ");
+        assert_eq!(code_from_redirect("M.C507_BAY.2.U.abcdefghijklmnop").unwrap(), "M.C507_BAY.2.U.abcdefghijklmnop");
+        assert!(code_from_redirect("https://login.live.com/oauth20_desktop.srf?error=access_denied&error_description=No+way").unwrap_err().to_string().contains("access_denied"));
+        assert!(code_from_redirect("hello").is_err());
+    }
+    #[test]
+    fn authorize_url_is_encoded() {
+        let u = authorize_url("abc-123");
+        assert!(u.contains("client_id=abc-123") && u.contains("redirect_uri=https%3A%2F%2Flogin.live.com%2Foauth20_desktop.srf"));
+        assert!(u.contains("scope=XboxLive.signin%20offline_access"));
+    }
     #[test]
     fn identity_token_format() {
         assert_eq!(identity_token("123", "abc"), "XBL3.0 x=123;abc");

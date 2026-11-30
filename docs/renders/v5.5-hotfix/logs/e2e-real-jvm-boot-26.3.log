@@ -1,0 +1,30 @@
+   Compiling luminos-core v5.3.0 (/tmp/w/Luminos/launcher/crates/luminos-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.48s
+     Running tests/e2e_real_jvm_boot.rs (target/debug/build/luminos-core/cabde0a9938cf1d1/out/e2e_real_jvm_boot-cabde0a9938cf1d1)
+
+running 1 test
+version source: live
+  Latest releases: 26.3, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.9
+  Popular for PvP and mods: 1.20.6, 1.20.4, 1.20.1, 1.19.4, 1.18.2, 1.16.5
+  Snapshots and pre-releases: 26.4-pre-2, 26.4-pre-1, 26.4-snapshot-10, 26.4-snapshot-9, 26.4-snapshot-8, 26.4-snapshot-7, 26.4-snapshot-6, 26.4-snapshot-5
+booting Fabric on Minecraft 26.3 (recommended = 26.3)
+java: /tmp/luminos-e2e-6624/runtimes/java-25/jdk-25.0.5.1+2-jre/bin/java (major 25)
+argfile: /tmp/luminos-e2e-6624/instances/e2e/minecraft/luminos-classpath.args (6805 bytes)
+---- real JVM output (last 60 lines) ----
+[stderr] [authlib-injector] [INFO] Logging file: /tmp/luminos-e2e-6624/instances/e2e/minecraft/authlib-injector.log
+[stderr] [authlib-injector] [INFO] Version: 1.2.8
+[stderr] [authlib-injector] [INFO] Authentication server: http://127.0.0.1:39851
+[stderr] [authlib-injector] [WARNING] You are using HTTP protocol, which is INSECURE! Please switch to HTTPS if possible.
+[09:55:08] [main/INFO]: Loading Minecraft 26.3 with Fabric Loader 0.20.1
+[09:55:08] [main/INFO]: Mappings not present!
+[09:55:08] [main/INFO]: Loading 4 mods:
+	- fabricloader 0.20.1
+	   \-- mixinextras 0.5.5
+	- java 25
+	- minecraft 26.3
+---- end ----
+BOOT LINE: [09:55:08] [main/INFO]: Loading Minecraft 26.3 with Fabric Loader 0.20.1
+test test_e2e_real_fabric_jvm_boot ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.00s
+

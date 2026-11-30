@@ -88,7 +88,7 @@ async fn name_check(name: String) -> R<Value> {
     .await
 }
 
-const NO_MS_ID: &str = "No Microsoft app id is configured. Set LUMINOS_MS_CLIENT_ID (an Azure public-client app with device-code flow) or use an offline profile.";
+const NO_MS_ID: &str = "Microsoft sign-in needs an Azure application (client) id. Paste yours under Accounts > Microsoft > Application ID (a free, two-minute registration at portal.azure.com), or play right now with an offline name.";
 
 /// Step 1 of Microsoft sign-in: ask Microsoft for a device code the player types at microsoft.com/link.
 #[tauri::command]
@@ -120,8 +120,12 @@ fn finish_microsoft_login(device_code: String, expires_in: u64, interval: u64) -
     };
     let (access, refresh) = luminos_core::msauth::wait_for_approval(&id, &dc, &|| false).map_err(err)?;
     let session = luminos_core::msauth::minecraft_login(&access, &refresh).map_err(err)?;
-    luminos_core::msauth::remember(&session).map_err(err)?;
-    // Keep the session: without this the player signs in and nothing changes.
+    save_ms_session(&session)
+}
+
+/// Remember a Microsoft session (refresh token in the OS secure store, account active, setup done).
+fn save_ms_session(session: &luminos_core::msauth::Session) -> R<Value> {
+    luminos_core::msauth::remember(session).map_err(err)?;
     let acc = Account {
         username: session.username.clone(),
         uuid: session.uuid.clone(),
@@ -132,6 +136,12 @@ fn finish_microsoft_login(device_code: String, expires_in: u64, interval: u64) -
         client_token: None,
         cape_id: None,
     };
+    store_active_account(acc);
+    Ok(json!({ "username": session.username, "uuid": session.uuid, "expires_at": session.expires_at }))
+}
+
+/// Add (or replace, matched by name) an account, make it the active one and mark setup as done.
+fn store_active_account(acc: Account) {
     let mut store = AccountStore::load();
     if let Some(i) = store.accounts.iter().position(|a| a.username == acc.username) {
         store.accounts[i] = acc;
@@ -143,10 +153,63 @@ fn finish_microsoft_login(device_code: String, expires_in: u64, interval: u64) -
     let mut s = Settings::load();
     s.setup_done = true;
     s.save();
-    Ok(json!({ "username": session.username, "uuid": session.uuid, "expires_at": session.expires_at }))
 }
 
 /// Step 2: block on a worker thread until the player approves (kept for callers that drive the polling themselves).
+/// Live Minecraft version catalog (Fabric Meta + Mojang manifest, built-in list when offline).
+#[tauri::command]
+async fn get_available_mc_versions() -> R<Value> {
+    blocking(|| serde_json::to_value(luminos_core::versions::load()).map_err(err)).await
+}
+
+/// Microsoft sign-in, browser flow: the page to open. The player signs in, lands on a blank page and pastes its address back.
+#[tauri::command]
+async fn ms_auth_begin() -> R<Value> {
+    let id = luminos_core::msauth::client_id().ok_or_else(|| NO_MS_ID.to_string())?;
+    Ok(json!({ "url": luminos_core::msauth::authorize_url(&id), "redirect": luminos_core::msauth::DESKTOP_REDIRECT }))
+}
+
+/// Microsoft sign-in, browser flow, step 2: the pasted address (or bare code) -> Microsoft tokens -> Xbox Live -> XSTS -> Minecraft profile.
+#[tauri::command]
+async fn ms_auth_complete(pasted: String) -> R<Value> {
+    blocking(move || {
+        let id = luminos_core::msauth::client_id().ok_or_else(|| NO_MS_ID.to_string())?;
+        let code = luminos_core::msauth::code_from_redirect(&pasted).map_err(err)?;
+        let (access, refresh) = luminos_core::msauth::exchange_code(&id, &code).map_err(err)?;
+        let session = luminos_core::msauth::minecraft_login(&access, &refresh).map_err(err)?;
+        save_ms_session(&session)
+    })
+    .await
+}
+
+/// Instant offline sign-in: any valid name, deterministic UUID, active immediately.
+#[tauri::command]
+async fn login_offline(username: String) -> R<Value> {
+    blocking(move || {
+        let name = username.trim().to_string();
+        if !luminos_core::accounts::valid_username(&name) {
+            return Err("Names are 3 to 16 letters, numbers or underscores.".to_string());
+        }
+        let acc = Account::offline(&name);
+        let out = json!({ "username": acc.username, "uuid": acc.uuid });
+        store_active_account(acc);
+        Ok(out)
+    })
+    .await
+}
+
+/// Ely.by sign-in (username or email + password) against its authlib-injector API.
+#[tauri::command]
+async fn login_elyby(username: String, password: String) -> R<Value> {
+    blocking(move || {
+        let acc = luminos_core::yggdrasil::authenticate(AccountKind::Elyby, luminos_core::yggdrasil::ELY_API_ROOT, username.trim(), &password).map_err(err)?;
+        let out = json!({ "username": acc.username, "uuid": acc.uuid });
+        store_active_account(acc);
+        Ok(out)
+    })
+    .await
+}
+
 #[tauri::command]
 async fn ms_device_finish(device_code: String, expires_in: u64, interval: u64) -> R<Value> {
     blocking(move || finish_microsoft_login(device_code, expires_in, interval)).await
@@ -817,6 +880,11 @@ pub fn run() {
             open_external,
             install_app_update,
             start_microsoft_device_login,
+            get_available_mc_versions,
+            ms_auth_begin,
+            ms_auth_complete,
+            login_offline,
+            login_elyby,
             engine::live_snapshot,
             engine::live_apply,
             engine::live_cancel_batch,

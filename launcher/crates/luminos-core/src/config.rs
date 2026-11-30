@@ -9,6 +9,8 @@ pub struct Settings {
     /// Max heap for the game in MiB.
     pub memory_mb: u32,
     pub java_path: Option<String>,
+    /// Azure application (client) id for Microsoft sign-in, when the build does not embed one.
+    pub ms_client_id: Option<String>,
     pub jvm_args: String,
     pub reduce_motion: bool,
     pub dither_background: bool,
@@ -40,6 +42,7 @@ impl Default for Settings {
             setup_done: false,
             memory_mb: 2048, // safe default; launch also clamps to free RAM (memguard.rs)
             java_path: None,
+            ms_client_id: None,
             jvm_args: String::new(), // empty = auto (see jvmflags.rs)
             reduce_motion: false,
             dither_background: true,

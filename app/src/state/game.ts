@@ -21,14 +21,24 @@ export type GameState = {
   msgSeq: number;
   progress: LaunchProgress | null;
   crash: LaunchCrash | null;
+  /** The launch was refused or failed: the exact reason, shown in the launch bar with Copy and Repair & Retry. */
+  launchError: string | null;
+  /** Last lines of launcher and game output, newest last (the live log drawer). */
+  log: string[];
+  /** ms epoch when the game window opened, for the session timer. */
+  startedAt: number | null;
 };
 
-let state: GameState = { status: "idle", pid: null, stage: "", fraction: 0, message: "", msgSeq: 0, progress: null, crash: null };
+let state: GameState = { status: "idle", pid: null, stage: "", fraction: 0, message: "", msgSeq: 0, progress: null, crash: null, launchError: null, log: [], startedAt: null };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 function set(p: Partial<GameState>) {
   const prev = state.status;
   state = { ...state, ...p };
+  if (p.status === "running" && prev !== "running") state.startedAt = Date.now();
+  if (state.status === "idle") state.startedAt = null;
+  const line = p.progress?.logLine;
+  if (line && line !== state.log[state.log.length - 1]) state.log = [...state.log, line].slice(-60);
   if (prev === "running" && state.status === "idle") void pullGameConfig(); // in-game toggles come back into the launcher
   emit();
   syncPoll();
@@ -49,7 +59,14 @@ let started = false;
 export async function startGameWatch() {
   // Screenshot-only: ?demo=launching shows the launch panel mid-way in a plain browser, never inside the desktop app.
   if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=launching")) {
-    set({ status: "preparing", progress: { stage: "4. Provisioning Sodium & Performance Stack", percent: 65, detail: "Syncing performance stack: Sodium, Lithium, FerriteCore, ImmediatelyFast ready", stepIndex: 4, totalSteps: 6, logLine: "[main/INFO] (FabricLoader) Loading 52 mods" } });
+    set({ status: "preparing", log: ["[luminos] Java 25 ready (java-runtime-epsilon)", "[luminos] Verifying Minecraft 26.3 client and assets (42%)", "[luminos] Extracting LWJGL natives", "[luminos] Installing Fabric Loader 0.20.1 and performance mods"], progress: { stage: "4/6: Installing Fabric & Performance Mods", percent: 65, detail: "Sodium, Lithium, FerriteCore, ImmediatelyFast ready", stepIndex: 4, totalSteps: 6, logLine: "[main/INFO] (FabricLoader) Loading 27 mods" } });
+  }
+  // Screenshot-only (plain browser, never in the desktop app): the running and the launch-error states.
+  if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=running")) {
+    set({ status: "running", pid: 4242, startedAt: Date.now() - 754000, log: ["[12:04:11] [main/INFO]: Loading Minecraft 26.3 with Fabric Loader 0.20.1", "[12:04:13] [main/INFO]: Loading 27 mods", "[12:04:19] [Render thread/INFO]: Backend library: LWJGL version 3.4.0", "[12:04:22] [Render thread/INFO]: Reloading ResourceManager: vanilla, fabric-api, luminos-client"] });
+  }
+  if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=error")) {
+    set({ status: "idle", launchError: "Java 25 could not be downloaded: api.adoptium.net did not answer (os error 10060). Check your connection, then use Repair & Retry.", log: ["[luminos] Checking Java runtime for Minecraft 26.3", "[luminos] Downloading Java 25 (java-runtime-epsilon)…", "[luminos] error: connection timed out"] });
   }
   if (started || !isTauri()) return;
   started = true;
@@ -58,7 +75,7 @@ export async function startGameWatch() {
     const p = e.payload ?? {};
     if (p.status === "crashed") {
       // The game died before its window opened: back to idle, with the real log for the diagnostic dialog.
-      set({ status: "idle", pid: null, stage: "", fraction: 0, progress: null, crash: { exitCode: p.exitCode ?? null, errorLog: String(p.errorLog ?? "") } });
+      set({ status: "idle", pid: null, stage: "", fraction: 0, progress: null, crash: { exitCode: p.exitCode ?? null, errorLog: String(p.errorLog ?? "") }, launchError: p.exitCode != null ? `Minecraft exited with code ${p.exitCode} before its window opened.` : "The launch stopped before the game could start." });
       return;
     }
     set({ status: p.status ?? "idle", pid: p.pid ?? null, stage: p.status === "idle" ? "" : state.stage, fraction: 0, progress: p.status === "preparing" ? state.progress : null });
@@ -73,7 +90,7 @@ export async function startGameWatch() {
     if (p.phase === "preparing") set({ status: state.status === "idle" ? "preparing" : state.status, stage: p.stage ?? "", fraction: p.fraction ?? 0 });
     else if (p.phase === "client" && p.client && !p.client.ok) say(String(p.client.note ?? "The Luminos Client could not be installed."));
     else if (p.phase === "notice") say(String(p.note ?? ""));
-    else if (p.phase === "failed") { set({ status: "idle", pid: null, stage: "", progress: null }); if (!state.crash) say(`Could not start Minecraft: ${p.error ?? "unknown error"}`); }
+    else if (p.phase === "failed") { set({ status: "idle", pid: null, stage: "", progress: null, launchError: String(p.error ?? "unknown error") }); }
     else if (p.phase === "running") set({ status: "running", pid: p.pid ?? state.pid, progress: null });
     else if (p.phase === "exited") set({ status: "idle", pid: null, stage: "", progress: null });
   });
@@ -82,14 +99,18 @@ export async function startGameWatch() {
 }
 
 export const useGame = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state);
-export const markPreparing = () => set({ status: "preparing", stage: "Starting…", crash: null, progress: { stage: "1. Checking Java Runtime", percent: 2, detail: "Starting the launch…", stepIndex: 1, totalSteps: 6 } });
+export const markPreparing = () => set({ status: "preparing", stage: "Starting…", crash: null, launchError: null, log: [], progress: { stage: "1. Checking Java Runtime", percent: 2, detail: "Starting the launch…", stepIndex: 1, totalSteps: 6 } });
 export const markIdle = () => set({ status: "idle", pid: null, stage: "", progress: null });
 export const dismissCrash = () => set({ crash: null });
+export const dismissLaunchError = () => set({ launchError: null, crash: null });
+/** A launch that could not start: back to idle, with the exact reason kept in the launch bar. */
+export const markFailed = (message: string) => set({ status: "idle", pid: null, stage: "", progress: null, launchError: message });
 export const notify = say;
 
 /** Kills the Java process (or cancels a launch that is still downloading) and puts the button back to Launch Game at once. */
 export async function stopGame() {
   markIdle();
+  set({ launchError: null });
   await safeInvoke("stop_game", {}, null);
 }
 export async function quitLauncher() { await safeInvoke("quit_launcher", {}, null); }
