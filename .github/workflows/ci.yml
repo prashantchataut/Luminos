@@ -31,15 +31,20 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: launcher
-      - run: cargo fmt --all -- --check
+      - shell: bash
+        run: cargo fmt --all -- --check
         continue-on-error: true
       # `tee` so the compiler output survives as an artifact: the blob host that serves job logs is not reachable
       # from every sandbox, and an artifact can be downloaded from the API anywhere.
-      - run: cargo clippy --workspace --all-targets 2>&1 | tee /tmp/clippy.txt
-      - run: cargo test --workspace 2>&1 | tee /tmp/test.txt
-      - run: cargo build --release -p luminos-app 2>&1 | tee /tmp/build.txt
+      - shell: bash
+        run: cargo clippy --workspace --all-targets 2>&1 | tee /tmp/clippy.txt
+      - shell: bash
+        run: cargo test --workspace 2>&1 | tee /tmp/test.txt
+      - shell: bash
+        run: cargo build --release -p luminos-app 2>&1 | tee /tmp/build.txt
       - name: Render screenshots
         if: matrix.os == 'ubuntu-latest'
+        shell: bash
         run: cargo run -p luminos-app --release --bin luminos-shots -- ../docs/screenshots 2>&1 | tee /tmp/shots.txt
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
@@ -74,7 +79,10 @@ jobs:
               [ -f "$f" ] || continue
               echo "**$(basename "$f")** (last 45 lines)"
               echo '```'
-              sed -r "s/\x1b\\[[0-9;]*m//g" "$f" | grep -nE "^error|^warning: unused|error\[E|^ *--> |^ *[0-9]+ \||^ *= " | head -70
+              sed -r "s/\x1b\\[[0-9;]*m//g" "$f" > /tmp/plain.txt
+              grep -nE "^error|^warning: |error\[E|^ *--> |^ *[0-9]+ \||^ *= |^help: " /tmp/plain.txt | head -60
+              echo "..."
+              tail -25 /tmp/plain.txt
               echo '```'
             done
             echo "_Automated: the raw tail of the build output, posted because the job log is not reachable from every client._"
