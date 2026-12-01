@@ -8,6 +8,11 @@ on:
   push:
     branches: [main, "arena/**"]
   workflow_dispatch:
+env:
+  # Plain text: every report below is grepped, and ANSI escapes break ^error / ^ *--> anchors.
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
 jobs:
   rust:
     strategy:
@@ -61,7 +66,7 @@ jobs:
             for f in /tmp/engine.txt /tmp/tauri-check.txt /tmp/tauri-test.txt; do
               [ -f "$f" ] || continue
               echo "== $(basename "$f") =="
-              grep -nE "^error|error\[E|^ *--> |^ *[0-9]+ \||^ *= |^\s+[A-Za-z].*expected" "$f" | head -70
+              sed -r "s/\x1b\\[[0-9;]*m//g" "$f" | grep -nE "^error|error\[E|^ *--> |^ *[0-9]+ \||^ *= |^\s+[A-Za-z].*expected" | head -70
             done
             echo '```'
           } > /tmp/body.md

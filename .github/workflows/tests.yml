@@ -7,6 +7,11 @@ on:
     branches: [main, "arena/**"]
   pull_request:
 
+env:
+  # Plain text: every report below is grepped, and ANSI escapes break ^error / ^ *--> anchors.
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
 jobs:
   rust:
     strategy:
@@ -41,7 +46,7 @@ jobs:
             grep -E "FAILED|failures:|panicked at|error\[|error:" "../test-report-${OS_NAME}.txt" | head -50
             echo
             echo "--- tail ---"
-            tail -30 "../test-report-${OS_NAME}.txt"
+            sed -r "s/\x1b\\[[0-9;]*m//g" "../test-report-${OS_NAME}.txt" | tail -30
             echo '```'
           } > /tmp/body.md
           PR="${{ github.event.pull_request.number }}"

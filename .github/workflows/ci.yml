@@ -8,6 +8,11 @@ on:
   workflow_dispatch:
   pull_request:
 
+env:
+  # Plain text: every report below is grepped, and ANSI escapes break ^error / ^ *--> anchors.
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
 jobs:
   rust:
     strategy:
@@ -69,7 +74,7 @@ jobs:
               [ -f "$f" ] || continue
               echo "**$(basename "$f")** (last 45 lines)"
               echo '```'
-              grep -nE "^error|^warning: unused|error\[E|^ *--> |^ *[0-9]+ \||^ *= " "$f" | head -70
+              sed -r "s/\x1b\\[[0-9;]*m//g" "$f" | grep -nE "^error|^warning: unused|error\[E|^ *--> |^ *[0-9]+ \||^ *= " | head -70
               echo '```'
             done
             echo "_Automated: the raw tail of the build output, posted because the job log is not reachable from every client._"
