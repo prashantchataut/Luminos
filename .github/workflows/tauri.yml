@@ -3,7 +3,7 @@ name: Tauri crate + engine (compiles on Windows and Linux)
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "arena/**"]
   workflow_dispatch:
 jobs:
   rust:
