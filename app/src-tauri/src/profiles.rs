@@ -21,7 +21,7 @@ fn fallback_version() -> String {
         .unwrap_or_else(|| "26.1.2".to_string())
 }
 
-fn profile_json(p: &Profile) -> Value {
+fn profile_value(p: &Profile) -> Value {
     let java = luminos_core::repair::java_for_mc(&p.mc_version);
     json!({
         "id": p.id,
@@ -53,9 +53,9 @@ fn profile_json(p: &Profile) -> Value {
 
 fn store_json(s: &ProfileStore) -> Value {
     json!({
-        "profiles": s.profiles.iter().map(profile_json).collect::<Vec<_>>(),
+        "profiles": s.profiles.iter().map(profile_value).collect::<Vec<_>>(),
         "active": s.active,
-        "current": s.current().map(profile_json),
+        "current": s.current().map(profile_value),
         "ramMinMb": profiles::RAM_MIN_MB,
         "ramMaxMb": profiles::RAM_MAX_MB,
         "ramStepMb": profiles::RAM_STEP_MB,

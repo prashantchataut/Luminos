@@ -590,7 +590,7 @@ mod tests {
     #[test]
     fn a_profile_resolves_its_own_flags_first() {
         let (_g, dir) = home("flags");
-        let mut s = ProfileStore::load("26.1.2");
+        let s = ProfileStore::load("26.1.2");
         let mut p = s.get("competitive-pvp").cloned().unwrap();
         // The preset reaches the JVM when the profile has no custom flags.
         let f = p.flags("", 21);
