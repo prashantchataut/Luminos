@@ -14,7 +14,7 @@ mod engine;
 mod game;
 mod launch_watch;
 mod profiles;
-mod servers as server_cmds;
+mod servers;
 use serde_json::{json, Value};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -715,10 +715,9 @@ async fn builtin_skins() -> R<Value> {
     .await
 }
 
-#[tauri::command(rename_all = "camelCase")]
-async fn servers_list() -> R<Value> {
-    blocking(|| Ok(serde_json::to_value(servers::load()).map_err(err)?)).await
-}
+// `servers_list` used to read the old saved list. The Servers page now asks `servers_all` (pins and last-known rows),
+// so there is one command for one question instead of two that could disagree.
+
 
 #[tauri::command(rename_all = "camelCase")]
 async fn playtime_stats() -> R<Value> {
@@ -961,11 +960,11 @@ pub fn run() {
             profiles::profile_import,
             profiles::profile_json,
             profiles::profile_open_folder,
-            server_cmds::ping_servers,
-            server_cmds::servers_all,
-            server_cmds::pin_server,
-            server_cmds::quick_join_args,
-            server_cmds::quick_join_instance,
+            servers::ping_servers,
+            servers::servers_all,
+            servers::pin_server,
+            servers::quick_join_args,
+            servers::quick_join_instance,
             diagnostics::crash_doctor,
             diagnostics::crash_doctor_apply,
             sync_run,
@@ -975,7 +974,7 @@ pub fn run() {
             modrinth_search,
             install_mod,
             builtin_skins,
-            servers_list,
+
             playtime_stats,
             storage_areas,
             clear_cache,

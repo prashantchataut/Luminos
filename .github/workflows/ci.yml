@@ -103,6 +103,9 @@ jobs:
       - run: cargo test -p luminos-core --test network_audit_live -- --ignored --nocapture --test-threads=1
 
   trust:
+    permissions:
+      contents: read
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,9 +115,27 @@ jobs:
           workspaces: launcher
       - name: A5c - hosts.json must match the registry (privacy page cannot drift)
         working-directory: launcher
+        shell: bash
         run: |
           cargo run -q -p luminos-core --example hosts_json > /tmp/hosts.json
-          diff -u ../site/src/lib/hosts.json /tmp/hosts.json
+          diff -u ../site/src/lib/hosts.json /tmp/hosts.json || { cp /tmp/hosts.json ../hosts.new.json; false; }
+      - name: Why the privacy page drifted
+        if: failure() && (github.event_name == 'pull_request' || github.event_name == 'push')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "### trust: hosts.json no longer matches the registry"
+            echo
+            echo 'The registry is the source of truth; this is the diff the gate refused.'
+            echo '```diff'
+            diff -u site/src/lib/hosts.json hosts.new.json | head -120 || true
+            echo '```'
+          } > /tmp/body.md
+          PR="${{ github.event.pull_request.number }}"
+          [ -n "$PR" ] || PR=$(gh pr list --head "${GITHUB_REF_NAME}" --state open --json number -q '.[0].number')
+          [ -n "$PR" ] && gh pr comment "$PR" --body-file /tmp/body.md || true
       - name: B2 - icon set tests (size, palette, uniqueness, determinism)
         run: |
           python3 tools/test_icons.py
