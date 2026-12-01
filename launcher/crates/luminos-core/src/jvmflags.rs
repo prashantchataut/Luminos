@@ -20,7 +20,11 @@ const AIKAR: &str = "-XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMill
 const ZGC: &str = "-XX:+UseZGC -XX:+ZGenerational -XX:+DisableExplicitGC";
 
 /// A one-click flag set a profile can carry. The names are the ones the launcher shows; `flags()` is what reaches the JVM.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///
+/// Serde uses the same spellings `id()` and `parse()` use, so a profile written by this launcher can be read back by
+/// it (and by a human), instead of depending on the variant name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum FlagPreset {
     /// The Luminos default: balanced G1, no experimental flags.
     Balanced,

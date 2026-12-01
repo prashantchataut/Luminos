@@ -103,13 +103,16 @@ pub struct VerifyReport {
 /// download leaves exactly that) and a library jar that is not a zip. Hash comparisons against Mojang's
 /// manifest happen in `launch::prepare`, which is what the retry runs.
 pub fn scan_install(root: &Path) -> VerifyReport {
-    let mut r = VerifyReport::default();
-    let walk = |dir: &Path, counter: &mut usize, bad: &mut Vec<String>, natives: &mut Vec<String>, what: &str| {
+    // A recursive `fn`, not a closure: a closure bound with `let` cannot call itself - inside its own body the name
+    // is not in scope yet.
+    // `_natives` is carried, never written here: `VerifyReport::missing_natives` is filled by the native-library
+    // scan, and both lists travel in one report.
+    fn walk(dir: &Path, counter: &mut usize, bad: &mut Vec<String>, _natives: &mut Vec<String>, what: &str) {
         let Ok(rd) = fs::read_dir(dir) else { return };
         for e in rd.flatten() {
             let p = e.path();
             if p.is_dir() {
-                walk(&p, counter, bad, natives, what);
+                walk(&p, counter, bad, _natives, what);
                 continue;
             }
             *counter += 1;
@@ -131,7 +134,8 @@ pub fn scan_install(root: &Path) -> VerifyReport {
                 }
             }
         }
-    };
+    }
+    let mut r = VerifyReport::default();
     let libs = root.join("libraries");
     let assets = root.join("assets").join("objects");
     walk(&libs, &mut r.libraries, &mut r.bad, &mut r.missing_natives, "libraries");
