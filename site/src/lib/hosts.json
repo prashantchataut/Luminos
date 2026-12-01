@@ -242,6 +242,54 @@
       "required_to_play": false,
       "sends": "Only when you add an Ely.by account: the username and password you type, sent over HTTPS to Ely.by.",
       "category_label": "Sign-in"
+    },
+    {
+      "host": "*",
+      "purpose": "Any server address you add yourself, pinged only because you pinned it",
+      "category": "servers",
+      "required_to_play": false,
+      "sends": "A Server List Ping to that one address, from this PC, on the port you typed.",
+      "category_label": "Game servers"
+    },
+    {
+      "host": "mc.hypixel.net",
+      "purpose": "Server List Ping for the Hypixel row on the Servers page",
+      "category": "servers",
+      "required_to_play": false,
+      "sends": "A Server List Ping from this PC to mc.hypixel.net: the version you selected and a random session id, never your account.",
+      "category_label": "Game servers"
+    },
+    {
+      "host": "play.mccisland.net",
+      "purpose": "Server List Ping for the MCC Island row on the Servers page",
+      "category": "servers",
+      "required_to_play": false,
+      "sends": "A Server List Ping from this PC to play.mccisland.net: the version you selected and a random session id, never your account.",
+      "category_label": "Game servers"
+    },
+    {
+      "host": "hoplite.gg",
+      "purpose": "Server List Ping for the Hoplite row on the Servers page",
+      "category": "servers",
+      "required_to_play": false,
+      "sends": "A Server List Ping from this PC to hoplite.gg: the version you selected and a random session id, never your account.",
+      "category_label": "Game servers"
+    },
+    {
+      "host": "play.wynncraft.com",
+      "purpose": "Server List Ping for the Wynncraft row on the Servers page",
+      "category": "servers",
+      "required_to_play": false,
+      "sends": "A Server List Ping from this PC to play.wynncraft.com: the version you selected and a random session id, never your account.",
+      "category_label": "Game servers"
+    },
+    {
+      "host": "play.cubecraft.net",
+      "purpose": "Server List Ping for the CubeCraft row on the Servers page",
+      "category": "servers",
+      "required_to_play": false,
+      "sends": "A Server List Ping from this PC to play.cubecraft.net: the version you selected and a random session id, never your account.",
+      "category_label": "Game servers"
     }
   ]
 }

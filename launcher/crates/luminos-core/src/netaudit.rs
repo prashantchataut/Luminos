@@ -2,7 +2,7 @@
 //! has switched it off.
 //!
 //! * `http.rs` calls [`check`] before **every hop** (redirects included), so a host that is not in
-//!   [`REGISTRY`] is refused at runtime, and a host the user disabled is refused too.
+//!   [`REGISTRY`] (plus the generated game-server rules) is refused at runtime, and a host the user disabled is refused too.
 //! * The UI ("Network activity") renders the registry, the toggles and the live [`activity`] log.
 //! * The website's /privacy page is generated from [`registry_json`] (see `examples/hosts_json.rs`),
 //!   so the page cannot drift from what the code does.
@@ -27,6 +27,8 @@ pub enum Category {
     Accounts,
     /// Skin lookups the user asks for.
     Skins,
+    /// The game servers the player pins or joins (a Server List Ping from this machine).
+    Servers,
     /// News and Luminos' own update / directory files.
     Luminos,
 }
@@ -38,6 +40,7 @@ impl Category {
             Category::Content => "Mods & packs",
             Category::Accounts => "Sign-in",
             Category::Skins => "Skins",
+            Category::Servers => "Game servers",
             Category::Luminos => "News & updates",
         }
     }
@@ -106,6 +109,10 @@ pub const REGISTRY: &[HostRule] = &[
     rule("sessionserver.mojang.com", "Read that player's current skin address", Category::Skins, false, "The UUID of the player you looked up."),
     rule("textures.minecraft.net", "Download the skin PNG you chose to copy", Category::Skins, false, "Nothing about you."),
     rule("authserver.ely.by", "Ely.by sign-in (authlib-injector)", Category::Accounts, false, "Only when you add an Ely.by account: the username and password you type, sent over HTTPS to Ely.by."),
+    // The Servers page pings these from the launcher itself (a Server List Ping, port 25565/TCP). They are listed
+    // because "which servers does the launcher talk to without being asked" must be answerable - and they are
+    // generated from `servers::SHOWCASE`, so a server added to the Servers page cannot leave this page behind.
+    rule("*", "Any server address you add yourself, pinged only because you pinned it", Category::Servers, false, "A Server List Ping to that one address, from this PC, on the port you typed."),
 ];
 
 #[derive(Clone, Debug, Serialize)]
@@ -167,7 +174,7 @@ pub fn is_loopback(host: &str) -> bool {
 
 /// Registry entry covering `host`, if any.
 pub fn lookup(host: &str) -> Option<&'static HostRule> {
-    REGISTRY.iter().find(|r| match r.host.strip_prefix("*.") {
+    full_registry().iter().find(|r| match r.host.strip_prefix("*.") {
         Some(suffix) => host.len() > suffix.len() + 1 && host.ends_with(&format!(".{suffix}")),
         None => r.host == host,
     })
@@ -266,6 +273,42 @@ pub fn clear_activity() {
 }
 
 /// The registry as pretty JSON: the single source for the website's /privacy page.
+/// The Server List Ping rules, one per showcase server, generated from the list the Servers page draws.
+///
+/// `HostRule` holds `&'static str`, and these two strings are built per row. The whole registry is built once
+/// (`full_registry`), so each string is leaked exactly once for the life of the process - bounded, and simpler than
+/// giving `HostRule` two string types.
+fn server_rules() -> impl Iterator<Item = HostRule> {
+    crate::servers::SHOWCASE.iter().map(|(name, address, _)| {
+        let purpose: &'static str =
+            Box::leak(format!("Server List Ping for the {name} row on the Servers page").into_boxed_str());
+        let sends: &'static str = Box::leak(
+            format!("A Server List Ping from this PC to {address}: the version you selected and a random session id, never your account.")
+                .into_boxed_str(),
+        );
+        HostRule { host: address, purpose, category: Category::Servers, required_to_play: false, sends }
+    })
+}
+
+/// The whole registry: the hand-written rules, one generated rule per showcase server, and the catch-all for a
+/// server the player adds themselves. Built once; `check`, `lookup` and the website's `hosts.json` all read this.
+pub fn full_registry() -> &'static [HostRule] {
+    static FULL: OnceLock<Vec<HostRule>> = OnceLock::new();
+    FULL.get_or_init(|| {
+        const STAR: HostRule = HostRule {
+            host: "*",
+            purpose: "Any server address you add yourself, pinged only because you pinned it",
+            category: Category::Servers,
+            required_to_play: false,
+            sends: "A Server List Ping to that one address, from this PC, on the port you typed.",
+        };
+        let mut v: Vec<HostRule> = REGISTRY.to_vec();
+        v.extend(server_rules());
+        v.push(STAR);
+        v
+    })
+}
+
 pub fn registry_json() -> String {
     #[derive(Serialize)]
     struct Out<'a> {
@@ -285,7 +328,7 @@ pub fn registry_json() -> String {
             "luminos-core/src/netaudit.rs (cargo run -p luminos-core --example hosts_json)",
         analytics: "none: Luminos contains no analytics or telemetry code and no host for it",
         ads: "none",
-        hosts: REGISTRY
+        hosts: full_registry()
             .iter()
             .map(|r| Row {
                 rule: *r,
@@ -370,7 +413,7 @@ mod tests {
             "bugsnag",
         ];
         let mut seen = HashSet::new();
-        for r in REGISTRY {
+        for r in full_registry() {
             assert!(seen.insert(r.host), "duplicate host {}", r.host);
             assert!(
                 r.purpose.len() > 12 && r.sends.len() > 12,
@@ -390,7 +433,19 @@ mod tests {
     #[test]
     fn registry_json_is_valid_and_complete() {
         let v: serde_json::Value = serde_json::from_str(&registry_json()).unwrap();
-        assert_eq!(v["hosts"].as_array().unwrap().len(), REGISTRY.len());
+        assert_eq!(v["hosts"].as_array().unwrap().len(), full_registry().len());
+        // Every showcase server on the Servers page is answerable on the privacy page, and vice versa: the two lists
+        // are one list.
+        let described: Vec<&str> = v["hosts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|h| h["category_label"] == "Game servers")
+            .map(|h| h["host"].as_str().unwrap())
+            .collect();
+        for (name, address, _) in crate::servers::SHOWCASE {
+            assert!(described.contains(address), "{name} ({address}) is pinged but not in the registry");
+        }
         assert_eq!(v["hosts"][0]["category_label"], "Game files");
     }
 }

@@ -1,4 +1,7 @@
 name: tests
+permissions:
+  contents: read
+  pull-requests: write
 on:
   push:
     branches: [main, "arena/**"]
@@ -19,7 +22,28 @@ jobs:
       - name: cargo test (core, auth, app)
         working-directory: launcher
         shell: bash
-        run: cargo test --workspace 2>&1 | tee ../test-report-${{ matrix.os }}.txt
+        # `set -o pipefail`: without it the pipe to `tee` reports tee's success, so this step could stay green while
+        # the tests failed - and the failing test names never reached the pull request.
+        run: |
+          set -o pipefail
+          cargo test --workspace 2>&1 | tee ../test-report-${{ matrix.os }}.txt
+      - name: The failing test names, on the pull request
+        if: failure() && (github.event_name == 'pull_request' || github.event_name == 'push')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OS_NAME: ${{ matrix.os }}
+        run: |
+          {
+            echo "### cargo test (${OS_NAME}): failures"
+            echo
+            echo '```'
+            grep -E "^test .* FAILED|^failures:|^ *panicked at|^---- .* stdout ----|^\s+left:|^\s+right:" "../test-report-${OS_NAME}.txt" | head -60
+            echo '```'
+          } > /tmp/body.md
+          PR="${{ github.event.pull_request.number }}"
+          [ -n "$PR" ] || PR=$(gh pr list --head "${GITHUB_REF_NAME}" --state open --json number -q '.[0].number')
+          [ -n "$PR" ] && gh pr comment "$PR" --body-file /tmp/body.md || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
