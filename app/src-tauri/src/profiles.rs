@@ -102,7 +102,11 @@ pub async fn profile_save(patch: Value, version: Option<String>) -> R<Value> {
         str_field("description", &mut p.description);
         str_field("mc", &mut p.mc_version);
         str_field("jvmArgs", &mut p.jvm_args);
-        str_field("basedOn", &mut p.based_on);
+        // `based_on` is Option<String> in the engine and the UI sends `basedOn: string | null`, so an explicit
+        // empty value or null clears the link instead of storing "".
+        if let Some(v) = patch.get("basedOn") {
+            p.based_on = v.as_str().filter(|v| !v.is_empty()).map(str::to_string);
+        }
         if let Some(mb) = patch.get("memoryMb").and_then(|v| v.as_u64()) {
             p.memory_mb = profiles::clamp_ram(mb as u32);
         }
@@ -208,8 +212,8 @@ pub async fn profile_export(id: String, version: Option<String>) -> R<Value> {
         let p = store.get(&id).ok_or_else(|| "That profile no longer exists".to_string())?;
         let dir = documents_dir();
         let path = dir.join(format!("{}.json", safe_file_name(&p.name)));
-        profiles::export_to(p, &path)?;
-        Ok(json!({ "path": path.display().to_string(), "json": profiles::export_json(p)? }))
+        profiles::export_to(p, &path).map_err(err)?;
+        Ok(json!({ "path": path.display().to_string(), "json": profiles::export_json(p).map_err(err)? }))
     })
     .await
 }
@@ -219,7 +223,7 @@ pub async fn profile_export(id: String, version: Option<String>) -> R<Value> {
 pub async fn profile_import(text: String, version: Option<String>) -> R<Value> {
     blocking(move || {
         let fb = version.unwrap_or_else(fallback_version);
-        let p = profiles::import_json(&text, &fb)?;
+        let p = profiles::import_json(&text, &fb).map_err(err)?;
         let mut store = ProfileStore::load(&fb);
         let id = store.add(p, &fb);
         store.save().map_err(err)?;
