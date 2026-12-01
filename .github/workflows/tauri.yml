@@ -67,7 +67,7 @@ jobs:
               [ -f "$f" ] || continue
               echo "== $(basename "$f") =="
               sed -r "s/\x1b\\[[0-9;]*m//g" "$f" > /tmp/plain.txt
-              grep -nE "^error|error\[E|^ *--> |^ *[0-9]+ \||^ *= |^help: " /tmp/plain.txt | head -60
+              grep -m 60 -nE "^error|error\[E|^ *--> |^ *[0-9]+ \||^ *= |^help: " /tmp/plain.txt
               echo "..."
               tail -25 /tmp/plain.txt
             done

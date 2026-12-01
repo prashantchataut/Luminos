@@ -45,7 +45,7 @@ jobs:
             echo "### cargo test (${OS_NAME}): failures"
             echo
             echo '```'
-            grep -E "FAILED|failures:|panicked at|error\[|error:" "${GITHUB_WORKSPACE}/launcher/test-report-${OS_NAME}.txt" | head -50
+            grep -m 50 -E "FAILED|failures:|panicked at|error\[|error:" "${GITHUB_WORKSPACE}/launcher/test-report-${OS_NAME}.txt"
             echo
             echo "--- tail ---"
             sed -r "s/\x1b\\[[0-9;]*m//g" "${GITHUB_WORKSPACE}/launcher/test-report-${OS_NAME}.txt" | tail -30

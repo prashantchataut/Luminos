@@ -80,7 +80,7 @@ jobs:
               echo "**$(basename "$f")** (last 45 lines)"
               echo '```'
               sed -r "s/\x1b\\[[0-9;]*m//g" "$f" > /tmp/plain.txt
-              grep -nE "^error|^warning: |error\[E|^ *--> |^ *[0-9]+ \||^ *= |^help: " /tmp/plain.txt | head -60
+              grep -m 60 -nE "^error|^warning: |error\[E|^ *--> |^ *[0-9]+ \||^ *= |^help: " /tmp/plain.txt
               echo "..."
               tail -25 /tmp/plain.txt
               echo '```'
