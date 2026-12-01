@@ -71,38 +71,58 @@ export default function Servers({ go }: { go: (r: string) => void }) {
       />
 
       <div className="grid gap-6 items-start" style={{ gridTemplateColumns: "minmax(0,1fr) 300px" }}>
+        {/* A real table: one header row, one row per server, and every cell in a column that lines up. The name and
+            the address are never cut - only the free-text MOTD gets truncated, and it carries its own title. */}
         <div className="rounded-[14px] overflow-hidden" style={{ background: "var(--surface)" }}>
-          <div className="flex items-center gap-3 px-5 h-[38px] text-[11.5px]" style={{ color: "var(--mute)", borderBottom: "1px solid var(--line)" }}>
-            <span className="w-[9px]" /><span className="flex-1">Server{!srv.live && <span className="ml-2" style={{ opacity: 0.75 }}>· live statuses need the desktop app</span>}</span><span className="w-[104px] text-right">Players</span><span className="w-[84px] text-right">Ping</span><span className="w-[76px] text-right">Actions</span>
-          </div>
-          {srv.list.map((s, i) => (
-            <div key={s.address} className="flex items-center gap-3 px-5 h-[62px] t" style={{ borderBottom: i === srv.list.length - 1 ? "none" : "1px solid var(--line)" }}>
-              {/* A server's own tile: its initial on a colour derived from nothing but the name, so it is the same
-                  mark on every launch and never pretends to be a logo we do not have. */}
-              <span aria-hidden className="w-[32px] h-[32px] rounded-[9px] grid place-items-center shrink-0 text-[13px] font-semibold"
-                style={{ background: `hsl(${hue(s.name)} 34% 22%)`, color: `hsl(${hue(s.name)} 70% 82%)` }}>{s.name.slice(0, 1)}</span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[13.5px] font-medium truncate">{s.name}</span>
-                  {s.pinned && <span className="text-[10.5px] px-1.5 h-[18px] grid place-items-center rounded-full shrink-0" style={{ background: "color-mix(in srgb, var(--accent) 16%, transparent)", color: "var(--accent-text)" }}>pinned</span>}
-                </div>
-                <div className="text-[12px] truncate" style={{ color: "var(--mute)" }}>{s.state === "online" ? (s.motd || s.version) : s.state === "unchecked" ? s.why : (s.note || "No answer")} <span className="mono">· {s.address}</span></div>
-              </div>
-              <span className="w-[104px] text-right text-[12.5px] num">{s.state === "online" ? `${fmtPop(s.online)} / ${fmtPop(s.max)}` : "—"}</span>
-              <span className="w-[84px] text-right text-[12.5px] num" style={{ color: s.latency != null && s.latency > 150 ? "var(--warn, #E5A663)" : "var(--fg)" }}>{s.latency != null ? `${s.latency} ms` : "—"}</span>
-              <div className="w-[76px] flex items-center justify-end gap-1">
-                <button onClick={() => void pin(s.address, !s.pinned)} aria-label={s.pinned ? `Unpin ${s.name}` : `Pin ${s.name}`} aria-pressed={s.pinned} className="grid place-items-center w-[30px] h-[30px] rounded-full t hover:bg-white/8" style={{ color: s.pinned ? "var(--accent-text)" : "var(--mute)" }}><Icon n="star" s={14} fill={s.pinned} /></button>
-                {s.state === "online" ? (
-                  <button onClick={() => void join(s)} aria-label={`Join ${s.name}`} disabled={g.status !== "idle"} className="grid place-items-center w-[30px] h-[30px] rounded-full t hover:bg-white/8"><Icon n="play" s={11} fill /></button>
-                ) : s.state === "unchecked" ? (
-                  /* The checked state is unknown, but the quick-play arguments are not: the join itself is engine work. */
-                  <button onClick={() => setToast(`Quick play starts ${s.name} in the desktop app, with --quickPlayMultiplayer on 1.20+ or --server on older builds.`)} aria-label={`Quick play ${s.name}`} className="grid place-items-center w-[30px] h-[30px] rounded-full t hover:bg-white/8"><Icon n="play" s={11} fill /></button>
-                ) : (
-                  <button onClick={() => void refreshServers()} aria-label={`Retry ${s.name}`} className="grid place-items-center w-[30px] h-[30px] rounded-full t hover:bg-white/8"><Icon n="reset" s={13} /></button>
-                )}
-              </div>
-            </div>
-          ))}
+          <table className="w-full border-collapse" style={{ color: "var(--fg)" }}>
+            <thead>
+              <tr className="text-[11.5px]" style={{ color: "var(--mute)", borderBottom: "1px solid var(--line)" }}>
+                <th scope="col" className="text-left font-normal h-[38px] pl-5">Server</th>
+                <th scope="col" className="text-right font-normal h-[38px] w-[104px]">Players</th>
+                <th scope="col" className="text-right font-normal h-[38px] w-[84px]">Ping</th>
+                <th scope="col" className="text-right font-normal h-[38px] w-[92px] pr-5"><span className="sr-only">Actions</span><span aria-hidden>Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {srv.list.map((s, i) => (
+                <tr key={s.address} className="t" style={{ borderBottom: i === srv.list.length - 1 ? "none" : "1px solid var(--line)" }}>
+                  <th scope="row" className="text-left font-normal px-0 py-0">
+                    <div className="flex items-center gap-3 pl-5 h-[68px] min-w-0">
+                      {/* A server's own tile: its initial on a colour derived from nothing but the name, so it is
+                          the same mark on every launch and never pretends to be a logo we do not have. */}
+                      <span aria-hidden className="w-[32px] h-[32px] rounded-[9px] grid place-items-center shrink-0 text-[13px] font-semibold"
+                        style={{ background: `hsl(${hue(s.name)} 34% 22%)`, color: `hsl(${hue(s.name)} 70% 82%)` }}>{s.name.slice(0, 1)}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline gap-2 min-w-0">
+                          <span className="text-[13.5px] font-medium whitespace-nowrap">{s.name}</span>
+                          {s.pinned && <span className="text-[10.5px] px-1.5 h-[18px] grid place-items-center rounded-full shrink-0" style={{ background: "color-mix(in srgb, var(--accent) 16%, transparent)", color: "var(--accent-text)" }}>pinned</span>}
+                          <span className="mono text-[11.5px] truncate" style={{ color: "var(--mute)" }}>{s.address}</span>
+                        </div>
+                        <div className="text-[12px] truncate" title={s.state === "online" ? (s.motd || s.version) : s.state === "unchecked" ? s.why : (s.note || "No answer")} style={{ color: "var(--mute)" }}>
+                          {s.state === "online" ? (s.motd || s.version) : s.state === "unchecked" ? s.why : (s.note || "No answer")}
+                        </div>
+                      </div>
+                    </div>
+                  </th>
+                  <td className="text-right text-[12.5px] num w-[104px]">{s.state === "online" ? `${fmtPop(s.online)} / ${fmtPop(s.max)}` : "—"}</td>
+                  <td className="text-right text-[12.5px] num w-[84px]" style={{ color: s.latency != null && s.latency > 150 ? "var(--warn, #E5A663)" : "var(--fg)" }}>{s.latency != null ? `${s.latency} ms` : "—"}</td>
+                  <td className="w-[92px] pr-5">
+                    <div className="flex items-center justify-end gap-1">
+                      <button onClick={() => void pin(s.address, !s.pinned)} aria-label={s.pinned ? `Unpin ${s.name}` : `Pin ${s.name}`} aria-pressed={s.pinned} className="grid place-items-center w-[30px] h-[30px] rounded-full t hover:bg-white/8" style={{ color: s.pinned ? "var(--accent-text)" : "var(--mute)" }}><Icon n="star" s={14} fill={s.pinned} /></button>
+                      {s.state === "online" ? (
+                        <button onClick={() => void join(s)} aria-label={`Join ${s.name}`} disabled={g.status !== "idle"} className="grid place-items-center w-[30px] h-[30px] rounded-full t hover:bg-white/8"><Icon n="play" s={11} fill /></button>
+                      ) : s.state === "unchecked" ? (
+                        /* The checked state is unknown, but the quick-play arguments are not: the join itself is engine work. */
+                        <button onClick={() => setToast(`Quick play starts ${s.name} in the desktop app, with --quickPlayMultiplayer on 1.20+ or --server on older builds.`)} aria-label={`Quick play ${s.name}`} className="grid place-items-center w-[30px] h-[30px] rounded-full t hover:bg-white/8"><Icon n="play" s={11} fill /></button>
+                      ) : (
+                        <button onClick={() => void refreshServers()} aria-label={`Retry ${s.name}`} className="grid place-items-center w-[30px] h-[30px] rounded-full t hover:bg-white/8"><Icon n="reset" s={13} /></button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
         {/* The right column: what Quick Play will actually do, in the words of the arguments it passes. */}

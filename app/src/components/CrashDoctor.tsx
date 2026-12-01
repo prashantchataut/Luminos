@@ -93,7 +93,9 @@ export function CrashDoctorCard({ instanceId, onRetry, compact = false }: { inst
     const r = await applyFix(f, instanceId, doc?.instance ? undefined : undefined);
     setBusy(false);
     setSaid(r ? (r.outcome.retry ? `${r.outcome.summary} Starting the game again…` : r.outcome.summary) : "That repair could not run. The report below has the full reason.");
-    if (r?.outcome.retry && onRetry) onRetry();
+    // No automatic retry here: the launch-error bar above already carries the retry, and a second launch fired from
+    // this card while that bar is up would start the game twice.
+    void onRetry;
   };
 
   return (
@@ -107,8 +109,12 @@ export function CrashDoctorCard({ instanceId, onRetry, compact = false }: { inst
           </p>
           {findings[0] && !compact && <p className="m-0 mt-1 text-[12px] leading-snug" style={{ color: "var(--mute)" }}>{findings[0].detail}</p>}
         </div>
+        {/* One primary action per view. While the launch-error bar is on screen it owns "Repair & Retry Launch",
+            which fails the launch again if the cause is untouched; here the repair runs alone, and the card says
+            what happens next in its own sentence. */}
         {findings[0]?.action && (
-          <button onClick={() => void run(findings[0])} disabled={busy} className="btn-primary shrink-0 !h-[34px] !text-[12.5px]">
+          <button onClick={() => void run(findings[0])} disabled={busy}
+            className={onRetry ? "pill shrink-0 !h-[34px] !text-[12.5px]" : "btn-primary shrink-0 !h-[34px] !text-[12.5px]"}>
             {busy ? "Repairing…" : findings[0].action.label}
           </button>
         )}

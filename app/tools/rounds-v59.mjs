@@ -90,7 +90,7 @@ const SHOTS = [
   ["07-launcher-servers", "/#/servers", async (p) => {
     await p.waitForSelector("[data-testid=page-servers]"); await p.waitForTimeout(1000);
     const t = await p.innerText("[data-testid=page-servers]");
-    for (const k of ["Hypixel", "MCC Island", "Hoplite", "Wynncraft", "CubeCraft", "--quickPlayMultiplayer", "--server", "Players", "Ping", "live statuses need the desktop app"]) must(t.includes(k), "servers page missing: " + k);
+    for (const k of ["Hypixel", "MCC Island", "Hoplite", "Wynncraft", "CubeCraft", "--quickPlayMultiplayer", "--server", "Players", "Ping", "live ping runs in the desktop app"]) must(t.includes(k), "servers page missing: " + k);
     // No invented population: without the engine the page must not print a player count at all.
     must(!/\d+\.\d+k|18,?563|821 \/|1175 \//.test(t), "servers page shows a cached player count");
   }],
@@ -101,7 +101,16 @@ const SHOTS = [
     must(/Isolate and retry|Switch Java|Raise RAM/.test(t), "crash doctor offers no repair: " + t);
     must((await p.locator("[data-testid=home-doctor]").count()) === 1, "doctor card is not under the launch bar");
   }],
-  ["09-launcher-wardrobe-capes", "/#/cosmetics", async (p) => { await p.waitForTimeout(3500); }],
+  ["09-launcher-wardrobe-capes", "/#/cosmetics", async (p) => {
+    await p.waitForSelector("[aria-label='3D capes']"); await p.waitForTimeout(3500);
+    const t = await p.innerText("[aria-label='3D capes']");
+    for (const k of ["3D Capes", "Luminos Signature", "Select a cape to wear it right away"]) must(t.includes(k), "capes page missing: " + k);
+    // One primary action per view: equipping a cape is it, and a second filled primary would compete with it.
+    const primaries = await p.locator("[aria-label='3D capes'] button.btn-primary").count();
+    must(primaries <= 1, "capes page has " + primaries + " primary buttons");
+    const unequip = p.locator("[aria-label='3D capes'] button", { hasText: /^Unequip/ });
+    must((await unequip.count()) <= 1, "more than one unequip control");
+  }],
 ];
 
 // The in-game views are copied, not rendered here: 09 startup screen and 10 mod menu belong to the client.

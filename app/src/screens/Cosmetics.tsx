@@ -133,7 +133,7 @@ export default function Cosmetics() {
                 <input value={uname} onChange={(e) => setUname(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void sync()} placeholder="Minecraft username" aria-label="Minecraft username" maxLength={16} className={field} />
                 <div className="w-[108px] shrink-0"><Segmented<"mojang" | "ely"> label="Skin source" value={src} onChange={setSrc} items={[{ id: "mojang", label: "Mojang" }, { id: "ely", label: "Ely.by" }]} /></div>
               </div>
-              <button onClick={() => void sync()} disabled={busy} className="btn-primary !h-10 w-full disabled:opacity-60">{busy ? "Syncing…" : "Sync from Minecraft Username"}</button>
+              <button onClick={() => void sync()} disabled={busy} className="btn-quiet !h-10 w-full disabled:opacity-60">{busy ? "Syncing…" : "Sync from Minecraft Username"}</button>
             </div>
             <div className="space-y-2">
               <input ref={file} type="file" accept="image/png" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
@@ -149,9 +149,11 @@ export default function Cosmetics() {
           <header className="flex items-start justify-between gap-6">
             <div className="space-y-1 min-w-0">
               <h2 className="m-0 title">3D Capes</h2>
-              <p className="m-0 text-[13px] text-[var(--mute)]">Capes and character only. Click a card to equip it on your character now</p>
+              <p className="m-0 text-[13px] text-[var(--mute)]">Select a cape to wear it right away. Your skin and arm model are on the left.</p>
             </div>
-            <button onClick={() => cape && toggleEquip(cape)} disabled={!cape} className="h-10 px-4 shrink-0 rounded-[10px] text-[13px] font-medium text-white bg-[var(--surface-2)] hover:bg-[var(--hover)] t press disabled:opacity-40 disabled:pointer-events-none">Unequip Cape</button>
+            {cape && (
+              <button onClick={() => toggleEquip(cape)} className="h-10 px-4 shrink-0 rounded-[10px] text-[13px] font-medium text-white bg-[var(--surface-2)] hover:bg-[var(--hover)] t press">Unequip {cape.name}</button>
+            )}
           </header>
           <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Cape collections">{([["all", "All"], ["sig", "Luminos Signature"], ["viral", "Viral & Meme"], ["comp", "Competitive"]] as const).map(([id, l]) => <button key={id} role="tab" aria-selected={coll === id} className="pill press" onClick={() => setColl(id)}>{l}</button>)}</div>
           <div className="flex-1 min-h-0 overflow-y-auto pr-1 -mr-1">
