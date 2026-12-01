@@ -134,6 +134,12 @@ export function setAlwaysOnTop(v: boolean) {
   commit({ ...state, prefs: { ...state.prefs, alwaysOnTop: v } });
   void safeInvoke("set_window_always_on_top", { alwaysOnTop: v }, null);
 }
+/** Switch modules to an explicit list (a setup profile), keeping every setting and keybind as it was. */
+export function applyModules(ids: string[]) {
+  const on: Record<string, boolean> = {};
+  for (const m of MODULES) on[m.id] = ids.includes(m.id);
+  commit({ ...state, on });
+}
 export function applyPreset(p: Preset) {
   const on = { ...state.on };
   for (const m of MODULES) on[m.id] = PRESETS[p].mods.includes(m.id);

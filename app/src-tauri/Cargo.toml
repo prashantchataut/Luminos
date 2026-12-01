@@ -1,6 +1,6 @@
 [package]
 name = "luminos-desktop"
-version = "5.8.0"
+version = "5.9.0"
 edition = "2021"
 publish = false
 license = "LicenseRef-Luminos-Proprietary"
@@ -19,6 +19,9 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 luminos-core = { path = "../../launcher/crates/luminos-core" }
+# The engine returns `anyhow::Result` from the one-click repairs; this crate is a SECOND workspace, so the dependency
+# and the features (serde derive, resources) are spelled out here instead of inheriting the launcher workspace.
+anyhow = "1"
 
 [profile.release]
 opt-level = "s"

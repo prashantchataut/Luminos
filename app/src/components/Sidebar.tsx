@@ -13,7 +13,9 @@ import { IconPlay, IconCheck, IconChevronDown, IconClose, IconStop } from "./Lum
 export const NAV: { id: string; label: string; sub: string; icon: string }[] = [
   { id: "home", label: "Home", sub: "Dashboard & Quick Launch", icon: "home" },
   { id: "mods", label: "Mods", sub: "42 Modules + 27 Perf Stack", icon: "sliders" },
-  { id: "instances", label: "Instances", sub: "Multi-Version Clusters", icon: "profile" },
+  { id: "instances", label: "Instances", sub: "Multi-Version Clusters", icon: "layers" },
+  { id: "profiles", label: "Profiles", sub: "Version, memory, modules", icon: "profile" },
+  { id: "servers", label: "Servers", sub: "Live status & quick play", icon: "globe" },
   { id: "hud", label: "HUD Studio", sub: "16:9 HUD Layout Editor", icon: "hud" },
   { id: "cosmetics", label: "3D Capes", sub: "Character & HD Capes", icon: "shirt" },
   { id: "preferences", label: "Settings", sub: "Appearance, Java, Updater", icon: "gear" },

@@ -67,19 +67,32 @@ jobs:
         working-directory: app
         env:
           RUSTFLAGS: "-C target-feature=+crt-static"
-        run: npx tauri build --bundles nsis
-      - name: Collect installer and portable zip
+        run: npx tauri build --bundles nsis,msi
+      - name: Collect the installer, the MSI and the portable zip under deterministic names
         shell: pwsh
         run: |
+          # The release must always publish the SAME asset names, so the website, the updater, winget and every
+          # pasted link keep working: Luminos-Setup.exe (canonical), Luminos_<ver>_x64-setup.exe (versioned), the
+          # MSI, and Luminos-Setup-latest.exe (a copy for people who link the newest file by name).
+          $V = "${{ steps.v.outputs.version }}"
           New-Item -ItemType Directory -Force dist | Out-Null
           $nsis = Get-ChildItem app\src-tauri\target\release\bundle\nsis\*-setup.exe | Select-Object -First 1
-          Copy-Item $nsis.FullName dist\Luminos-Setup.exe
+          if (-not $nsis) { throw "the NSIS bundle did not produce a *-setup.exe; check the tauri build step above" }
+          Copy-Item $nsis.FullName dist\Luminos-Setup.exe -Force
+          Copy-Item $nsis.FullName "dist\Luminos_${V}_x64-setup.exe" -Force
+          Copy-Item $nsis.FullName dist\Luminos-Setup-latest.exe -Force
+          $msi = Get-ChildItem app\src-tauri\target\release\bundle\msi\*.msi -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($msi) { Copy-Item $msi.FullName "dist\Luminos_${V}_x64_en-US.msi" -Force }
           $exe = Get-ChildItem app\src-tauri\target\release\*.exe | Select-Object -First 1
           New-Item -ItemType Directory -Force portable | Out-Null
           Copy-Item $exe.FullName portable\luminos.exe
           Set-Content portable\Luminos-Portable.cmd "@echo off`r`nset LUMINOS_HOME=%~dp0data`r`nstart `"`" `"%~dp0luminos.exe`""
           Set-Content portable\README.txt "Luminos portable. Run Luminos-Portable.cmd: everything is kept in the data folder next to it. Unsigned build; see docs/WINDOWS_SECURITY.md."
           Compress-Archive -Path portable\* -DestinationPath dist\Luminos-Portable.zip -Force
+          # A real installer is never a few kilobytes. Fail here instead of shipping a broken download.
+          $size = (Get-Item dist\Luminos-Setup.exe).Length
+          if ($size -lt 5000000) { throw "the installer is only $size bytes; that is not a real NSIS bundle" }
+          "installer bytes: $size" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
           Get-ChildItem dist | Format-Table Name, Length
       - name: Sign installer (Azure Trusted Signing, only when secrets exist)
         if: ${{ env.HAVE_AZURE_SIGNING == 'true' }}
@@ -198,7 +211,12 @@ jobs:
           # canonical client jar name (luminos-client-<version>.jar): the newest Minecraft build, so the name never depends on a MC version
           V="${GITHUB_REF_NAME#v}"; J="$(ls rel/luminos-client-*-mc1.21.11.jar 2>/dev/null | head -1)"; [ -n "$J" ] || J="$(ls rel/luminos-client-*.jar | head -1)"
           cp "$J" "rel/luminos-client-$V.jar"
-          (cd rel && sha256sum Luminos-Setup.exe Luminos-Portable.zip Luminos-*.apk *.jar client-compat.json apk-info.txt > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # Versioned and "latest"-named copies of the same installer, so every link style keeps resolving.
+          [ -f "rel/Luminos-Setup.exe" ] && cp rel/Luminos-Setup.exe "rel/Luminos_${V}_x64-setup.exe"
+          [ -f "rel/Luminos-Setup.exe" ] && cp rel/Luminos-Setup.exe "rel/Luminos-Setup-latest.exe"
+          node scripts/gen-latest-json.mjs "$GITHUB_REF_NAME" rel > rel/latest.json
+          cat rel/latest.json
+          (cd rel && sha256sum Luminos-Setup.exe Luminos-Setup-latest.exe Luminos_*_x64-setup.exe Luminos-Portable.zip Luminos-*.apk *.jar client-compat.json apk-info.txt latest.json > SHA256SUMS.txt && cat SHA256SUMS.txt)
           node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
           node scripts/gen-package-manifests.mjs "$GITHUB_REF_NAME" rel/SHA256SUMS.txt pkg
           tar -czf rel/package-manifests.tar.gz -C pkg .

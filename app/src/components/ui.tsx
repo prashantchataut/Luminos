@@ -37,10 +37,20 @@ export function Row({ title, desc, children, h = 64 }: { title: string; desc?: s
   );
 }
 
-export function PageHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+/**
+ * The page title block: a 30px title, one line of context and the page's primary action on the right.
+ *
+ * `kicker` is the short line above the title (where the page sits, or what the numbers mean); `sub` is the sentence
+ * under it, kept to one line so the content below starts at the same height on every screen.
+ */
+export function PageHeader({ title, sub, right, kicker }: { title: string; sub?: string; right?: ReactNode; kicker?: string }) {
   return (
     <div className="flex items-end justify-between gap-6 mb-7">
-      <div className="min-w-0"><h1 className="title">{title}</h1>{sub && <p className="m-0 mt-1 text-[13px] mute">{sub}</p>}</div>
+      <div className="min-w-0">
+        {kicker && <div className="mb-1.5 text-[12px]" style={{ color: "var(--mute)" }}>{kicker}</div>}
+        <h1 className="title">{title}</h1>
+        {sub && <p className="m-0 mt-1 text-[13px] mute">{sub}</p>}
+      </div>
       {right}
     </div>
   );

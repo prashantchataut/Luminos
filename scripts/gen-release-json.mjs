@@ -11,11 +11,23 @@ const apkName = `Luminos-${version}.apk`;
 const need = ["Luminos-Setup.exe", apkName];
 for (const n of need) if (!sums[n]) { console.error(`SHA256SUMS.txt has no entry for ${n}`); process.exit(1); }
 const asset = (name) => ({ name, url: `${base}/${name}`, sha256: sums[name] || null });
+/** A directly linked, version-named Windows installer (what the README and the site print), when the release has one. */
+const versionedSetup = `Luminos_${version}_x64-setup.exe`;
+const latestSetup = "Luminos-Setup-latest.exe";
 const manifest = {
   published: true,
   tag, version, prerelease: tag.includes("-"),
   releasePage: `https://github.com/prashantchataut/Luminos/releases/tag/${tag}`,
-  windows: { ...asset("Luminos-Setup.exe"), portable: asset("Luminos-Portable.zip"), signed: false },
+  windows: {
+    ...asset("Luminos-Setup.exe"),
+    // The two extra names the same bytes are published under: a versioned file for direct links that never move,
+    // and a "-latest" copy for people who link the newest file by name. Both point at this exact tag.
+    versioned: sums[versionedSetup] ? asset(versionedSetup) : null,
+    latest: sums[latestSetup] ? asset(latestSetup) : null,
+    msi: Object.keys(sums).find((n) => /^Luminos_.*_x64.*\.msi$/.test(n)) ? asset(Object.keys(sums).find((n) => /^Luminos_.*_x64.*\.msi$/.test(n))) : null,
+    portable: asset("Luminos-Portable.zip"),
+    signed: false,
+  },
   android: {
     ...asset(apkName),
     status: "launcher-preview",

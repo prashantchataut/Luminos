@@ -473,11 +473,10 @@ pub fn build_command_ext(
             cmd.arg("--quickPlaySingleplayer").arg(world);
         }
     } else if let Some(addr) = quick_join {
-        if supports_quick_play(&inst.mc_version) {
-            cmd.arg("--quickPlayMultiplayer").arg(addr);
-        } else {
-            let (h, p) = crate::servers::split_address(addr);
-            cmd.arg("--server").arg(h).arg("--port").arg(p.to_string());
+        // One place decides the flag set for each Minecraft line (see `quickplay::join_args`), so the launcher,
+        // the profile Quick Join button and a `luminos://play` link can never disagree.
+        for a in crate::quickplay::join_args(&inst.mc_version, addr).args() {
+            cmd.arg(a);
         }
     }
     cmd.stdout(Stdio::piped())

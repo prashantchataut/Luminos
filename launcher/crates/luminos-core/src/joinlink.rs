@@ -50,7 +50,11 @@ fn pct_encode(s: &str) -> String {
     o
 }
 
-pub(crate) fn valid_host(addr: &str) -> bool {
+/// True when `addr` is `host`, `host:port` or `[ipv6]:port` with a sane host and a real port.
+///
+/// Public because the same check that guards a `luminos://play` link also guards an address the player types into
+/// the server list: two validators would eventually disagree.
+pub fn valid_host(addr: &str) -> bool {
     let (host, port) = crate::servers::split_address(addr);
     !host.is_empty()
         && host.len() <= 253

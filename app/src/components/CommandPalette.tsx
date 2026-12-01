@@ -5,6 +5,8 @@ import { setLaunchChoice, useClient } from "../state/client";
 import { setAppearance, useAppearance } from "../state/appearance";
 import { useGame } from "../state/game";
 import { useCatalog, flatVersions, UNSUPPORTED, javaFor } from "../state/versions";
+import { useProfile, useProfiles } from "../state/profiles";
+import { PINNED, quickJoin, refreshServers } from "../state/servers";
 import type { EnginePreset } from "../data/launcher";
 
 type Cmd = { id: string; group: string; label: string; hint?: string; disabled?: boolean; run: () => void };
@@ -20,7 +22,7 @@ const PAGES: [string, string][] = [["home", "Home"], ["mods", "Mods"], ["instanc
 
 /** Ctrl+K quick command palette: type to filter, arrows to move, Enter to run, Escape to close. Portal at z-index 9999. */
 export default function CommandPalette({ onClose, go }: { onClose: () => void; go: (to: string) => void }) {
-  const c = useClient(), g = useGame(), ap = useAppearance(), cat = useCatalog();
+  const c = useClient(), g = useGame(), ap = useAppearance(), cat = useCatalog(), profiles = useProfiles();
   const [q, setQ] = useState(""), [i, setI] = useState(0);
   const input = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
   const v = c.prefs.gameVersion;
@@ -31,6 +33,13 @@ export default function CommandPalette({ onClose, go }: { onClose: () => void; g
     const ids = [...new Set([newest, ...QUICK_VERSIONS].filter((x): x is string => !!x))];
     for (const id of ids) out.push({ id: `v-${id}`, group: "Version", label: `Switch Version to ${id}`, hint: id === v ? "Selected" : `Java ${javaFor(id)}`, run: done(() => setLaunchChoice({ gameVersion: id })) });
     for (const u of UNSUPPORTED) out.push({ id: `v-${u.id}`, group: "Version", label: `Switch Version to ${u.id}`, hint: "Not available: Fabric Loader needs 1.14+", disabled: true, run: () => undefined });
+    // Setup profiles and Quick Play live in the palette too: Ctrl+K, type a name, Enter.
+    for (const p of profiles.profiles) out.push({
+      id: `prof-${p.id}`, group: "Profile", label: `Use Profile: ${p.name}`, hint: profiles.active === p.id ? `Active · ${p.mc}` : `${p.mc} · ${p.memoryLabel}`,
+      disabled: !p.launchable, run: done(() => void useProfile(p.id)),
+    });
+    for (const addr of PINNED) out.push({ id: `srv-${addr}`, group: "Quick Play", label: `Join Server: ${addr}`, hint: g.status === "idle" ? "Quick play" : "Launch in progress", disabled: g.status !== "idle", run: done(() => void quickJoin(addr, v).then(() => ask("launch"))) });
+    out.push({ id: "srv-refresh", group: "Quick Play", label: "Refresh Server Status", hint: "TCP server list ping", run: done(() => void refreshServers()) });
     out.push({ id: "s-glass", group: "Surface", label: "Switch Surface Mode: Soft Glass", hint: ap.style === "polyglass" ? "Active" : "Translucent, layered", run: done(() => setAppearance({ style: "polyglass" })) });
     out.push({ id: "s-matte", group: "Surface", label: "Switch Surface Mode: Matte Solid", hint: ap.style === "classic" ? "Active" : "Opaque, higher contrast", run: done(() => setAppearance({ style: "classic" })) });
     for (const [tab, label] of [["ms", "Microsoft"], ["offline", "Offline Username"], ["ely", "Ely.by"]] as const)
@@ -39,7 +48,7 @@ export default function CommandPalette({ onClose, go }: { onClose: () => void; g
     for (const [to, label] of PAGES) out.push({ id: `n-${to}`, group: "Go to", label: `Navigate to: ${label}`, run: done(() => go(to)) });
     out.push({ id: "n-console", group: "Go to", label: "Navigate to: Live Console", hint: "Game log and diagnostics", run: done(() => ask("console")) });
     return out;
-  }, [v, g.status, ap.style, c.prefs.enginePreset, cat, onClose, go]);
+  }, [v, g.status, ap.style, c.prefs.enginePreset, cat, profiles, onClose, go]);
   const shown = useMemo(() => { const t = q.trim().toLowerCase().split(/\s+/).filter(Boolean); return t.length ? cmds.filter((m) => t.every((w) => (m.label + " " + m.group).toLowerCase().includes(w))) : cmds; }, [cmds, q]);
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => { setI(0); }, [q]);

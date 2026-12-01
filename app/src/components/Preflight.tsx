@@ -9,8 +9,14 @@ import { useGame } from "../state/game";
 import { javaFor } from "../state/versions";
 import { set as setEngine, useSettings } from "../store";
 import { safeInvoke } from "../lib/tauri-bridge";
+import { CrashDoctorCard } from "./CrashDoctor";
 
 /** Cross-component intents. The App owns the modals and the launch pipeline; anything can ask for them. */
+/** The instances the app booted with, so a log can be tied to a folder without another IPC round trip. */
+let booted: { id: string }[] = [];
+export const setBootInstances = (l: { id: string }[]) => { booted = l; };
+const bootInstances = () => booted;
+
 export const ask = (name: "console" | "accounts" | "launch" | "palette") => dispatchEvent(new Event(`luminos:${name}`));
 
 const RING = "0 0 0 1px rgba(255,255,255,.08)";
@@ -106,6 +112,8 @@ export function PreflightStrip() {
 /** Slide-up Live Game Log & Diagnostics. Open from the Console pill, the launch bar, the palette or the title bar. */
 export function ConsoleDrawer({ onClose }: { onClose: () => void }) {
   const g = useGame(), c = useClient();
+  // The instance that produced this log: the running one, else the first the launcher knows about.
+  const instId = g.instanceId ?? bootInstances()[0]?.id ?? null;
   const a = useAccounts();
   const [errorsOnly, setErrorsOnly] = useState(false), [copied, setCopied] = useState(false), [note, setNote] = useState("");
   const ref = useRef<HTMLPreElement>(null);
@@ -140,6 +148,8 @@ export function ConsoleDrawer({ onClose }: { onClose: () => void }) {
           {g.launchError && <span style={{ color: "#FCA5A5" }}>{g.launchError}{"\n"}</span>}
           {lines.length ? lines.join("\n") : errorsOnly ? "No errors in the log." : "Nothing yet. Launcher and game output appears here as Minecraft starts."}
         </pre>
+        {/* The Crash Doctor reads this very log, so its one-click repairs belong here, next to the output they explain. */}
+        <div className="mt-3" data-testid="console-doctor"><CrashDoctorCard instanceId={instId} onRetry={() => { onClose(); ask("launch"); }} compact /></div>
         {note && <div role="status" className="mt-2 text-[12px] mute">{note}</div>}
       </div>
     </div>,

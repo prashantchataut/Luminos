@@ -6,6 +6,7 @@ import { ENGINE_PRESETS } from "../data/launcher";
 import { setLaunchChoice, useClient } from "../state/client";
 import { dismissLaunchError, stopGame, useGame } from "../state/game";
 import { javaFor, loadCatalog, UNSUPPORTED, useCatalog } from "../state/versions";
+import { useProfile, useProfiles } from "../state/profiles";
 import { ask } from "./Preflight";
 
 export const SHORT_PRESET: Record<string, string> = { "Max FPS Engine": "Max FPS", "Competitive PvP": "PvP", "SkyBlock Pro": "SkyBlock", "Vanilla+": "Vanilla+" };
@@ -15,14 +16,16 @@ const FEATURED = ["26.1.2", "26.1", "1.21.11", "1.21.8", "1.21.5", "1.21.4", "1.
 
 /** Version and profile picker. Rendered in a portal on <body> at z-index 9999, so no parent's overflow can clip it or swallow its clicks. */
 function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }) {
-  const c = useClient(), cat = useCatalog();
+  const c = useClient(), cat = useCatalog(), profiles = useProfiles();
   const ref = useRef<HTMLDivElement>(null);
   const [snap, setSnap] = useState(false), [q, setQ] = useState(""), [all, setAll] = useState(false);
   const [pos, setPos] = useState<{ left: number; bottom: number; maxH: number } | null>(null);
   const place = useCallback(() => {
     const r = anchor.getBoundingClientRect();
     const w = 360;
-    setPos({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), bottom: window.innerHeight - r.top + 10, maxH: Math.max(220, r.top - 58) });
+    // Tall enough for the version list plus the whole profile and engine footer: a list that is cut mid-row reads as a
+    // bug, so the popover grows (and only then scrolls) instead of squeezing a section to a sliver.
+    setPos({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), bottom: window.innerHeight - r.top + 10, maxH: Math.max(300, Math.min(660, r.top - 58)) });
   }, [anchor]);
   useLayoutEffect(() => { place(); }, [place]);
   useEffect(() => {
@@ -37,13 +40,16 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
   const unsupported = UNSUPPORTED.filter((u) => !needle || u.id.includes(needle));
   const hasSnaps = cat.groups.some((g) => g.id === "snapshots");
   return createPortal(
-    <div ref={ref} role="listbox" aria-label="Minecraft version" data-testid="version-popover" className="pop fixed w-[360px] rounded-[12px] p-2 overflow-y-auto"
+    <div ref={ref} role="listbox" aria-label="Minecraft version" data-testid="version-popover" className="pop fixed w-[360px] rounded-[12px] p-2 flex flex-col overflow-hidden"
       style={{ left: pos.left, bottom: pos.bottom, maxHeight: pos.maxH, zIndex: 9999, background: "#14161C", boxShadow: "0 0 0 1px var(--line), 0 24px 50px -10px rgba(0,0,0,.8)" }}>
       <div className="px-3 pt-2 pb-1 flex items-center justify-between">
         <span className="text-[13px] mute">Minecraft version</span>
         <span className="text-[11px] mute" data-testid="version-source" title={cat.source === "live" ? "Loaded just now from Fabric Meta and Mojang" : "Offline: showing the built-in list"}>{cat.source === "live" ? "Live" : "Offline list"}</span>
       </div>
       <div className="px-2 pb-1"><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search versions…" aria-label="Search versions" data-testid="version-search" className="bare-ring w-full h-9 px-3 rounded-[8px] text-[13px] border-0" style={{ background: "#0F1117", color: "var(--fg)", boxShadow: "0 0 0 1px rgba(255,255,255,.07)" }} /></div>
+      {/* Only the version list scrolls: the search box and the profile switcher never leave the screen. */}
+      <div className="relative min-h-[150px] flex-1 min-w-0 min-h-0 overflow-hidden">
+      <div className="h-full overflow-y-auto overscroll-contain" data-testid="version-scroll">
       {groups.map((g) => (
         <div key={g.id}>
           <div className="px-3 pt-2 pb-1 text-[12px] font-medium mute">{g.title}</div>
@@ -66,12 +72,36 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
         {hasSnaps ? <label className="flex items-center gap-2 text-[12.5px] mute cursor-pointer select-none"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} data-testid="show-snapshots" />Show snapshots</label> : <span />}
         {cat.source === "fallback" && <button className="link-quiet text-[12px]" onClick={() => void loadCatalog(true)}>Retry live list</button>}
       </div>
-      <div className="mx-3 my-2 hairline" />
-      <div className="px-3 pb-1 text-[12px] font-medium mute">Profile</div>
-      {ENGINE_PRESETS.map((p) => (
-        <button key={p.id} role="option" aria-selected={c.prefs.enginePreset === p.id} onClick={() => { setLaunchChoice({ enginePreset: p.id }); onClose(); }}
-          className="w-full h-8 px-3 rounded-[8px] flex items-center justify-between text-[14px] t hover:bg-white/5">{SHORT_PRESET[p.id]}{c.prefs.enginePreset === p.id && <Icon n="check" s={14} />}</button>
-      ))}
+      </div>
+      {/* The list is scrollable when the window is short: the fade marks that there is more below, instead of a row
+          that stops halfway as if the menu were broken. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-6" style={{ background: "linear-gradient(to top, #14161C 20%, rgba(20,22,28,0))" }} />
+      </div>
+      {/* The setup profiles stay out of the way while the player is searching versions: one filter, one list. */}
+      <div className="shrink-0" data-testid="profile-footer">
+      {!needle && <div className="mx-3 my-2 hairline" />}
+      {!needle && <div className="px-3 pb-1 text-[12px] font-medium mute">Setup profile</div>}
+      {!needle && <div>{profiles.profiles.map((p) => (
+        <button key={p.id} onClick={() => { void useProfile(p.id); onClose(); }} aria-selected={profiles.active === p.id} data-testid={`pick-profile-${p.id}`}
+          className="w-full h-9 px-3 rounded-[8px] flex items-center justify-between gap-2 text-[13.5px] t hover:bg-white/5">
+          <span className="flex items-baseline gap-2 min-w-0"><span className="truncate">{p.name}</span><span className="text-[11.5px] mute num shrink-0">{p.mc} · {p.memoryLabel}</span></span>
+          {profiles.active === p.id ? <Icon n="check" s={14} /> : <span className="w-[14px] shrink-0" />}
+        </button>
+      ))}</div>}
+      {!needle && <div className="mx-3 my-2 hairline" />}
+      {/* The engine preset is a four-way choice, so it is a 2x2 grid: one row less than a list, and the version list
+          above it keeps the height it needs. */}
+      {!needle && <div className="px-3 pb-1.5 text-[12px] font-medium mute">Engine preset</div>}
+      {!needle && <div className="grid grid-cols-2 gap-1 px-1">
+        {ENGINE_PRESETS.map((p) => (
+          <button key={p.id} role="option" aria-selected={c.prefs.enginePreset === p.id} onClick={() => { setLaunchChoice({ enginePreset: p.id }); onClose(); }}
+            className="h-8 px-2.5 rounded-[8px] flex items-center justify-between gap-1 text-[12.5px] t hover:bg-white/5 text-left"
+            style={c.prefs.enginePreset === p.id ? { background: "rgba(255,255,255,.06)" } : undefined}>
+            <span className="truncate">{SHORT_PRESET[p.id]}</span>{c.prefs.enginePreset === p.id && <Icon n="check" s={12} />}
+          </button>
+        ))}
+      </div>}
+      </div>
     </div>,
     document.body,
   );
@@ -79,11 +109,12 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
 
 /** State 1, idle: a Play button and, a clear gap and divider away, the version and profile pill. The two hit areas never overlap. */
 export function IdleLaunchBar({ onLaunch }: { onLaunch: () => void }) {
-  const c = useClient();
+  const c = useClient(), profiles = useProfiles();
   const [open, setOpen] = useState(false);
   const pill = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
-  const label = SHORT_PRESET[c.prefs.enginePreset] ?? c.prefs.enginePreset;
+  // The pill names the setup that will really start: the active profile when there is one, else the engine preset.
+  const label = profiles.current?.name ?? SHORT_PRESET[c.prefs.enginePreset] ?? c.prefs.enginePreset;
   return (
     <div className="flex items-center gap-3" data-testid="launch-capsule">
       <button onClick={(e) => { e.stopPropagation(); onLaunch(); }} data-testid="home-launch" aria-label={`Launch Luminos, Minecraft ${c.prefs.gameVersion}`}

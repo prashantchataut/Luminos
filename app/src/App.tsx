@@ -16,7 +16,7 @@ import { useSettings } from "./store";
 import { startGameWatch, useGame } from "./state/game";
 import { launchGame } from "./state/launch";
 import CommandPalette from "./components/CommandPalette";
-import { ConsoleDrawer } from "./components/Preflight";
+import { ConsoleDrawer, setBootInstances } from "./components/Preflight";
 import Home from "./screens/Home";
 import Mods from "./screens/Mods";
 import Keybinds from "./screens/Keybinds";
@@ -24,14 +24,16 @@ import Settings from "./screens/Settings";
 import Instances from "./screens/Instances";
 import Themes from "./screens/Themes";
 import Profiles from "./screens/Profiles";
+import Servers from "./screens/Servers";
 import HudStudio from "./screens/HudStudio";
 import { getClient, startGameConfigSync, useClient } from "./state/client";
+import { loadProfiles } from "./state/profiles";
 
 // The only screen that owns a WebGL context. Loaded on demand, unmounted (and its context released) on leaving.
 const Cosmetics = lazy(() => import("./screens/Cosmetics"));
 
 export type Boot = { version: string; setupDone: boolean; account: { username?: string }; instances: Inst[] };
-const ROUTES = ["home", "mods", "instances", "hud", "cosmetics", "preferences", "keybinds", "profiles", "themes"] as const;
+const ROUTES = ["home", "mods", "instances", "hud", "cosmetics", "preferences", "keybinds", "profiles", "servers", "themes"] as const;
 
 function useRoute() {
   const read = () => { const r = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0]; return r === "settings" ? "preferences" : (ROUTES as readonly string[]).includes(r) ? r : "home"; };
@@ -57,7 +59,7 @@ export default function App() {
       .catch(() => setBoot({ version: APP_VERSION, setupDone: true, account: {}, instances: [] }));
   }, []);
   useEffect(() => { if (boot) requestAnimationFrame(() => requestAnimationFrame(() => { void safeInvoke("app_ready", {}, null); })); }, [boot !== null]);
-  useEffect(() => { void startGameWatch(); void loadCatalog(); }, []);
+  useEffect(() => { void startGameWatch(); void loadCatalog(); void loadProfiles(); }, []);
   useEffect(() => startGameConfigSync(), []);
   // Always-on-top is opt-in: the window starts normal (Rust re-asserts false) and only an explicit Preferences choice turns it on again.
   useEffect(() => { if (getClient().prefs.alwaysOnTop) void safeInvoke("set_window_always_on_top", { alwaysOnTop: true }, null); }, []);
@@ -72,6 +74,7 @@ export default function App() {
   useEffect(() => { const f = () => setPalette(true); addEventListener("luminos:palette", f); return () => removeEventListener("luminos:palette", f); }, []);
   useEffect(() => { const f = () => setConsoleOpen(true); addEventListener("luminos:console", f); return () => removeEventListener("luminos:console", f); }, []);
   const instances = boot?.instances;
+  useEffect(() => { if (instances) setBootInstances(instances.map((i) => ({ id: i.id }))); }, [instances]);
   useEffect(() => { const f = () => { if (game.status === "idle") { go("home"); void launchGame(instances ?? []); } }; addEventListener("luminos:launch", f); return () => removeEventListener("luminos:launch", f); });
   const forced = new URLSearchParams(location.search).has("onboardingStep") || new URLSearchParams(location.search).has("wizstep");
   const showWizard = wizard || forced || !ap.seenOnboarding;
@@ -98,6 +101,7 @@ export default function App() {
               {page === "mods" && <Mods />}
               {page === "keybinds" && <Keybinds />}
               {page === "profiles" && <Profiles go={go} />}
+              {page === "servers" && <Servers go={go} />}
               {page === "cosmetics" && <Cosmetics />}
               {page === "themes" && <Themes />}
               {page === "preferences" && <Settings />}

@@ -49,6 +49,12 @@ body { margin: 0; font-family: var(--font-sans); font-size: 13px; line-height: 1
 .nav-row[aria-current="page"] { background: #1D2029; color: #F3F4F6; }
 .wordmark { color: var(--fg); font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
 .eyebrow { font-size: 13px; font-weight: 500; color: var(--mute); }
+/* A quiet icon button: 34px target, no chrome until it is hovered or focused (used by the profile cards). */
+.icon-action { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: var(--mute); transition: background-color var(--dur) ease-out, color var(--dur) ease-out; }
+@media (hover: hover) { .icon-action:hover { background: var(--surface-2); color: var(--fg); } }
+.icon-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* A hairline that only exists as a separator inside a card, lighter than the page rules. */
+.hairline-soft { border-top: 1px solid rgba(255, 255, 255, 0.06); }
 
 /* Switch */
 .sw { width: 42px; height: 24px; border-radius: 999px; background: var(--surface-2); position: relative; flex: none; transition: background-color var(--dur) ease-out; }

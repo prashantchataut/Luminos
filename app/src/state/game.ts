@@ -29,9 +29,11 @@ export type GameState = {
   startedAt: number | null;
   /** Download speed in MB/s, measured from the cumulative byte counter the Rust pipeline reports (null until two samples exist). */
   speedMBps: number | null;
+  /** The instance this launch is using, so the Crash Doctor repairs the folder that actually failed. */
+  instanceId: string | null;
 };
 
-let state: GameState = { status: "idle", pid: null, stage: "", fraction: 0, message: "", msgSeq: 0, progress: null, crash: null, launchError: null, log: [], startedAt: null, speedMBps: null };
+let state: GameState = { status: "idle", pid: null, stage: "", fraction: 0, message: "", msgSeq: 0, progress: null, crash: null, launchError: null, log: [], startedAt: null, speedMBps: null, instanceId: null };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 function set(p: Partial<GameState>) {
@@ -82,6 +84,17 @@ export async function startGameWatch() {
   if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=error")) {
     set({ status: "idle", launchError: "Java 25 could not be downloaded: api.adoptium.net did not answer (os error 10060). Check your connection, then use Repair & Retry.", log: ["[luminos] Checking Java runtime for Minecraft 26.3", "[luminos] Downloading Java 25 (java-runtime-epsilon)…", "[luminos] error: connection timed out"] });
   }
+  // Screenshot-only: a real mixin failure, so the Crash Doctor card can be reviewed outside the desktop app.
+  if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=crash")) {
+    set({ status: "idle", launchError: "Minecraft exited with code 1 before its window opened.", log: [
+      "[12:04:11] [main/INFO]: Loading Minecraft 26.3 with Fabric Loader 0.20.1",
+      "[12:04:12] [main/INFO]: Loading 31 mods:",
+      "[12:04:12] [main/INFO]: - sodium 0.6.13",
+      "[12:04:12] [main/INFO]: - iris 1.9.2",
+      "[12:04:13] [main/WARN]: Mod resolution failed: iris 1.9.2 requires sodium 0.6.13+build.1324, found 0.6.13",
+      "[12:04:13] [main/FATAL]: MixinApplyError: mixin iris.mixins.json:MixinSodiumOptions from mod iris failed to apply",
+    ] });
+  }
   if (started || !isTauri()) return;
   started = true;
   const { listen } = await import("@tauri-apps/api/event");
@@ -112,7 +125,11 @@ export async function startGameWatch() {
   if (r) set({ status: r.status, pid: r.pid ?? null });
 }
 
+/** The current game state outside React (a hook cannot be called from a plain function). */
+export const getGame = (): GameState => state;
 export const useGame = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state);
+/** Remember which instance this launch is for (the Crash Doctor repairs that folder, not "the first one"). */
+export const setLaunchInstance = (id: string | null) => { state = { ...state, instanceId: id }; };
 export const markPreparing = () => set({ status: "preparing", speedMBps: null, stage: "Starting…", crash: null, launchError: null, log: [], progress: { stage: "1. Checking Java Runtime", percent: 2, detail: "Starting the launch…", stepIndex: 1, totalSteps: 6 } });
 export const markIdle = () => set({ status: "idle", pid: null, stage: "", progress: null });
 export const dismissCrash = () => set({ crash: null });

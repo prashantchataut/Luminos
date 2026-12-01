@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Hero from "./components/Hero";
 import V58 from "./components/V58";
+import V59 from "./components/V59";
 import { UiShowcase, Benchmarks, ModGrid, CapesShowcase, OpenSource } from "./components/V5Sections";
 import Themes from "./components/Themes";
 import Android from "./components/Android";
@@ -96,6 +97,7 @@ export default function App() {
       ) : (
         <main id="main">
           <Hero release={release} />
+          <V59 />
           <V58 />
           <UiShowcase />
           <Benchmarks />

@@ -126,6 +126,45 @@ impl PlayLink {
     }
 }
 
+/// How a Minecraft release reaches a server straight from the command line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum JoinArgs {
+    /// 1.20 and newer (including 26.x): `--quickPlayMultiplayer <host:port>`.
+    QuickPlay(String),
+    /// 1.19.4 and older: `--server <host> --port <port>`.
+    Server { host: String, port: u16 },
+}
+
+/// The join arguments for `address` on Minecraft `mc`.
+///
+/// The cutoff is 1.20 exactly, because that is the release that taught vanilla `--quickPlayMultiplayer`; the 26.x
+/// line reset the minor number, so it is handled by major alone. `port` is only appended to the quick-play form when
+/// it is not the default, which is what vanilla writes back to `quickPlay/logging.json`.
+pub fn join_args(mc: &str, address: &str) -> JoinArgs {
+    let (host, port) = crate::servers::split_address(address);
+    if crate::launch::supports_quick_play(mc) {
+        // Vanilla prints a bare host for the default port and `host:port` otherwise; match that exactly.
+        JoinArgs::QuickPlay(if port == 25565 { host } else { format!("{host}:{port}") })
+    } else {
+        JoinArgs::Server { host, port }
+    }
+}
+
+impl JoinArgs {
+    /// The argument list, ready to append to the java command line.
+    pub fn args(&self) -> Vec<String> {
+        match self {
+            JoinArgs::QuickPlay(addr) => vec!["--quickPlayMultiplayer".into(), addr.clone()],
+            JoinArgs::Server { host, port } => vec!["--server".into(), host.clone(), "--port".into(), port.to_string()],
+        }
+    }
+
+    /// The form as the launcher prints it in a log line or a diagnostic report.
+    pub fn describe(&self) -> String {
+        self.args().join(" ")
+    }
+}
+
 /// What the launcher should do before launching with this account (auto re-authentication).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AuthAction {
@@ -195,6 +234,26 @@ mod tests {
             assert!(PlayLink::parse(bad).is_err(), "should reject {bad}");
         }
     }
+    #[test]
+    fn quick_play_uses_the_flag_each_minecraft_line_understands() {
+        // 1.20 and newer, including the 26.x line, get --quickPlayMultiplayer.
+        for mc in ["1.20", "1.20.4", "1.21.11", "26.1", "26.1.2", "26.3"] {
+            let a = join_args(mc, "mc.hypixel.net");
+            assert_eq!(a, JoinArgs::QuickPlay("mc.hypixel.net".into()), "{mc}");
+        }
+        // 1.19.4 and older get --server/--port.
+        for mc in ["1.19.4", "1.18.2", "1.16.5", "1.8.9"] {
+            let a = join_args(mc, "hoplite.gg");
+            assert_eq!(a, JoinArgs::Server { host: "hoplite.gg".into(), port: 25565 }, "{mc}");
+            assert_eq!(a.args(), vec!["--server", "hoplite.gg", "--port", "25565"]);
+        }
+        // A non-default port survives both forms.
+        assert_eq!(join_args("1.21.4", "play.example.net:25566"), JoinArgs::QuickPlay("play.example.net:25566".into()));
+        assert_eq!(join_args("1.8.9", "play.example.net:25566"), JoinArgs::Server { host: "play.example.net".into(), port: 25566 });
+        // The default port is not printed in the quick-play form, exactly like vanilla does.
+        assert_eq!(join_args("26.1.2", "play.example.net:25565").describe(), "--quickPlayMultiplayer play.example.net");
+    }
+
     #[test]
     fn reauth_decisions() {
         assert_eq!(auth_action(10_000, 1_000, true, false), AuthAction::Go);

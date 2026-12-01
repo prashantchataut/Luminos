@@ -13,9 +13,81 @@ import { launchGame } from "../state/launch";
 import { IdleLaunchBar, LaunchErrorBar, RunningBar, LogDrawer } from "../components/LaunchBar";
 import { IconPlay } from "../components/LuminosIcons";
 import { PreflightStrip } from "../components/Preflight";
+import { CrashDoctorCard } from "../components/CrashDoctor";
+import { PINNED, fmtPop, quickJoin, refreshServers, useServers } from "../state/servers";
+import { knownModules, useProfile, useProfiles } from "../state/profiles";
+import { javaFor } from "../state/versions";
 import { LuminosMark } from "../components/LuminosLogo";
 import { BUNDLES } from "../state/appearance";
 
+
+/**
+ * The live server strip: what the pinned servers answer right now, from this machine's own TCP ping.
+ *
+ * It is deliberately quiet: a dot, a name, the population and the ping. An offline server says so and its join
+ * button becomes a retry, so nothing here ever claims a server is up when the socket said otherwise.
+ */
+function ServerStrip({ onJoin, go }: { onJoin: (address: string) => void; go: (r: string) => void }) {
+  const srv = useServers();
+  const g = useGame();
+  const pinnedFirst = [...srv.list].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  const rows = pinnedFirst.slice(0, 3);
+  return (
+    <div className="rounded-[14px] p-2.5" data-testid="server-rows" style={{ background: "rgba(10,14,22,.42)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.09)", backdropFilter: "blur(14px)" }}>
+      <div className="flex items-center justify-between px-2 pb-1.5">
+        <span className="text-[11.5px]" style={{ color: "rgba(243,244,246,.62)" }}>{srv.live ? "Live servers" : "Servers · not checked"}</span>
+        <button onClick={() => go("servers")} className="text-[11.5px] t hover:underline" style={{ color: "rgba(243,244,246,.8)" }}>All servers</button>
+      </div>
+      {rows.map((s) => (
+        <div key={s.address} className="flex items-center gap-2.5 h-[34px] px-2 rounded-[9px] t hover:bg-white/6" title={s.motd || s.note}>
+          <span aria-hidden className="w-[6px] h-[6px] rounded-full shrink-0" style={{ background: s.state === "online" ? "#63B98C" : "rgba(243,244,246,.35)" }} />
+          <span className="text-[12.5px] font-medium truncate flex-1 min-w-0">{s.name}</span>
+          {s.state === "online" ? (
+            <span className="text-[11.5px] num shrink-0" style={{ color: "rgba(243,244,246,.6)" }}>{fmtPop(s.online)}{s.latency != null ? ` · ${s.latency} ms` : ""}</span>
+          ) : s.state === "unchecked" ? (
+            <span className="text-[11.5px] shrink-0" style={{ color: "rgba(243,244,246,.5)" }}>{s.why}</span>
+          ) : (
+            <span className="text-[11.5px] shrink-0" style={{ color: "rgba(243,244,246,.5)" }}>offline</span>
+          )}
+          <button onClick={() => (s.state !== "offline" ? onJoin(s.address) : void refreshServers())} disabled={g.status !== "idle"} aria-label={s.state !== "offline" ? `Join ${s.name}` : `Retry ${s.name}`} className="grid place-items-center w-[26px] h-[26px] rounded-full shrink-0 t hover:bg-white/12">
+            <Icon n={s.state !== "offline" ? "play" : "reset"} s={11} fill={s.state !== "offline"} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Which profile the next launch will use, with a one-click switch that stays inside Home. */
+function ProfilePill({ onSwitch }: { onSwitch: () => void }) {
+  const profiles = useProfiles();
+  const [open, setOpen] = useState(false);
+  const p = profiles.current;
+  if (!p) return null;
+  return (
+    <span className="relative inline-flex">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="listbox" data-testid="home-profile" className="h-[30px] pl-2.5 pr-3 rounded-full inline-flex items-center gap-2 t hover:bg-white/10" style={{ background: "rgba(255,255,255,.08)" }}>
+        <Icon n="profile" s={14} />
+        <span className="text-[12.5px] font-medium">{p.name}</span>
+        <span className="text-[11.5px] num" style={{ color: "var(--mute)" }}>{p.mc} · {p.memoryLabel}</span>
+        <Icon n="chev" s={11} />
+      </button>
+      {open && (
+        <>
+          <span aria-hidden className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div role="listbox" aria-label="Profile" className="pop absolute left-0 top-[38px] z-40 w-[288px] rounded-[12px] p-1.5" style={{ background: "#14161C", boxShadow: "0 0 0 1px var(--line), 0 24px 50px -12px rgba(0,0,0,.8)" }}>
+            {profiles.profiles.map((x) => (
+              <button key={x.id} role="option" aria-selected={x.id === p.id} onClick={() => { setOpen(false); void useProfile(x.id).then(() => onSwitch()); }} className="w-full h-[38px] px-3 rounded-[8px] flex items-center justify-between gap-2 text-[13px] t hover:bg-white/6">
+                <span className="truncate text-left">{x.name}<span className="ml-2 text-[11.5px] num" style={{ color: "var(--mute)" }}>{x.mc}</span></span>
+                {x.id === p.id ? <Icon n="check" s={13} /> : <span className="w-[13px] shrink-0" />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </span>
+  );
+}
 
 /** What is really on this PC: worlds from saves/ (level.dat + icon.png) and servers from servers.dat. */
 type World = { name: string; folder: string; path: string; last_played: number; game_mode: string; hardcore: boolean; version?: string | null; icon?: string | null; source: string; source_dir: string; instance_id?: string | null };
@@ -72,6 +144,7 @@ export function StopGameButton({ compact = false }: { compact?: boolean }) {
 
 export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void }) {
   const c = useClient(), g = useGame(), ap = useAppearance(), locker = useLocker();
+  const profiles = useProfiles();
   const [host, setHost] = useState(false), [addOpen, setAddOpen] = useState(false), [toast, setToast] = useState("");
   const [local, setLocal] = useState<Local>(EMPTY), [scanned, setScanned] = useState(false), [scanning, setScanning] = useState(false);
   const [sName, setSName] = useState(""), [sIp, setSIp] = useState(""), [sErr, setSErr] = useState("");
@@ -102,7 +175,9 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
 
   const running = g.status === "running", preparing = g.status === "preparing";
   const cards = local.worlds.length + local.servers.length;
-    const modCount = BUNDLES[ap.bundle].count;
+  const bundleCount = BUNDLES[ap.bundle].count;
+  // With a profile selected, the line under the title describes THAT profile; otherwise the bundle's module count.
+  const activeModules = profiles.current ? knownModules(profiles.current.modules).length : bundleCount;
   const recent = [
     ...local.worlds.slice(0, 4).map((w) => ({ key: w.path || w.folder, title: w.name, sub: `${w.game_mode}${w.hardcore ? ", hardcore" : ""} · ${ago(w.last_played)}`, icon: w.icon, seed: w.name, play: () => playWorld(w) })),
     ...local.servers.slice(0, 4).map((x) => ({ key: x.ip, title: x.name, sub: x.ip, icon: x.icon, seed: x.ip, play: () => playServer(x) })),
@@ -111,14 +186,21 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
     <div className="h-full min-h-0 relative overflow-hidden" data-testid="hero">
       <div aria-hidden className="hero-art"><img src="/art/hero-blue-hour.webp" alt="" className="w-full h-full object-cover" style={{ objectPosition: "62% 30%" }} decoding="async" /></div>
       <div aria-hidden className="hero-fade" />
-      <div className="absolute left-12 right-12 bottom-[176px]" data-testid="status-pill">
+      {/* Bottom-aligned while everything fits; when a crash report and the doctor are on screen the column scrolls
+          instead of pushing the title under the window's title bar. */}
+      <div className={`absolute left-12 right-12 bottom-[176px] ${g.launchError ? "top-[36px] overflow-y-auto pr-3" : ""}`} data-testid="status-pill">
+        <div className={g.launchError ? "" : "flex min-h-full flex-col justify-end"}>
         <div className="flex items-center gap-4">
           <LuminosMark size={46} />
           <div>
             <h1 className="m-0 text-[48px] font-semibold leading-[1.05] text-[#F3F4F6]" style={{ letterSpacing: "-0.03em" }} data-testid="cluster-badge">Minecraft {c.prefs.gameVersion}</h1>
           </div>
         </div>
-        <p className="m-0 mt-3 text-[15px] mute" style={{ maxWidth: 520 }}>Fabric Performance Profile · {modCount} Modules Active</p>
+        <p className="m-0 mt-3 text-[15px] mute flex items-center gap-2 flex-wrap" style={{ maxWidth: 620 }}>
+          <ProfilePill onSwitch={() => void launch()} />
+          <span aria-hidden>·</span><span>{activeModules} modules</span>
+          <span aria-hidden>·</span><span>Java {javaFor(c.prefs.gameVersion)}</span>
+        </p>
         <div className="mt-7 flex items-center gap-4">
           {g.status === "idle" && !g.launchError && <IdleLaunchBar onLaunch={() => void launch()} />}
           {g.status === "idle" && g.launchError && <LaunchErrorBar onRetry={() => void launch()} />}
@@ -126,8 +208,16 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
           {running && <RunningBar />}
           {g.status === "idle" && !g.launchError && <button onClick={() => go("mods")} className="link-quiet h-10 px-2">Configure mods</button>}
         </div>
+        {g.status === "idle" && g.launchError && <div className="mt-4 w-[600px] max-w-full" data-testid="home-doctor"><CrashDoctorCard instanceId={boot.instances[0]?.id} onRetry={() => void launch()} /></div>}
         <div className="mt-4"><PreflightStrip /></div>
+        </div>
       </div>
+      {/* Only while nothing is starting: during a launch the progress bar and the log are the story. */}
+      {g.status === "idle" && !g.launchError && (
+        <section className="absolute right-12 bottom-[168px] w-[404px]" aria-label="Server status" data-testid="server-strip">
+          <ServerStrip onJoin={(addr) => void launch({ label: addr, quick: addr })} go={go} />
+        </section>
+      )}
       <section className="absolute left-12 right-12 bottom-6 pt-4 hairline" aria-label="Recent worlds and servers" data-testid="jump-back-in">
         {scanned && recent.length === 0 ? (
           <div className="flex items-center gap-2 h-[60px] text-[14px]" data-testid="quickplay-empty">

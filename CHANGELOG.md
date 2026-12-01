@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.9.0
+
+### English
+- **Downloadable Windows installer, guaranteed.** The release job no longer publishes a release without one: the NSIS build is collected under a fixed set of names (`Luminos-Setup.exe`, `Luminos_5.9.0_x64-setup.exe`, `Luminos-Setup-latest.exe`), the WiX MSI is published next to it, and the workflow aborts if the installer is smaller than 5 MB. `latest.json` is generated from the files that were really staged, with their SHA-256.
+- **Profiles.** Four built-in setups (2026 Latest, Competitive PvP, Modded Performance, Classic PvP) plus your own: each one carries a Minecraft version, 2–16 GB of heap, a JVM flag preset, the client modules that switch on with it and the Modrinth mods it adds. Clone, export and import as plain JSON, open the profile's folder, or switch from the Launch bar on Home and from `Ctrl+K`. Classic PvP is listed but not launchable: Fabric Loader needs 1.14 or newer, and the card says so instead of failing at the JVM.
+- **Crash Doctor.** Reads the live log and the newest `crash-reports/*.txt`, names the failure in one sentence and offers only repairs the engine can carry out: isolate the mod behind a `MixinApplyError` into `mods-disabled/`, switch to the Java the version needs after an `UnsupportedClassVersionError`, raise the heap after an `OutOfMemoryError`, re-download libraries whose SHA-1 no longer matches, or install a missing dependency. No fix means no button. Available on Home and inside the Live Console.
+- **Servers.** A real Server List Ping from this PC (Hypixel, MCC Island, Hoplite, Wynncraft, CubeCraft plus your own pins), a live strip on Home, a full list with ping and population, and Quick Play that uses `--quickPlayMultiplayer` on 1.20 and newer and `--server`/`--port` on older builds.
+- Versions move to 5.9.0 in lockstep: app, Tauri bundle, crates, site manifest and README.
+
+### Español
+- **Instalador de Windows descargable, garantizado.** El trabajo de publicación ya no publica una versión sin él: el paquete NSIS se recoge con nombres fijos (`Luminos-Setup.exe`, `Luminos_5.9.0_x64-setup.exe`, `Luminos-Setup-latest.exe`), el MSI de WiX se publica al lado y el flujo de trabajo se detiene si el instalador pesa menos de 5 MB. `latest.json` se genera a partir de los archivos realmente preparados, con su SHA-256.
+- **Perfiles.** Cuatro configuraciones integradas (2026 Latest, Competitive PvP, Modded Performance, Classic PvP) y las tuyas: cada una lleva versión de Minecraft, 2–16 GB de memoria, un preset de flags de la JVM, los módulos del cliente que se activan con ella y los mods de Modrinth que añade. Clonar, exportar e importar como JSON legible, abrir su carpeta o cambiar desde la barra de inicio de Home y desde `Ctrl+K`. Classic PvP aparece pero no se puede iniciar: Fabric Loader necesita 1.14 o superior, y la tarjeta lo dice en vez de fallar en la JVM.
+- **Crash Doctor.** Lee el registro en vivo y el `crash-reports/*.txt` más reciente, nombra el fallo en una frase y ofrece solo reparaciones que el motor puede ejecutar: aislar el mod de un `MixinApplyError` en `mods-disabled/`, cambiar a la Java que la versión necesita tras un `UnsupportedClassVersionError`, subir la memoria tras un `OutOfMemoryError`, volver a descargar librerías cuyo SHA-1 ya no coincide o instalar una dependencia que falta. Sin reparación no hay botón. Disponible en Home y en la Consola en vivo.
+- **Servidores.** Un Server List Ping real desde este PC (Hypixel, MCC Island, Hoplite, Wynncraft, CubeCraft y tus propios anclados), una tira en vivo en Home, la lista completa con ping y jugadores, y Quick Play que usa `--quickPlayMultiplayer` en 1.20 y posteriores y `--server`/`--port` en versiones anteriores.
+- Las versiones pasan a 5.9.0 a la vez: app, paquete de Tauri, crates, manifiesto del sitio y README.
+
 ## 5.8.0
 - In-game startup screen and mod menu rebuilt to the Lunar-style and OneConfig-style layouts (status card, presets, character and cape card, Native Engine and Bundled Stack views, filter pills, Soft Glass or Matte Solid).
 - 09 and 10 screenshots are now renders of the real client classes (v5.7 images came from the retired v4.4 views).

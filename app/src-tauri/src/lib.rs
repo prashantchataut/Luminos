@@ -6,12 +6,15 @@ use luminos_core::{
     content, cosmetics,
     download::Progress,
     instances::{self, Loader},
-    launch, modrinth, namecheck, playtime, preset, servers, storage, update,
+    launch, modrinth, namecheck, playtime, preset, profiles as profile_store, servers, storage, update,
 };
+mod diagnostics;
 mod discord;
 mod engine;
 mod game;
 mod launch_watch;
+mod profiles;
+mod servers as server_cmds;
 use serde_json::{json, Value};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -388,12 +391,43 @@ async fn create_instance(name: String, mc: String, with_preset: bool) -> R<Value
 ///  - `launch` (preparing -> client -> launching -> running -> exited | failed), kept for the existing screens,
 ///  - `game-state` (idle | preparing | running | crashed). "running" is sent only once Minecraft has really opened its window.
 #[tauri::command(rename_all = "camelCase")]
-async fn launch_instance(app: AppHandle, state: tauri::State<'_, game::GameProcessState>, id: String, quick: Option<String>, world_path: Option<String>, mc_version: Option<String>, engine_preset: Option<String>, window_mode: Option<String>) -> R<()> {
-    let inst = instances::list().into_iter().find(|i| i.id == id).ok_or("That instance no longer exists")?;
+async fn launch_instance(app: AppHandle, state: tauri::State<'_, game::GameProcessState>, id: String, quick: Option<String>, world_path: Option<String>, mc_version: Option<String>, engine_preset: Option<String>, window_mode: Option<String>, profile_id: Option<String>) -> R<()> {
+    let mut inst = instances::list().into_iter().find(|i| i.id == id).ok_or("That instance no longer exists")?;
+    // A profile decides the version, the heap and the JVM flags; it is applied to the instance right before launch so
+    // one instance can serve several profiles and the game always starts with exactly what the profile card shows.
+    let mut profile_name: Option<String> = None;
+    if let Some(pid) = profile_id.as_deref().filter(|p| !p.is_empty()) {
+        let store = profile_store::ProfileStore::load(&inst.mc_version);
+        if let Some(prof) = store.get(pid).cloned() {
+            if !mc_version.as_deref().is_some_and(|v| !v.is_empty() && v != prof.mc_version) {
+                inst.memory_mb = Some(prof.memory_mb);
+                inst.jvm_args = prof.flag_set();
+                if let Err(e) = inst.save() {
+                    return Err(err(e));
+                }
+                profile_name = Some(prof.name.clone());
+            }
+        }
+    }
     // The launcher resolves the instance for the selected version; refuse a mismatch instead of silently starting another Minecraft.
     if let Some(want) = mc_version.as_deref() {
         if !want.is_empty() && want != inst.mc_version {
             return Err(format!("Instance \"{}\" is Minecraft {}, but {} is selected", inst.name, inst.mc_version, want));
+        }
+    }
+    // Stamp the profile now that the instance is known: the card can then open the right folder and show when it last ran.
+    if let Some(pid) = profile_id.as_deref().filter(|p| !p.is_empty()) {
+        let mut store = profile_store::ProfileStore::load(&inst.mc_version);
+        if store.get(pid).is_some() {
+            if let Some(p) = store.get_mut(pid) {
+                p.instance_id = Some(inst.id.clone());
+                p.last_played = Some(luminos_core::store::now_unix());
+            }
+            store.active = Some(pid.to_string());
+            // A launch is never blocked or failed by this bookkeeping.
+            if let Err(e) = store.save() {
+                eprintln!("[luminos] could not record the profile launch: {e}");
+            }
         }
     }
     // Exported for the game process (inherited): which engine preset and window mode the player picked in the launcher.
@@ -404,7 +438,10 @@ async fn launch_instance(app: AppHandle, state: tauri::State<'_, game::GameProce
         use tauri::Manager;
         if let Some(win) = app.get_webview_window("main") { fit_window(&win); }
     }
-    let _ = app.emit("game-state", json!({ "status": "preparing", "pid": null, "instance": inst.id }));
+    if let Some(n) = &profile_name {
+        let _ = app.emit("launch-progress", launch_watch::progress(1, 3, format!("Profile “{n}”: Minecraft {}, {}", inst.mc_version, profile_store::gb_label(inst.memory_mb.unwrap_or(4096)))).with_log(&format!("[luminos] profile: {n}")));
+    }
+    let _ = app.emit("game-state", json!({ "status": "preparing", "pid": null, "instance": inst.id, "profile": profile_name }));
     std::thread::spawn(move || {
         let emit = |v: Value| {
             let _ = app.emit("launch", v);
@@ -915,6 +952,22 @@ pub fn run() {
             game::read_luminos_config,
             game::load_client_config,
             game::save_client_config,
+            profiles::profiles_list,
+            profiles::profile_save,
+            profiles::profile_clone,
+            profiles::profile_delete,
+            profiles::profile_set_active,
+            profiles::profile_export,
+            profiles::profile_import,
+            profiles::profile_json,
+            profiles::profile_open_folder,
+            server_cmds::ping_servers,
+            server_cmds::servers_all,
+            server_cmds::pin_server,
+            server_cmds::quick_join_args,
+            server_cmds::quick_join_instance,
+            diagnostics::crash_doctor,
+            diagnostics::crash_doctor_apply,
             sync_run,
             sync_export,
             sync_import,

@@ -13,7 +13,77 @@ pub enum Fix {
     DisableMod(String),
     UpdateMod(String),
     InstallDependency(String),
+    /// Re-download the libraries/assets whose SHA-1 no longer matches (or that vanished).
+    ReverifyLibraries,
+    /// Point the instance at the Java major the game version needs.
+    SwitchJava,
+    /// Take the named mod out of `mods/`, park it in `mods-disabled/` and let the player retry.
+    IsolateMod(String),
+    /// Nothing Luminos can repair; the report is for a human.
     None,
+}
+
+/// The one action a Crash Doctor card offers. `Fix` says what is wrong; this says what the button does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Action {
+    pub label: &'static str,
+    /// What the action will touch, in plain language, shown under the button.
+    pub detail: String,
+    pub fix: Fix,
+}
+
+impl Fix {
+    /// A stable identifier for the UI (`more-memory`, `switch-java`, `reverify`, `isolate-mod`, `install-mod`, `none`).
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Fix::MoreMemory => "more-memory",
+            Fix::NewerJava | Fix::OlderJava | Fix::SwitchJava => "switch-java",
+            Fix::ReverifyLibraries => "reverify",
+            Fix::DisableMod(_) | Fix::UpdateMod(_) | Fix::IsolateMod(_) => "isolate-mod",
+            Fix::InstallDependency(_) => "install-mod",
+            Fix::None => "none",
+        }
+    }
+
+    /// The mod or dependency this fix names, if any.
+    pub fn target(&self) -> Option<&str> {
+        match self {
+            Fix::DisableMod(m) | Fix::UpdateMod(m) | Fix::IsolateMod(m) | Fix::InstallDependency(m) => Some(m),
+            _ => None,
+        }
+    }
+
+    /// The button for this fix, if Luminos can actually do something about it.
+    pub fn action(&self) -> Option<Action> {
+        Some(match self {
+            Fix::MoreMemory => Action {
+                label: "Raise the profile RAM and retry",
+                detail: "Sets this profile to the next 512 MB step, up to 16 GB.".into(),
+                fix: Fix::MoreMemory,
+            },
+            Fix::NewerJava | Fix::OlderJava | Fix::SwitchJava => Action {
+                label: "Auto-switch Java runtime",
+                detail: "Uses the Java major for this Minecraft version and retries.".into(),
+                fix: Fix::SwitchJava,
+            },
+            Fix::ReverifyLibraries => Action {
+                label: "Repair & re-verify libraries",
+                detail: "Checks every library and asset SHA-1 and downloads what is missing.".into(),
+                fix: Fix::ReverifyLibraries,
+            },
+            Fix::IsolateMod(m) | Fix::DisableMod(m) | Fix::UpdateMod(m) => Action {
+                label: "Isolate conflicting mod & retry",
+                detail: format!("Moves {m} out of mods/ into mods-disabled/ and retries the launch."),
+                fix: Fix::IsolateMod(m.clone()),
+            },
+            Fix::InstallDependency(d) => Action {
+                label: "Install the missing mod & retry",
+                detail: format!("Fetches {d} from Modrinth for this Minecraft version."),
+                fix: Fix::InstallDependency(d.clone()),
+            },
+            Fix::None => return None,
+        })
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -118,6 +188,62 @@ pub fn analyse(text: &str) -> Vec<Finding> {
             }
         }
     }
+    // A mod compiled for a different Minecraft version: the mixin either fails to apply or the class is gone.
+    if t.contains("MixinApplyError")
+        || t.contains("Mixin apply failed")
+        || t.contains("Incompatible mod set")
+        || t.contains("Incompatible mods found")
+        || t.contains("net.fabricmc.loader.impl.FormattedException")
+    {
+        let who = between(t, "for mod ", " ")
+            .or_else(|| between(t, "Incompatible mod set!\n\t- ", " "))
+            .map(|s| s.trim().to_string());
+        if let Some(m) = who.filter(|m| !m.is_empty()) {
+            if !out.iter().any(|f| f.fix == Fix::UpdateMod(m.clone())) {
+                out.push(Finding {
+                    title: format!("“{m}” does not match this Minecraft version"),
+                    detail: "A mixin from this mod could not be applied, which is what a jar built for another Minecraft version does. Luminos can move it out of the way and retry.".into(),
+                    fix: Fix::IsolateMod(m),
+                });
+            }
+        } else {
+            out.push(Finding {
+                title: "The installed mods do not agree on a version".into(),
+                detail: "Fabric Loader refused the mod set before Minecraft started. Isolating the newest mod and retrying is the fastest way to find the culprit.".into(),
+                fix: Fix::IsolateMod("unknown".into()),
+            });
+        }
+    }
+    // Corrupted download: the hashes of libraries/assets no longer match what Mojang published.
+    if t.contains("SHA-1 mismatch")
+        || t.contains("Hash mismatch")
+        || t.contains("corrupted")
+        || t.contains("java.util.zip.ZipException")
+        || t.contains("Invalid or corrupt jarfile")
+        || t.contains("Failed to download")
+        || t.contains("FileNotFoundException") && t.contains("libraries")
+    {
+        if !out.iter().any(|f| f.fix == Fix::ReverifyLibraries) {
+            out.push(Finding {
+                title: "A game file is missing or corrupt".into(),
+                detail: "A library or asset does not match the hash Mojang published, so the JVM cannot load it. Re-verifying re-downloads only the files that fail the check.".into(),
+                fix: Fix::ReverifyLibraries,
+            });
+        }
+    }
+    // Missing native library (LWJGL extracts its DLLs on first start; antivirus and a full disk break that).
+    if t.contains("UnsatisfiedLinkError")
+        || t.contains("no lwjgl")
+        || t.contains("Failed to locate library")
+        || t.contains("cannot open shared object file")
+        || (t.contains(".dll") && t.contains("not found"))
+    {
+        out.push(Finding {
+            title: "A native library did not load".into(),
+            detail: "LWJGL could not open one of its native files. Re-verifying the libraries re-extracts the natives; if a virus scanner quarantined them, allow the Luminos folder and retry.".into(),
+            fix: Fix::ReverifyLibraries,
+        });
+    }
     if t.contains("GLFW error")
         || t.contains("Pixel format not accelerated")
         || t.contains("OpenGL: Failed")
@@ -200,5 +326,66 @@ mod tests {
     #[test]
     fn quiet_log_has_no_findings() {
         assert!(analyse("[12:00:00] [main/INFO]: Setting user: Steve").is_empty());
+    }
+
+    #[test]
+    fn detects_a_mixin_apply_failure_and_isolates_the_owner() {
+        let text = "org.spongepowered.asm.mixin.transformer.throwables.MixinTransformerError: An unexpected critical error was encountered\nCaused by: org.spongepowered.asm.mixin.throwables.MixinApplyError: Mixin apply for mod coolmod failed";
+        let f = analyse(text);
+        assert!(
+            f.iter().any(|x| matches!(&x.fix, Fix::IsolateMod(m) | Fix::UpdateMod(m) if m == "coolmod")),
+            "{f:?}"
+        );
+    }
+
+    #[test]
+    fn detects_corrupt_libraries_and_missing_natives() {
+        let a = analyse("java.util.zip.ZipException: zip END header not found\nDownloaded file SHA-1 mismatch");
+        assert!(a.iter().any(|x| x.fix == Fix::ReverifyLibraries), "{a:?}");
+        let b = analyse("java.lang.UnsatisfiedLinkError: Failed to locate library: liblwjgl.dll");
+        assert!(b.iter().any(|x| x.fix == Fix::ReverifyLibraries), "{b:?}");
+    }
+
+    #[test]
+    fn detects_an_incompatible_mod_set_without_a_named_mod() {
+        let f = analyse("Incompatible mod set!\nnet.fabricmc.loader.impl.FormattedException: Mod resolution encountered an incompatible mod set!");
+        assert!(f.iter().any(|x| matches!(x.fix, Fix::IsolateMod(_))), "{f:?}");
+    }
+
+    #[test]
+    fn every_repairable_finding_has_a_button_and_none_is_silently_offered() {
+        let samples = [
+            "java.lang.OutOfMemoryError: Java heap space",
+            "java.lang.UnsupportedClassVersionError: x (class file version 65.0)",
+            "Mixin apply for mod sodium-extra failed",
+            "java.util.zip.ZipException: zip END header not found",
+            "GLFW error 65542",
+            "java.lang.Exception: something odd",
+        ];
+        for s in samples {
+            for f in analyse(s) {
+                if let Some(a) = f.fix.action() {
+                    assert!(!a.label.is_empty());
+                    // A button must never be offered for a fix that does nothing.
+                    assert_ne!(a.fix, Fix::None);
+                }
+            }
+        }
+        assert!(Fix::None.action().is_none(), "no button for an unfixable finding");
+        // The four actions the brief names are all reachable.
+        let labels: Vec<&str> = [
+            Fix::ReverifyLibraries,
+            Fix::SwitchJava,
+            Fix::IsolateMod("m".into()),
+            Fix::MoreMemory,
+        ]
+        .iter()
+        .filter_map(|f| f.action())
+        .map(|a| a.label)
+        .collect();
+        assert!(labels.iter().any(|l| l.contains("Repair & re-verify libraries")), "{labels:?}");
+        assert!(labels.iter().any(|l| l.contains("Auto-switch Java runtime")), "{labels:?}");
+        assert!(labels.iter().any(|l| l.contains("Isolate conflicting mod")), "{labels:?}");
+        assert!(labels.iter().any(|l| l.contains("Raise the profile RAM")), "{labels:?}");
     }
 }
