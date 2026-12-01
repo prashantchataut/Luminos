@@ -48,38 +48,29 @@ jobs:
           path: |
             /tmp/clippy.txt
             /tmp/test.txt
-          # Annotations, not only artifacts: the artifact download is served by a blob host that some sandboxes
-          # cannot reach, while the check-runs API (which carries warnings) is reachable everywhere.
           if-no-files-found: ignore
+      # A failing compile must leave its message somewhere every client can read. Job logs and artifacts are served
+      # from a blob host that this sandbox cannot reach; a pull-request comment is readable through the API anywhere.
       - name: Keep the compiler output where anyone can read it
         if: failure() && github.event_name == 'pull_request'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OS_NAME: ${{ matrix.os }}
         run: |
-          # Every red step, not only the last one, so one push explains everything that broke.
           {
-            echo "### rust (${{ matrix.os }}): failing steps"
-            python3 - <<'PYEOF'
-import json, os, urllib.request
-url = os.environ["GITHUB_API_URL"] + "/repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/runs/" + os.environ["GITHUB_RUN_ID"] + "/jobs"
-req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"})
-for job in json.load(urllib.request.urlopen(req))["jobs"]:
-    if job["name"].startswith("rust (" + os.environ["RUNNER_OS"].lower()):
-        for step in job.get("steps", []):
-            if step.get("conclusion") == "failure":
-                print("- `" + step["name"] + "`")
-PYEOF
+            echo "### rust (${OS_NAME}): failing steps"
             echo
             echo '```'
             for f in /tmp/clippy.txt /tmp/test.txt; do
               [ -f "$f" ] || continue
-              grep -nE "^(error|warning)(\[E[0-9]+\])?:|^ *--> " "$f" | head -60
+              grep -nE "^error(\[E[0-9]+\])?:|^ *--> |^test .*FAILED" "$f" | head -60
             done
             echo '```'
-            echo "_Automated: the failure text, posted because the job log is not reachable from every client._"
+            echo "_Automated: the compiler's own words, posted because the job log is not reachable from every client._"
           } > /tmp/body.md
-          gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/body.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/body.md || true
+
       - uses: actions/upload-artifact@v4
         with:
           name: luminos-${{ matrix.os }}
