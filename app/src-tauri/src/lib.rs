@@ -321,13 +321,42 @@ async fn mojang_skin_apply(png_b64: String, slim: bool) -> R<()> {
 #[tauri::command(rename_all = "camelCase")]
 async fn export_instance(id: String) -> R<String> {
     blocking(move || {
-        let inst = instances::list().into_iter().find(|i| i.id == id).ok_or("That instance no longer exists")?;
+        let inst = instances::ensure(&id).map_err(err)?;
         let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
         let dir = home.join("Documents").join("Luminos");
         let file: String = inst.name.chars().map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' { c } else { '_' }).collect();
         let dest = dir.join(format!("{file}.mrpack"));
         luminos_core::mrpack::export(&inst, &dest).map_err(err)?;
         Ok(dest.to_string_lossy().to_string())
+    })
+    .await
+}
+
+/// Mirror the launcher's Wardrobe (skin PNG as a data URL, arm model, equipped cape) into every instance's
+/// `config/luminos/wardrobe.json` so the in-game client draws the same character and animated cape. Returns instances written.
+#[tauri::command(rename_all = "camelCase")]
+async fn wardrobe_sync(skin_id: String, slim: bool, skin_png: Option<String>, cape: Option<String>, wave_speed: Option<f32>, shimmer: Option<bool>) -> R<usize> {
+    blocking(move || {
+        let png = skin_png.as_deref().and_then(luminos_core::wardrobe::decode_data_url);
+        let w = luminos_core::wardrobe::Wardrobe::from_locker(&skin_id, slim, png.is_some(), cape.as_deref().unwrap_or(""), wave_speed, shimmer);
+        luminos_core::wardrobe::save_and_sync_all(&w, png.as_deref()).map_err(err)
+    })
+    .await
+}
+
+/// One-click Clean & Repair: conflicting third-party jars, stale Mixin caches and their configs go, the bundled Luminos Client
+/// is installed again, the wardrobe is re-synced and the verified marker is dropped so the next launch re-verifies every file.
+#[tauri::command(rename_all = "camelCase")]
+async fn clean_repair_instance(app: AppHandle, id: String) -> R<Value> {
+    blocking(move || {
+        let inst = instances::ensure(&id).map_err(err)?;
+        let cleaned = luminos_core::health::clean(&inst).map_err(err)?;
+        let client = game::ensure_client(&app, &inst);
+        if client["ok"].as_bool() != Some(true) {
+            return Err(client["note"].as_str().unwrap_or("The Luminos Client could not be installed.").to_string());
+        }
+        luminos_core::wardrobe::sync_instance(&inst).map_err(err)?;
+        Ok(json!({ "ok": true, "instance": inst.id, "message": "Instance repaired and ready to launch", "cleaned": cleaned, "client": client, "verifyOnNextLaunch": true }))
     })
     .await
 }
@@ -389,7 +418,7 @@ async fn create_instance(name: String, mc: String, with_preset: bool) -> R<Value
 ///  - `game-state` (idle | preparing | running | crashed). "running" is sent only once Minecraft has really opened its window.
 #[tauri::command(rename_all = "camelCase")]
 async fn launch_instance(app: AppHandle, state: tauri::State<'_, game::GameProcessState>, id: String, quick: Option<String>, world_path: Option<String>, mc_version: Option<String>, engine_preset: Option<String>, window_mode: Option<String>) -> R<()> {
-    let inst = instances::list().into_iter().find(|i| i.id == id).ok_or("That instance no longer exists")?;
+    let inst = instances::ensure(&id).map_err(err)?;
     // The launcher resolves the instance for the selected version; refuse a mismatch instead of silently starting another Minecraft.
     if let Some(want) = mc_version.as_deref() {
         if !want.is_empty() && want != inst.mc_version {
@@ -884,6 +913,10 @@ pub fn run() {
         .manage(game::GameProcessState::default())
         .setup(|app| {
             discord::start();
+            // Broken third-party mods are moved out of every existing instance as soon as the launcher starts.
+            std::thread::spawn(|| {
+                let _ = luminos_core::health::quarantine_all_instances();
+            });
             fit_main_window(app);
             Ok(())
         })
@@ -898,6 +931,9 @@ pub fn run() {
             ms_device_begin,
             ms_device_finish,
             locker_save,
+            wardrobe_sync,
+            clean_repair_instance,
+            game::open_instance_folder,
             export_instance,
             write_client_settings,
             mojang_skin_lookup,

@@ -31,7 +31,7 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> R<T> + Send + 'static) 
 }
 
 fn find(id: &str) -> R<Instance> {
-    instances::list().into_iter().find(|i| i.id == id).ok_or_else(|| "That instance no longer exists".to_string())
+    instances::list().into_iter().find(|i| i.id == id).map_or_else(|| instances::ensure(id).map_err(err), Ok)
 }
 
 fn refs() -> Vec<shares::InstanceRef> {
@@ -461,7 +461,8 @@ pub fn p2p_close(app: AppHandle, conn: u32) {
 use luminos_core::{diagnostics, profiles, servers};
 
 fn open_folder(dir: &Path) -> R<()> {
-    let opener = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    std::fs::create_dir_all(dir).map_err(err)?;
+    let opener = if cfg!(windows) { "explorer.exe" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
     let mut cmd = std::process::Command::new(opener);
     cmd.arg(dir);
     luminos_core::sys::quiet(&mut cmd);
@@ -589,7 +590,7 @@ pub async fn heal_apply(instance_id: String, action: Value) -> R<Value> {
         if kind == "copyReport" {
             return Ok(json!({ "message": "Copy the report from the console." }));
         }
-        let mut inst = instances::list().into_iter().find(|i| i.id == instance_id).ok_or("That instance no longer exists")?;
+        let mut inst = instances::ensure(&instance_id).map_err(err)?;
         let message = match kind.as_str() {
             "repairLibraries" => {
                 let s = diagnostics::repair_files(&inst).map_err(err)?;

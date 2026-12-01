@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.1.0
+
+- Wardrobe -> game sync (`config/luminos/wardrobe.json`), hot-reloaded by the client; 16-segment waving cape preview in the Cosmetics screen.
+- Clean & Repair button; conflicting third-party mods quarantined at launcher start and before launch; they are off by default in the preset and out of the launch performance stack.
+- `instances::ensure` replaces "That instance no longer exists"; Open Folder creates the folder first (`explorer.exe`).
+- Warm-launch marker `.luminos-verified-<mc>.json`; `CREATE_NO_WINDOW` on the game process.
+- PR #32 recorded as merged; its tree was not taken (it duplicated the shipped 5.9.0 and was never compiled). See CONTINUITY.md.
+
 ## 5.9.0
 
 ### English

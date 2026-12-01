@@ -178,7 +178,7 @@ fn check4() -> &'static Section {
             "-XX:+UseG1GC -XX:MaxGCPauseMillis=50 | no AlwaysPreTouch (ever)".into(),
             "-Djava.library.path=<natives>  -DFabricMcEmu=...main.Main".into(),
             "-Dlog4j2.formatMsgNoLookups=true -Djava.net.preferIPv4Stack=true".into(),
-            "main class KnotClient | javaw.exe (GUI subsystem), game spawned without CREATE_NO_WINDOW".into(),
+            "main class KnotClient | javaw.exe (GUI subsystem), game spawned with CREATE_NO_WINDOW (0x08000000)".into(),
             "Modrinth (fabric, 1.21.4), resolved live:".into(),
         ];
         for (slug, r) in &stack {
@@ -186,7 +186,7 @@ fn check4() -> &'static Section {
             assert!(r.url.starts_with("https://cdn.modrinth.com/") && r.sha1.len() == 40);
             l.push(format!("  {:<16}{}", slug, r.filename));
         }
-        assert_eq!(stack.len(), 8);
+        assert_eq!(stack.len(), 7);
         Section { title: "4  JVM ARGS + MODRINTH STACK  (launch.rs, mods.rs)", lines: l }
     })
 }

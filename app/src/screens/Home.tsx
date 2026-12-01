@@ -9,7 +9,7 @@ import { toggleMod, useClient } from "../state/client";
 import { stopGame, useGame } from "../state/game";
 import { isTauri, safeInvoke } from "../lib/tauri-bridge";
 import type { Boot } from "../App";
-import { launchGame } from "../state/launch";
+import { launchGame, repairInstance } from "../state/launch";
 import { IdleLaunchBar, LaunchErrorBar, RunningBar, LogDrawer } from "../components/LaunchBar";
 import { IconPlay } from "../components/LuminosIcons";
 import { PreflightStrip } from "../components/Preflight";
@@ -88,6 +88,8 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4200); return () => clearTimeout(t); }, [toast]);
   useEffect(() => { if (g.message) setToast(g.message); }, [g.msgSeq]);
 
+  const [repairing, setRepairing] = useState(false);
+  const repair = async () => { if (repairing || g.status !== "idle") return; setRepairing(true); try { await repairInstance(boot.instances, setToast); } finally { setRepairing(false); } };
   const launch = async (t?: Target) => { if (g.status !== "idle") return; await launchGame(boot.instances, t, setToast); };
   const playWorld = (w: World) => void launch({ label: w.name, quick: `world:${w.folder}`, instanceId: w.instance_id ?? undefined, worldPath: w.instance_id ? undefined : w.path });
   const playServer = (s: Server) => void launch({ label: s.name, quick: s.ip });
@@ -121,7 +123,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
         </div>
         <p className="m-0 mt-3 text-[15px] mute" style={{ maxWidth: 520 }}>Fabric Performance Profile · {modCount} Modules Active</p>
         <div className="mt-7 flex items-center gap-4">
-          {g.status === "idle" && !g.launchError && <IdleLaunchBar onLaunch={() => void launch()} />}
+          {g.status === "idle" && !g.launchError && <IdleLaunchBar onLaunch={() => void launch()} onRepair={() => void repair()} repairing={repairing} />}
           {g.status === "idle" && g.launchError && <LaunchErrorBar onRetry={() => void launch()} />}
           {preparing && <div className="w-[560px] max-w-full"><LaunchProgressPanel /><LogDrawer /></div>}
           {running && <RunningBar />}

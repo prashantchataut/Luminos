@@ -85,7 +85,7 @@ pub const LUMINOS_CLIENT: &[PresetMod] = &[
         name: "More Culling",
         group: "Performance",
         why: "Extra face and block-entity culling",
-        default_on: true,
+        default_on: false,
     },
     PresetMod {
         slug: "dynamic-fps",
@@ -106,14 +106,14 @@ pub const LUMINOS_CLIENT: &[PresetMod] = &[
         name: "Sodium Extra",
         group: "Performance",
         why: "More video options for Sodium",
-        default_on: true,
+        default_on: false,
     },
     PresetMod {
         slug: "reeses-sodium-options",
         name: "Reese's Sodium Options",
         group: "Performance",
         why: "Cleaner Sodium settings screen",
-        default_on: true,
+        default_on: false,
     },
     PresetMod {
         slug: "badoptimizations",
@@ -148,7 +148,7 @@ pub const LUMINOS_CLIENT: &[PresetMod] = &[
         name: "AppleSkin",
         group: "HUD",
         why: "Hunger and saturation preview",
-        default_on: true,
+        default_on: false,
     },
     PresetMod {
         slug: "status-effect-bars",
@@ -211,7 +211,7 @@ pub const LUMINOS_CLIENT: &[PresetMod] = &[
         name: "CustomSkinLoader",
         group: "Skins",
         why: "Shows your chosen skin even in offline mode",
-        default_on: true,
+        default_on: false,
     },
     PresetMod {
         slug: "modmenu",
@@ -225,7 +225,7 @@ pub const LUMINOS_CLIENT: &[PresetMod] = &[
         name: "YetAnotherConfigLib",
         group: "Menu",
         why: "Modern config screens used by many mods",
-        default_on: true,
+        default_on: false,
     },
     PresetMod {
         slug: "cloth-config",

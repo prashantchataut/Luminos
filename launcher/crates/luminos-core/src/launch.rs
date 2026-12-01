@@ -52,8 +52,8 @@ pub fn announce(p: &Progress, stage: LaunchStage, detail: &str) {
     p.set_stage(format!("[{}/{}] {}{}", stage.index(), LaunchStage::ALL.len(), stage.label(), d));
 }
 
-/// Windows `CREATE_NO_WINDOW`. Kept for helper probes (`sys::quiet`); it is deliberately NOT applied to the game process:
-/// the game starts under the GUI-subsystem `javaw.exe` (see [`gui_java`]), so no console appears and the window is never suppressed.
+/// Windows `CREATE_NO_WINDOW`, applied through `sys::quiet` to helper probes and to the game process (which starts under the
+/// GUI-subsystem `javaw.exe`, see [`gui_java`]): no console window ever appears.
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The GUI-subsystem sibling of `java.exe` on Windows (`javaw.exe`): no console window, stdout/stderr pipes still work, and the
@@ -193,8 +193,19 @@ pub fn prepare(inst: &Instance, settings: &Settings, p: &Progress) -> Result<Pre
         });
     }
 
-    announce(p, LaunchStage::Assets, &format!("{} files", tasks.len()));
-    download::download_all(tasks, settings.download_threads, p)?;
+    // Warm launch: a marker written after the last fully verified run lets us skip re-hashing thousands of files; a few `stat`
+    // calls prove nothing was deleted or truncated since. Anything off falls through to the normal verified download.
+    let marker = crate::health::marker_path(inst);
+    let n_files = tasks.len();
+    if crate::health::warm_ok(&marker, &tasks) {
+        announce(p, LaunchStage::Assets, &format!("{n_files} files already verified"));
+    } else {
+        announce(p, LaunchStage::Assets, &format!("{n_files} files"));
+        download::download_all(tasks, settings.download_threads, p)?;
+        if let Err(e) = crate::health::write_marker(&marker, &inst.mc_version, n_files) {
+            eprintln!("could not write the verified marker (continuing): {e:#}");
+        }
+    }
 
     // natives
     announce(p, LaunchStage::Natives, "extracting LWJGL .dll files");
@@ -387,8 +398,10 @@ pub fn build_command_ext(
     let _ = fs::create_dir_all(&game_dir);
     // pre-tuned Sodium / ImmediatelyFast / ModernFix configs; only written when the player has none yet
     let _ = crate::perfconfig::write_defaults(&game_dir);
-    // The game window must always be visible: no `sys::quiet` / CREATE_NO_WINDOW here, `javaw.exe` has no console to hide.
+    // `javaw.exe` is the GUI-subsystem JVM and CREATE_NO_WINDOW stops Windows allocating any console (cmd / conhost) for it, or for
+    // `java.exe` when no `javaw.exe` exists. The flag only affects the console: the Minecraft (GLFW) window is created by the game itself.
     let mut cmd = Command::new(branded_java(&gui_java(&prep.java)));
+    crate::sys::quiet(&mut cmd);
     cmd.current_dir(&game_dir);
     // The Luminos Client title screen shows which instance this is.
     cmd.env("LUMINOS_INSTANCE", &inst.name);
@@ -518,6 +531,16 @@ pub fn spawn_ext(
     prep: &Prepared,
     quick_join: Option<&str>,
 ) -> Result<GameHandle> {
+    // Right before the JVM starts: known-bad third-party mods out of this instance, and the launcher's wardrobe (skin + cape) in,
+    // so the client draws the same character on its start screen, in its Wardrobe and on the player's back.
+    match crate::health::quarantine_conflicting(&inst.game_dir()) {
+        Ok(v) if !v.is_empty() => eprintln!("moved conflicting mods to mods-quarantine: {}", v.join(", ")),
+        Ok(_) => {}
+        Err(e) => eprintln!("mod quarantine failed (continuing): {e:#}"),
+    }
+    if let Err(e) = crate::wardrobe::sync_instance(inst) {
+        eprintln!("wardrobe sync failed (continuing): {e:#}");
+    }
     // Keybinds, options, HUD layout and the server list follow the player between instances (set LUMINOS_NO_SYNC to skip).
     if std::env::var_os("LUMINOS_NO_SYNC").is_none() {
         if let Err(e) = crate::sync::Syncer::new(crate::sync::Policy::default())

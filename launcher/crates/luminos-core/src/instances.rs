@@ -154,6 +154,52 @@ pub fn create(
     Ok(inst)
 }
 
+/// Minecraft version a missing instance is created with: the newest one the bundled Luminos Client is built for.
+pub const DEFAULT_MC: &str = "1.21.11";
+/// The id of the stock Luminos Client instance.
+pub const CLIENT_ID: &str = "luminos-client";
+
+/// Look an instance up by id and never fail because it is missing. A known id gets its folders re-created if they were
+/// deleted; an unknown id is created on the spot (Fabric, newest supported Minecraft; an id that is itself a Minecraft
+/// version such as `1.8.9` or `26.1.2` uses that version) and written to disk, so "That instance no longer exists" cannot happen.
+pub fn ensure(id: &str) -> Result<Instance> {
+    let id = id.trim();
+    let id = if id.is_empty() { CLIENT_ID } else { id };
+    if let Some(found) = list().into_iter().find(|i| i.id == id) {
+        ensure_dirs(&found)?;
+        return Ok(found);
+    }
+    let looks_like_mc = id.chars().next().is_some_and(|c| c.is_ascii_digit()) && id.contains('.') && id.chars().all(|c| c.is_ascii_digit() || c == '.');
+    let (name, mc) = if id == CLIENT_ID {
+        ("Luminos Client".to_string(), DEFAULT_MC.to_string())
+    } else if looks_like_mc {
+        (format!("Minecraft {id}"), id.to_string())
+    } else {
+        (id.to_string(), DEFAULT_MC.to_string())
+    };
+    let inst = Instance {
+        id: paths::slugify(id),
+        name,
+        loader: if mc.starts_with("1.8") { Loader::Vanilla } else { Loader::Fabric },
+        mc_version: mc,
+        created: store::now_unix(),
+        color: (store::now_unix() % 8) as u8,
+        preset: (id == CLIENT_ID).then(|| "luminos-client".to_string()),
+        ..Default::default()
+    };
+    ensure_dirs(&inst)?;
+    inst.save()?;
+    Ok(inst)
+}
+
+/// Create the instance folder and its standard sub-folders (idempotent).
+pub fn ensure_dirs(inst: &Instance) -> Result<()> {
+    for sub in ["mods", "resourcepacks", "shaderpacks", "saves", "screenshots", "config", "logs"] {
+        fs::create_dir_all(inst.game_dir().join(sub))?;
+    }
+    Ok(())
+}
+
 pub fn delete(id: &str) -> Result<()> {
     let dir = paths::instances_dir().join(id);
     if dir.exists() {
@@ -221,4 +267,44 @@ pub fn worlds(inst: &Instance) -> Vec<World> {
     }
     v.sort_by_key(|e| std::cmp::Reverse(e.modified));
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn home() -> (std::sync::MutexGuard<'static, ()>, PathBuf) {
+        let g = paths::test_home_lock();
+        let d = std::env::temp_dir().join(format!("luminos-inst-{}-{}", std::process::id(), store::now_unix()));
+        let _ = fs::remove_dir_all(&d);
+        std::env::set_var("LUMINOS_HOME", &d);
+        (g, d)
+    }
+
+    #[test]
+    fn missing_instance_is_created_not_an_error() {
+        let (_g, d) = home();
+        let a = ensure("luminos-client").unwrap();
+        assert_eq!((a.mc_version.as_str(), a.loader), (DEFAULT_MC, Loader::Fabric));
+        assert!(a.game_dir().join("mods").is_dir() && a.dir().join("instance.json").is_file());
+        assert!(list().iter().any(|i| i.id == "luminos-client"));
+        let b = ensure("1.20.4").unwrap();
+        assert_eq!(b.mc_version, "1.20.4");
+        assert_eq!(ensure("26.1.2").unwrap().mc_version, "26.1.2");
+        assert_eq!(ensure("1.8.9").unwrap().loader, Loader::Vanilla);
+        assert_eq!(ensure("").unwrap().id, "luminos-client");
+        let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn existing_instance_is_kept_and_its_folders_come_back() {
+        let (_g, d) = home();
+        let made = create("Pvp", "1.21.5", Loader::Fabric, None).unwrap();
+        fs::remove_dir_all(made.game_dir().join("mods")).unwrap();
+        let got = ensure(&made.id).unwrap();
+        assert_eq!(got.mc_version, "1.21.5");
+        assert!(got.game_dir().join("mods").is_dir());
+        assert_eq!(list().len(), 1);
+        let _ = fs::remove_dir_all(d);
+    }
 }

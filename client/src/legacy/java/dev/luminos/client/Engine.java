@@ -52,6 +52,7 @@ public final class Engine {
 
 	public static void init(KeyMapping.Category cat) {
 		freelookKey = Nav.register(new KeyMapping("key.luminos.freelook", InputConstants.KEY_LALT, cat));
+		if (WardrobeSync.refresh()) { Config.get().cosmeticCape = WardrobeSync.current().capeId; CapeSkin.invalidate(); }
 		ClientTickEvents.END_CLIENT_TICK.register(Engine::tick);
 		if (System.getenv("LUMINOS_SMOKE") != null) mixinAudit();
 		LuminosClient.LOGGER.info("[luminos] native engine ready: entity/block-entity culling, particle budget, fog, lightmap, freelook, zoom, 1.7 viewmodel, time/weather lock");
@@ -68,7 +69,17 @@ public final class Engine {
 		}
 	}
 
+	private static int wardrobeTicks;
+
 	private static void tick(Minecraft mc) {
+		// Launcher -> game wardrobe: one stat per second; a changed wardrobe.json swaps the cape everywhere at once.
+		if (++wardrobeTicks >= 20) {
+			wardrobeTicks = 0;
+			if (WardrobeSync.refresh()) {
+				Config.get().cosmeticCape = WardrobeSync.current().capeId;
+				CapeSkin.invalidate();
+			}
+		}
 		particlesThisTick = 0;
 		droppedParticlesLastTick = droppedParticles;
 		droppedParticles = 0;

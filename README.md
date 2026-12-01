@@ -6,8 +6,8 @@
 
 **A fast Minecraft launcher and in-game client, built on a Rust engine.**
 
-[![Version](https://img.shields.io/badge/v5.9.0-Latest-2B4BFF)](https://github.com/prashantchataut/Luminos/releases/tag/v5.9.0)
-[**Download for Windows (Luminos_5.9.0_x64-setup.exe)**](https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos_5.9.0_x64-setup.exe) · [Release page](https://github.com/prashantchataut/Luminos/releases/tag/v5.9.0) · [All releases](https://github.com/prashantchataut/Luminos/releases/latest) · [Website](https://prashantchataut.github.io/Luminos/)
+[![Version](https://img.shields.io/badge/v6.1.0-Latest-2B4BFF)](https://github.com/prashantchataut/Luminos/releases/tag/v6.1.0)
+[**Download for Windows (Luminos_6.1.0_x64-setup.exe)**](https://github.com/prashantchataut/Luminos/releases/download/v6.1.0/Luminos_6.1.0_x64-setup.exe) · [Release page](https://github.com/prashantchataut/Luminos/releases/tag/v6.1.0) · [All releases](https://github.com/prashantchataut/Luminos/releases/latest) · [Website](https://prashantchataut.github.io/Luminos/)
 
 <img src="docs/screenshots/v5.9/02-launcher-home.png" width="860" alt="Luminos launcher home with the Launch Luminos button and pre-flight bar">
 
@@ -15,20 +15,29 @@
 
 ## Download
 
-Assets are attached to the [v5.9.0 release](https://github.com/prashantchataut/Luminos/releases/tag/v5.9.0) by the release workflow, with `SHA256SUMS.txt` and build attestations:
+Assets are attached to the [v6.1.0 release](https://github.com/prashantchataut/Luminos/releases/tag/v6.1.0) by the release workflow, with `SHA256SUMS.txt` and build attestations:
 
 | File | What it is |
 |---|---|
-| [`Luminos_5.9.0_x64-setup.exe`](https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos_5.9.0_x64-setup.exe) | Windows installer (per-user, no admin). Unsigned. Same file as [`Luminos-Setup-latest.exe`](https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos-Setup-latest.exe) and `Luminos-Setup.exe` (the in-app updater reads that name). |
-| `Luminos_5.9.0_x64_en-US.msi` | Windows MSI, attached when the WiX step succeeds |
+| [`Luminos_6.1.0_x64-setup.exe`](https://github.com/prashantchataut/Luminos/releases/download/v6.1.0/Luminos_6.1.0_x64-setup.exe) | Windows installer (per-user, no admin). Unsigned. Same file as [`Luminos-Setup-latest.exe`](https://github.com/prashantchataut/Luminos/releases/download/v6.1.0/Luminos-Setup-latest.exe) and `Luminos-Setup.exe` (the in-app updater reads that name). |
+| `Luminos_6.1.0_x64_en-US.msi` | Windows MSI, attached when the WiX step succeeds |
 | `Luminos-Portable.zip` | Portable build |
-| `luminos-client-5.9.0.jar` | The in-game client (Fabric), for Minecraft 1.21.11 |
-| `luminos-client-5.9.0-mc26.3.jar` | The in-game client for 26.3 |
+| `luminos-client-6.1.0.jar` | The in-game client (Fabric), for Minecraft 1.21.11 |
+| `luminos-client-6.1.0-mc26.3.jar` | The in-game client for 26.3 |
 | `latest.json` | The release manifest the website and updater read |
 
 If an installer is missing from the page, the CI build for the tag has not finished yet. See the [Actions tab](https://github.com/prashantchataut/Luminos/actions/workflows/release.yml).
 
-## What is new in 5.9.0
+## What is new in 6.1.0
+
+- **Wardrobe -> game live sync.** Skin (PNG + arm model) and cape chosen in the launcher are written to `<instance>/minecraft/config/luminos/wardrobe.json` when they change and again right before launch. The client re-reads the file while running, so the Cosmetics screen and the player's cape follow the launcher.
+- **16-segment flowing cape preview** in the client's Cosmetics screen: `sin(time * speed - segment * freq) * amp`, growing towards the hem.
+- **Clean & Repair** button on the Home launch bar: moves conflicting third-party mods (CustomSkinLoader, AppleSkin, MoreCulling, Reese's Sodium Options, Sodium Extra, YACL) to `mods-quarantine/`, clears Mixin caches, installs the bundled client again and re-verifies on the next launch.
+- Conflicting mods are also moved out of every instance when the launcher starts and right before each launch; they are no longer part of the default preset or the launch performance stack.
+- A missing instance is created on the fly (never "That instance no longer exists"); every Open Folder button creates the folder first.
+- Warm launches skip re-hashing via `.luminos-verified-<mc>.json`; the game process starts with `CREATE_NO_WINDOW`.
+
+## What was new in 5.9.0
 
 - **Windows installer on every release.** The v5.8.0 publish job failed on a changelog check (no English and Spanish sections), so the installer CI had built was never attached. Fixed, and the job now refuses to publish an installer under 5 MB.
 - **Profiles.** Four built-in (2026 Latest 26.1.2, Competitive PvP 1.21.11, Modded Performance 1.20.4, Classic PvP 1.8.9) plus your own: version, RAM 2-16 GB, JVM preset, modules, Modrinth mods. Clone, export/import JSON, open folder. Pill on the launch bar and Ctrl+K. 1.8.9 still cannot start (Fabric needs 1.14+) and the profile says so.

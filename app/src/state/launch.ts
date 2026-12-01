@@ -19,7 +19,7 @@ export async function launchGame(instances: Inst[], t?: LaunchTarget, say: (m: s
     let id = t?.instanceId ?? instances.find((i) => i.loader === "Fabric" && i.mc === want)?.id;
     if (!id) {
       say(`Setting up Luminos for Minecraft ${want}…`);
-      const made = await invokeStrict<{ instance?: { id: string } } | null>("create_instance", { name: `Luminos ${want}`, mc: want, withPreset: true }, 180000);
+      const made = await invokeStrict<{ instance?: { id: string } } | null>("create_instance", { name: `Luminos ${want}`, mc: want, withPreset: false }, 180000);
       id = made?.instance?.id;
       if (!id) throw new Error(`Could not create a Luminos instance for Minecraft ${want}. Check your connection and try again.`);
     }
@@ -29,5 +29,25 @@ export async function launchGame(instances: Inst[], t?: LaunchTarget, say: (m: s
   } catch (e) {
     // Never silent: the exact reason goes into the launch bar (Copy Error Log / Repair & Retry).
     markFailed(e instanceof Error ? e.message : String(e));
+  }
+}
+
+/** 1-click Clean & Repair for the instance of the selected Minecraft version (created when it does not exist yet). */
+export async function repairInstance(instances: Inst[], say: (m: string) => void = notify): Promise<boolean> {
+  if (!isTauri()) { say("Clean & Repair runs in the desktop app."); return false; }
+  try {
+    const want = getClient().prefs.gameVersion;
+    let id = instances.find((i) => i.loader === "Fabric" && i.mc === want)?.id;
+    if (!id) {
+      const made = await invokeStrict<{ instance?: { id: string } } | null>("create_instance", { name: `Luminos ${want}`, mc: want, withPreset: false }, 60000);
+      id = made?.instance?.id;
+    }
+    const r = await invokeStrict<{ message?: string; cleaned?: { quarantined?: string[] } }>("clean_repair_instance", { id: id ?? "luminos-client" }, 120000);
+    const n = r?.cleaned?.quarantined?.length ?? 0;
+    say(`${r?.message ?? "Instance repaired and ready to launch"}${n ? ` · ${n} conflicting mod${n === 1 ? "" : "s"} moved out` : ""}`);
+    return true;
+  } catch (e) {
+    say(`Repair failed: ${e instanceof Error ? e.message : String(e)}`);
+    return false;
   }
 }
