@@ -120,15 +120,17 @@ pub fn scan_install(root: &Path) -> VerifyReport {
             if len == 0 {
                 bad.push(format!("{what}: {} is empty", p.display()));
             } else if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("jar")) {
-                // A jar starts with "PK". Truncated downloads do not.
-                let mut head = [0u8; 2];
-                let ok = fs::File::open(&p)
+                // A jar is a zip, so it starts with a four-byte record signature: a local file header or an
+                // end-of-directory record. Two bytes of "PK" is a download that stopped early, which is exactly
+                // the shape this scan exists to find.
+                let mut head = [0u8; 4];
+                let sig = fs::File::open(&p)
                     .and_then(|mut f| {
                         use std::io::Read;
                         f.read_exact(&mut head)
                     })
-                    .is_ok()
-                    && &head == b"PK";
+                    .map(|()| u32::from_be_bytes(head));
+                let ok = matches!(sig, Ok(0x504B_0304 | 0x504B_0506));
                 if !ok && !p.to_string_lossy().contains("natives") {
                     bad.push(format!("{what}: {} is not a valid jar", p.display()));
                 }
@@ -164,7 +166,9 @@ pub fn raise_memory(current_mb: u32) -> (u32, Outcome) {
     let next = crate::profiles::clamp_ram(current_mb.saturating_add(crate::profiles::RAM_STEP_MB));
     let out = Outcome::new(
         "more-memory",
-        if next == current_mb {
+        // `<=`, not `==`: a profile above the ceiling clamps *down* to 16 GB, and calling that a raise would
+        // print "raised to 16 GB (from 97 GB)" - a sentence that cannot be true.
+        if next <= current_mb {
             format!("The profile is already at the 16 GB ceiling ({}). Removing heavy mods or shaders is the next step.", crate::profiles::gb_label(next))
         } else {
             format!("Raised the profile to {} (from {}). The launch still caps the heap at about 55% of free memory.", crate::profiles::gb_label(next), crate::profiles::gb_label(current_mb))
@@ -367,6 +371,7 @@ mod tests {
         assert_eq!(r.assets, 1);
         let bad = r.bad.join("\n");
         assert!(bad.contains("empty.jar"), "{bad}");
+        assert!(bad.contains("truncated.jar"), "{bad}");
         assert!(!bad.contains("good.jar"), "{bad}");
         let out = reverify(&root);
         assert!(out.summary.contains("2 of 3"), "{}", out.summary);
@@ -382,8 +387,10 @@ mod tests {
         assert_eq!(mb, 4608);
         assert!(out.summary.contains("4.5 GB"), "{}", out.summary);
         assert!(out.retry);
-        let (mb, _) = raise_memory(16_384);
+        let (mb, out) = raise_memory(16_384);
         assert_eq!(mb, 16_384);
+        assert!(out.summary.contains("16 GB ceiling"), "{}", out.summary);
+        // Above the ceiling the profile comes *down* to 16 GB and the card says so, because no raise happened.
         let (mb, out) = raise_memory(99_999);
         assert_eq!(mb, 16_384);
         assert!(out.summary.contains("16 GB ceiling"), "{}", out.summary);
