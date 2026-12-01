@@ -52,7 +52,9 @@ jobs:
       # A failing compile must leave its message somewhere every client can read. Job logs and artifacts are served
       # from a blob host that this sandbox cannot reach; a pull-request comment is readable through the API anywhere.
       - name: Keep the compiler output where anyone can read it
-        if: failure() && github.event_name == 'pull_request'
+        # A push to an arena/** branch belongs to a pull request too: run whenever one exists, not only on the
+        # `pull_request` event, which this repository's workflow filter does not deliver for these branches.
+        if: failure() && (github.event_name == 'pull_request' || github.event_name == 'push')
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -69,7 +71,9 @@ jobs:
             echo '```'
             echo "_Automated: the compiler's own words, posted because the job log is not reachable from every client._"
           } > /tmp/body.md
-          gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/body.md || true
+          PR="${{ github.event.pull_request.number }}"
+          [ -n "$PR" ] || PR=$(gh pr list --head "${GITHUB_REF_NAME}" --state open --json number -q '.[0].number')
+          [ -n "$PR" ] && gh pr comment "$PR" --body-file /tmp/body.md || true
 
       - uses: actions/upload-artifact@v4
         with:
