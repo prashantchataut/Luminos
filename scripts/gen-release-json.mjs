@@ -15,7 +15,12 @@ const manifest = {
   published: true,
   tag, version, prerelease: tag.includes("-"),
   releasePage: `https://github.com/prashantchataut/Luminos/releases/tag/${tag}`,
-  windows: { ...asset("Luminos-Setup.exe"), portable: asset("Luminos-Portable.zip"), signed: false },
+  windows: {
+    ...asset(sums[`Luminos_${version}_x64-setup.exe`] ? `Luminos_${version}_x64-setup.exe` : "Luminos-Setup.exe"),
+    latestAlias: sums["Luminos-Setup-latest.exe"] ? asset("Luminos-Setup-latest.exe") : null,
+    updaterAsset: asset("Luminos-Setup.exe"),
+    msi: Object.keys(sums).filter((n) => n.endsWith(".msi")).map(asset)[0] || null,
+    portable: asset("Luminos-Portable.zip"), signed: false },
   android: {
     ...asset(apkName),
     status: "launcher-preview",

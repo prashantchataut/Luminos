@@ -6,6 +6,9 @@ import { setAppearance, useAppearance } from "../state/appearance";
 import { useGame } from "../state/game";
 import { useCatalog, flatVersions, UNSUPPORTED, javaFor } from "../state/versions";
 import type { EnginePreset } from "../data/launcher";
+import { applyProfile, useProfiles } from "../state/profiles";
+import { openProfiles } from "./ProfileManager";
+import { useServers } from "../state/servers";
 
 type Cmd = { id: string; group: string; label: string; hint?: string; disabled?: boolean; run: () => void };
 
@@ -20,13 +23,16 @@ const PAGES: [string, string][] = [["home", "Home"], ["mods", "Mods"], ["instanc
 
 /** Ctrl+K quick command palette: type to filter, arrows to move, Enter to run, Escape to close. Portal at z-index 9999. */
 export default function CommandPalette({ onClose, go }: { onClose: () => void; go: (to: string) => void }) {
-  const c = useClient(), g = useGame(), ap = useAppearance(), cat = useCatalog();
+  const c = useClient(), g = useGame(), ap = useAppearance(), cat = useCatalog(), pr = useProfiles(), sv = useServers();
   const [q, setQ] = useState(""), [i, setI] = useState(0);
   const input = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
   const v = c.prefs.gameVersion;
   const cmds = useMemo<Cmd[]>(() => {
     const done = (f: () => void) => () => { onClose(); f(); };
     const out: Cmd[] = [{ id: "launch", group: "Play", label: `Launch Minecraft ${v}`, hint: g.status === "idle" ? `Java ${javaFor(v)}` : "Already starting or running", disabled: g.status !== "idle", run: done(() => ask("launch")) }];
+    for (const p of pr.profiles) out.push({ id: `p-${p.id}`, group: "Profile", label: `Switch Profile to ${p.name}`, hint: p.id === pr.active ? "Active" : `${p.mcVersion} · ${(p.memoryMb / 1024).toFixed(p.memoryMb % 1024 ? 1 : 0)} GB`, run: done(() => void applyProfile(p.id)) });
+    out.push({ id: "p-manage", group: "Profile", label: "Manage Profiles…", hint: "Create, clone, export, import", run: done(openProfiles) });
+    for (const s of sv.pinned) out.push({ id: `qj-${s.address}`, group: "Quick-Play", label: `Quick Join ${s.name}`, hint: s.address, disabled: g.status !== "idle", run: done(() => dispatchEvent(new CustomEvent("luminos:join", { detail: { address: s.address, name: s.name } }))) });
     const newest = flatVersions(cat)[0]?.id;
     const ids = [...new Set([newest, ...QUICK_VERSIONS].filter((x): x is string => !!x))];
     for (const id of ids) out.push({ id: `v-${id}`, group: "Version", label: `Switch Version to ${id}`, hint: id === v ? "Selected" : `Java ${javaFor(id)}`, run: done(() => setLaunchChoice({ gameVersion: id })) });
@@ -39,7 +45,7 @@ export default function CommandPalette({ onClose, go }: { onClose: () => void; g
     for (const [to, label] of PAGES) out.push({ id: `n-${to}`, group: "Go to", label: `Navigate to: ${label}`, run: done(() => go(to)) });
     out.push({ id: "n-console", group: "Go to", label: "Navigate to: Live Console", hint: "Game log and diagnostics", run: done(() => ask("console")) });
     return out;
-  }, [v, g.status, ap.style, c.prefs.enginePreset, cat, onClose, go]);
+  }, [v, g.status, ap.style, c.prefs.enginePreset, cat, onClose, go, pr, sv]);
   const shown = useMemo(() => { const t = q.trim().toLowerCase().split(/\s+/).filter(Boolean); return t.length ? cmds.filter((m) => t.every((w) => (m.label + " " + m.group).toLowerCase().includes(w))) : cmds; }, [cmds, q]);
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => { setI(0); }, [q]);

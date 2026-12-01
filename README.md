@@ -6,28 +6,37 @@
 
 **A fast Minecraft launcher and in-game client, built on a Rust engine.**
 
-[![Version](https://img.shields.io/badge/v5.8.0-Latest-2B4BFF)](https://github.com/prashantchataut/Luminos/releases/tag/v5.8.0)
-[Download v5.8.0](https://github.com/prashantchataut/Luminos/releases/tag/v5.8.0) · [All releases](https://github.com/prashantchataut/Luminos/releases/latest) · [Website](https://prashantchataut.github.io/Luminos/)
+[![Version](https://img.shields.io/badge/v5.9.0-Latest-2B4BFF)](https://github.com/prashantchataut/Luminos/releases/tag/v5.9.0)
+[**Download for Windows (Luminos_5.9.0_x64-setup.exe)**](https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos_5.9.0_x64-setup.exe) · [Release page](https://github.com/prashantchataut/Luminos/releases/tag/v5.9.0) · [All releases](https://github.com/prashantchataut/Luminos/releases/latest) · [Website](https://prashantchataut.github.io/Luminos/)
 
-<img src="docs/screenshots/v5.8/02-launcher-home.png" width="860" alt="Luminos launcher home with the Launch Luminos button and pre-flight bar">
+<img src="docs/screenshots/v5.9/02-launcher-home.png" width="860" alt="Luminos launcher home with the Launch Luminos button and pre-flight bar">
 
 </div>
 
 ## Download
 
-Assets are attached to the [v5.8.0 release](https://github.com/prashantchataut/Luminos/releases/tag/v5.8.0) by the release workflow, with `SHA256SUMS.txt` and build attestations:
+Assets are attached to the [v5.9.0 release](https://github.com/prashantchataut/Luminos/releases/tag/v5.9.0) by the release workflow, with `SHA256SUMS.txt` and build attestations:
 
 | File | What it is |
 |---|---|
-| `Luminos-Setup.exe` | Windows installer (per-user, no admin). Unsigned. |
+| [`Luminos_5.9.0_x64-setup.exe`](https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos_5.9.0_x64-setup.exe) | Windows installer (per-user, no admin). Unsigned. Same file as [`Luminos-Setup-latest.exe`](https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos-Setup-latest.exe) and `Luminos-Setup.exe` (the in-app updater reads that name). |
+| `Luminos_5.9.0_x64_en-US.msi` | Windows MSI, attached when the WiX step succeeds |
 | `Luminos-Portable.zip` | Portable build |
-| `luminos-client-5.8.0.jar` | The in-game client (Fabric), for Minecraft 1.21.11 |
-| `luminos-client-5.8.0-mc26.3.jar` | The in-game client for 26.3 |
+| `luminos-client-5.9.0.jar` | The in-game client (Fabric), for Minecraft 1.21.11 |
+| `luminos-client-5.9.0-mc26.3.jar` | The in-game client for 26.3 |
 | `latest.json` | The release manifest the website and updater read |
 
 If an installer is missing from the page, the CI build for the tag has not finished yet. See the [Actions tab](https://github.com/prashantchataut/Luminos/actions/workflows/release.yml).
 
-## What is new in 5.8.0
+## What is new in 5.9.0
+
+- **Windows installer on every release.** The v5.8.0 publish job failed on a changelog check (no English and Spanish sections), so the installer CI had built was never attached. Fixed, and the job now refuses to publish an installer under 5 MB.
+- **Profiles.** Four built-in (2026 Latest 26.1.2, Competitive PvP 1.21.11, Modded Performance 1.20.4, Classic PvP 1.8.9) plus your own: version, RAM 2-16 GB, JVM preset, modules, Modrinth mods. Clone, export/import JSON, open folder. Pill on the launch bar and Ctrl+K. 1.8.9 still cannot start (Fabric needs 1.14+) and the profile says so.
+- **Crash Doctor.** Java mismatch, out of memory, corrupt libraries, missing DLLs, incompatible mod set, Mixin errors, each with one repair action.
+- **Quick-Play servers.** Pin servers, live ping (latency, players, MOTD), one-click Quick Join (`--quickPlayMultiplayer` on 1.20+/26.x, `--server/--port` before).
+- The in-game client UI from 5.8 is unchanged.
+
+### Earlier: 5.8.0
 
 - **In-game startup screen rebuilt.** Custom night-sky artwork with parallax, vignette and a still starfield; a glass utility bar (version, account, engine status, surface mode, language, options, quit); the dithered-moon lockup; Singleplayer, Multiplayer, Luminos Mods, HUD Studio, Native Engine and Wardrobe & Capes; a quick-status card with a three-way preset switcher; and a character and cape card.
 - **In-game mod menu** at 1280 by 760 on the 1920 by 1080 virtual canvas: 230 px sidebar, All / Enabled / Favorites pills, live search, profile switcher, new **Native Engine** and **Bundled Stack** views, card body opens settings and only the switch toggles.
@@ -41,12 +50,12 @@ Launcher views are browser renders with demo data at 1280 x 800. The two in-game
 
 | | |
 |---|---|
-| <img src="docs/screenshots/v5.8/03-launcher-version-switcher-open.png"> Version switcher | <img src="docs/screenshots/v5.8/04-launcher-signin-modal.png"> Sign-in |
-| <img src="docs/screenshots/v5.8/05-launcher-launching-progress.png"> Launching (demo data) | <img src="docs/screenshots/v5.8/05b-launcher-command-palette.png"> Ctrl+K palette |
-| <img src="docs/screenshots/v5.8/05c-launcher-console-drawer.png"> Console and diagnostics | <img src="docs/screenshots/v5.8/06-launcher-mods.png"> Mods |
-| <img src="docs/screenshots/v5.8/07-launcher-engine.png"> Engine and instances | <img src="docs/screenshots/v5.8/08-launcher-wardrobe-capes.png"> Wardrobe and capes |
-| <img src="docs/screenshots/v5.8/09-ingame-startup-menu.png"> In-game startup menu | <img src="docs/screenshots/v5.8/10-ingame-mod-menu.png"> In-game mod menu |
-| <img src="docs/screenshots/v5.8/01-onboarding-wizard.png"> Setup wizard | <img src="docs/screenshots/v5.8/11-website-showcase.png"> Website |
+| <img src="docs/screenshots/v5.9/03-launcher-version-switcher-open.png"> Version switcher | <img src="docs/screenshots/v5.9/04-launcher-signin-modal.png"> Sign-in |
+| <img src="docs/screenshots/v5.9/05-launcher-launching-progress.png"> Launching (demo data) | <img src="docs/screenshots/v5.9/05b-launcher-command-palette.png"> Ctrl+K palette |
+| <img src="docs/screenshots/v5.9/05c-launcher-console-drawer.png"> Console and diagnostics | <img src="docs/screenshots/v5.9/06-launcher-mods.png"> Mods |
+| <img src="docs/screenshots/v5.9/07-launcher-engine.png"> Engine and instances | <img src="docs/screenshots/v5.9/08-launcher-wardrobe-capes.png"> Wardrobe and capes |
+| <img src="docs/screenshots/v5.9/09-ingame-startup-menu.png"> In-game startup menu | <img src="docs/screenshots/v5.9/10-ingame-mod-menu.png"> In-game mod menu |
+| <img src="docs/screenshots/v5.9/01-onboarding-wizard.png"> Setup wizard | <img src="docs/screenshots/v5.9/11-website-showcase.png"> Website |
 
 ## Build and test
 

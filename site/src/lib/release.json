@@ -1,23 +1,23 @@
 {
   "published": false,
-  "tag": "v5.8.0",
-  "version": "5.8.0",
+  "tag": "v5.9.0",
+  "version": "5.9.0",
   "prerelease": false,
-  "releasePage": "https://github.com/prashantchataut/Luminos/releases/tag/v5.8.0",
+  "releasePage": "https://github.com/prashantchataut/Luminos/releases/tag/v5.9.0",
   "windows": {
-    "name": "Luminos-Setup.exe",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.8.0/Luminos-Setup.exe",
+    "name": "Luminos_5.9.0_x64-setup.exe",
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos_5.9.0_x64-setup.exe",
     "sha256": null,
     "portable": {
       "name": "Luminos-Portable.zip",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.8.0/Luminos-Portable.zip",
+      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos-Portable.zip",
       "sha256": null
     },
     "signed": false
   },
   "android": {
-    "name": "Luminos-5.8.0.apk",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.8.0/Luminos-5.8.0.apk",
+    "name": "Luminos-5.9.0.apk",
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos-5.9.0.apk",
     "sha256": null,
     "status": "launcher-preview",
     "label": "Android launcher preview: installs and manages instances; Minecraft does not launch yet.",
@@ -33,14 +33,14 @@
   },
   "jars": [
     {
-      "name": "luminos-client-5.8.0.jar",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.8.0/luminos-client-5.8.0.jar",
+      "name": "luminos-client-5.9.0.jar",
+      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/luminos-client-5.9.0.jar",
       "sha256": null
     }
   ],
   "checksums": {
     "name": "SHA256SUMS.txt",
-    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.8.0/SHA256SUMS.txt"
+    "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/SHA256SUMS.txt"
   },
-  "note": "Pending: CI regenerates this file with real SHA-256 values and flips published to true once the installer, APK and jars are uploaded to v5.8.0."
+  "note": "Pending: CI regenerates this file with real SHA-256 values and flips published to true once the installer, APK and jars are uploaded to v5.9.0."
 }

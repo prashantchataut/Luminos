@@ -15,6 +15,7 @@ import { IconPlay } from "../components/LuminosIcons";
 import { PreflightStrip } from "../components/Preflight";
 import { LuminosMark } from "../components/LuminosLogo";
 import { BUNDLES } from "../state/appearance";
+import QuickPlayServers from "../components/QuickPlayServers";
 
 
 /** What is really on this PC: worlds from saves/ (level.dat + icon.png) and servers from servers.dat. */
@@ -111,7 +112,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
     <div className="h-full min-h-0 relative overflow-hidden" data-testid="hero">
       <div aria-hidden className="hero-art"><img src="/art/hero-blue-hour.webp" alt="" className="w-full h-full object-cover" style={{ objectPosition: "62% 30%" }} decoding="async" /></div>
       <div aria-hidden className="hero-fade" />
-      <div className="absolute left-12 right-12 bottom-[176px]" data-testid="status-pill">
+      <div className="absolute left-12 right-12 bottom-[222px]" data-testid="status-pill">
         <div className="flex items-center gap-4">
           <LuminosMark size={46} />
           <div>
@@ -128,6 +129,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
         </div>
         <div className="mt-4"><PreflightStrip /></div>
       </div>
+      <div className="absolute left-12 right-12 bottom-[112px]"><QuickPlayServers onJoin={(s) => void launch({ label: s.name, quick: s.address })} /></div>
       <section className="absolute left-12 right-12 bottom-6 pt-4 hairline" aria-label="Recent worlds and servers" data-testid="jump-back-in">
         {scanned && recent.length === 0 ? (
           <div className="flex items-center gap-2 h-[60px] text-[14px]" data-testid="quickplay-empty">

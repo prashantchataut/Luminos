@@ -1,9 +1,32 @@
 # Changelog
 
+## 5.9.0
+
+### English
+- Release pipeline: the v5.8.0 publish job failed on `scripts/release-notes.mjs` because the 5.8.0 entry had no `### English` / `### Español` sections, so the Windows installer built by CI was never attached. Both languages now exist for 5.8.0 and 5.9.0; the publish job also uploads `Luminos_<version>_x64-setup.exe`, `Luminos-Setup-latest.exe` (copies of the NSIS installer), an MSI when WiX builds, `latest.json` and `SHA256SUMS.txt`. `release.yml` can be dispatched with a `tag` input.
+- Profiles: four built-in profiles (2026 Latest 26.1.2, Competitive PvP 1.21.11, Modded Performance 1.20.4, Classic PvP 1.8.9) and your own, each with its Minecraft version, RAM (2-16 GB), JVM flag preset, client modules and Modrinth mods. Clone, export/import JSON, open instance folder. Switch from the pill on the launch bar or Ctrl+K. Minecraft 1.8.9 still cannot start (Fabric Loader needs 1.14+); applying that profile keeps the current version and says so.
+- Crash Doctor: recognises Java mismatch (`UnsupportedClassVersionError`), `OutOfMemoryError`, corrupted libraries (SHA1 / zip errors), missing native DLLs, `Incompatible mod set` and `MixinApplyError`, and offers one action: Repair and re-verify libraries, switch Java, raise RAM, isolate the mod, or copy the report.
+- Quick-Play servers: pin servers (Hypixel, Hoplite, MCC Island by default, or your own address), live Server List Ping (latency, players, MOTD) and Quick Join with `--quickPlayMultiplayer` on 1.20+/26.x or `--server/--port` before.
+- Versions: all packages move to 5.9.0 in lockstep.
+
+### Español
+- Publicación: el trabajo de publicación de v5.8.0 falló en `scripts/release-notes.mjs` porque la entrada 5.8.0 no tenía las secciones `### English` / `### Español`, así que el instalador de Windows generado por CI nunca se adjuntó. Ahora existen ambos idiomas para 5.8.0 y 5.9.0; además se suben `Luminos_<versión>_x64-setup.exe`, `Luminos-Setup-latest.exe` (copias del instalador NSIS), un MSI cuando WiX lo genera, `latest.json` y `SHA256SUMS.txt`. `release.yml` admite el parámetro `tag`.
+- Perfiles: cuatro perfiles integrados (2026 Latest 26.1.2, Competitive PvP 1.21.11, Modded Performance 1.20.4, Classic PvP 1.8.9) y los tuyos, cada uno con versión de Minecraft, RAM (2-16 GB), ajustes de JVM, módulos del cliente y mods de Modrinth. Clonar, exportar/importar JSON, abrir la carpeta de la instancia. Se cambian desde la píldora de la barra de lanzamiento o con Ctrl+K. Minecraft 1.8.9 sigue sin poder iniciarse (Fabric Loader necesita 1.14+); al aplicar ese perfil se mantiene la versión actual y se avisa.
+- Doctor de fallos: reconoce Java incorrecto (`UnsupportedClassVersionError`), `OutOfMemoryError`, bibliotecas dañadas (SHA1 / zip), DLL nativas ausentes, `Incompatible mod set` y `MixinApplyError`, y ofrece una acción: reparar y verificar bibliotecas, cambiar de Java, subir la RAM, aislar el mod o copiar el informe.
+- Servidores de acceso rápido: fija servidores (Hypixel, Hoplite y MCC Island por defecto, o tu propia dirección), ping real de lista de servidores (latencia, jugadores, MOTD) y Entrar al instante con `--quickPlayMultiplayer` en 1.20+/26.x o `--server/--port` en versiones anteriores.
+- Versiones: todos los paquetes pasan a 5.9.0 a la vez.
+
 ## 5.8.0
+
+### English
 - In-game startup screen and mod menu rebuilt to the Lunar-style and OneConfig-style layouts (status card, presets, character and cape card, Native Engine and Bundled Stack views, filter pills, Soft Glass or Matte Solid).
 - 09 and 10 screenshots are now renders of the real client classes (v5.7 images came from the retired v4.4 views).
 - Website: "What is new" section rewritten with real counts (42 modules, 27 bundled mods). Version bumped everywhere.
+
+### Español
+- Pantalla de inicio del juego y menú de mods reconstruidos con los diseños de estilo Lunar y OneConfig (tarjeta de estado, ajustes preestablecidos, tarjeta de personaje y capa, vistas Native Engine y Bundled Stack, filtros, Soft Glass o Matte Solid).
+- Las capturas 09 y 10 son ahora renders de las clases reales del cliente (las de v5.7 venían de las vistas retiradas de v4.4).
+- Sitio web: sección "Novedades" reescrita con cifras reales (42 módulos, 27 mods incluidos). Versión actualizada en todas partes.
 
 ## 5.7.0
 

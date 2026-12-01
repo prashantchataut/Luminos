@@ -3,6 +3,7 @@ import { Modal } from "./ui";
 import { dismissCrash, stopGame, useGame } from "../state/game";
 import { IconClose } from "./LuminosIcons";
 import { ask } from "./Preflight";
+import CrashDoctor from "./CrashDoctor";
 
 /**
  * Game-opening progress, driven only by real `launch-progress` events from the desktop shell (six stages, then the game's own
@@ -88,6 +89,7 @@ export function LaunchCrashModal() {
         <p className="m-0 text-[13px] leading-relaxed text-[#8A94A6]">
           {g.crash.exitCode != null ? <>The game process exited with code <span className="font-mono text-white">{g.crash.exitCode}</span> before its window opened.</> : <>The launch stopped before the game could start.</>} These are the last lines it printed.
         </p>
+        <CrashDoctor text={log} onRetry={() => { dismissCrash(); dispatchEvent(new Event("luminos:launch")); }} />
         <pre tabIndex={0} aria-label="Launch error log" className="m-0 max-h-[300px] overflow-auto rounded-[10px] bg-[#0B0D12] p-4 text-[11.5px] leading-[1.6] font-mono text-[#CBD5E1] whitespace-pre-wrap break-words select-text">{log}</pre>
         <div className="flex justify-end gap-3">
           <button onClick={dismissCrash} className="h-[40px] px-4 rounded-[10px] text-[13px] card t press">Close</button>

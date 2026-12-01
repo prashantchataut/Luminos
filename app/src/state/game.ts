@@ -79,7 +79,9 @@ export async function startGameWatch() {
   if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=running")) {
     set({ status: "running", pid: 4242, startedAt: Date.now() - 754000, log: ["[12:04:11] [main/INFO]: Loading Minecraft 26.3 with Fabric Loader 0.20.1", "[12:04:13] [main/INFO]: Loading 27 mods", "[12:04:19] [Render thread/INFO]: Backend library: LWJGL version 3.4.0", "[12:04:22] [Render thread/INFO]: Reloading ResourceManager: vanilla, fabric-api, luminos-client"] });
   }
-  if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=error")) {
+  if (!isTauri() && typeof location !== "undefined" && location.search.includes("demoCrash=oom")) {
+    set({ status: "idle", launchError: "Minecraft closed 9 seconds after its window opened (exit code 1).", log: ["[12:04:19] [Render thread/INFO]: Backend library: LWJGL version 3.4.0", "[12:04:31] [Render thread/ERROR]: Unable to allocate chunk buffers", "Exception in thread \"Render thread\" java.lang.OutOfMemoryError: Java heap space"] });
+  } else if (!isTauri() && typeof location !== "undefined" && location.search.includes("demo=error")) {
     set({ status: "idle", launchError: "Java 25 could not be downloaded: api.adoptium.net did not answer (os error 10060). Check your connection, then use Repair & Retry.", log: ["[luminos] Checking Java runtime for Minecraft 26.3", "[luminos] Downloading Java 25 (java-runtime-epsilon)…", "[luminos] error: connection timed out"] });
   }
   if (started || !isTauri()) return;

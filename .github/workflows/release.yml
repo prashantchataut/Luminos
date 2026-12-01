@@ -11,8 +11,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version without the leading v"
-        required: true
+        description: "Version without the leading v (defaults to the tag)"
+        required: false
+        default: ""
+      tag:
+        description: "Release tag to build and publish (run the workflow from this tag's ref)"
+        required: false
+        default: "v5.9.0"
 
 permissions:
   contents: write
@@ -33,7 +38,7 @@ jobs:
         id: v
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then V="${{ inputs.version }}"; elif [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="$(sed -n 's/^mod_version=//p' client/gradle.properties | tr -d '\r')"; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then V="${{ inputs.version || inputs.tag }}"; V="${V#v}"; elif [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="$(sed -n 's/^mod_version=//p' client/gradle.properties | tr -d '\r')"; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
           node -e "const fs=require('fs');const v=process.argv[1];for(const f of ['app/package.json','app/src-tauri/tauri.conf.json']){const j=JSON.parse(fs.readFileSync(f));j.version=v;fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n')}" "$V"
           sed -i -E '0,/^version = ".*"/s//version = "'"$V"'"/' app/src-tauri/Cargo.toml
@@ -81,6 +86,16 @@ jobs:
           Set-Content portable\README.txt "Luminos portable. Run Luminos-Portable.cmd: everything is kept in the data folder next to it. Unsigned build; see docs/WINDOWS_SECURITY.md."
           Compress-Archive -Path portable\* -DestinationPath dist\Luminos-Portable.zip -Force
           Get-ChildItem dist | Format-Table Name, Length
+      - name: Build the MSI (WiX; best effort, the NSIS installer above is the primary download)
+        continue-on-error: true
+        working-directory: app
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          npx tauri build --bundles msi
+          $msi = Get-ChildItem src-tauri\target\release\bundle\msi\*.msi | Select-Object -First 1
+          Copy-Item $msi.FullName ..\dist\Luminos_${{ steps.v.outputs.version }}_x64_en-US.msi
+          Get-Item ..\dist\*.msi | Format-Table Name, Length
       - name: Sign installer (Azure Trusted Signing, only when secrets exist)
         if: ${{ env.HAVE_AZURE_SIGNING == 'true' }}
         uses: azure/trusted-signing-action@v0.5.1
@@ -123,7 +138,7 @@ jobs:
       - name: Version
         id: v
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then V="${{ inputs.version }}"; else V="0.0.0-ci.${GITHUB_RUN_NUMBER}"; fi
+          if [ "${{ github.ref_type }}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then V="${{ inputs.version || inputs.tag }}"; V="${V#v}"; else V="0.0.0-ci.${GITHUB_RUN_NUMBER}"; fi
           echo "name=$V" >> "$GITHUB_OUTPUT"
       - name: Build the APK
         working-directory: android
@@ -179,8 +194,10 @@ jobs:
 
   publish:
     needs: [windows, client-jars, android]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -194,15 +211,21 @@ jobs:
           cp art/jar-*/*.jar rel/
           cp art/android-apk/Luminos-*.apk rel/
           cp art/android-apk/apk-info.txt rel/apk-info.txt
-          node scripts/gen-compat.mjs rel "$GITHUB_REF_NAME" client/client-compat.json rel/client-compat.json
+          node scripts/gen-compat.mjs rel "$TAG" client/client-compat.json rel/client-compat.json
           # canonical client jar name (luminos-client-<version>.jar): the newest Minecraft build, so the name never depends on a MC version
-          V="${GITHUB_REF_NAME#v}"; J="$(ls rel/luminos-client-*-mc1.21.11.jar 2>/dev/null | head -1)"; [ -n "$J" ] || J="$(ls rel/luminos-client-*.jar | head -1)"
+          V="${TAG#v}"; J="$(ls rel/luminos-client-*-mc1.21.11.jar 2>/dev/null | head -1)"; [ -n "$J" ] || J="$(ls rel/luminos-client-*.jar | head -1)"
           cp "$J" "rel/luminos-client-$V.jar"
-          (cd rel && sha256sum Luminos-Setup.exe Luminos-Portable.zip Luminos-*.apk *.jar client-compat.json apk-info.txt > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
-          node scripts/gen-package-manifests.mjs "$GITHUB_REF_NAME" rel/SHA256SUMS.txt pkg
+          # the same NSIS installer under the names the website and README link to
+          cp rel/Luminos-Setup.exe "rel/Luminos_${V}_x64-setup.exe"
+          cp rel/Luminos-Setup.exe rel/Luminos-Setup-latest.exe
+          [ "$(stat -c %s rel/Luminos-Setup.exe)" -gt 5000000 ] || { echo "installer is smaller than 5 MB: refusing to publish"; exit 1; }
+          (cd rel && sha256sum Luminos-Setup.exe "Luminos_${V}_x64-setup.exe" Luminos-Setup-latest.exe *.msi Luminos-Portable.zip Luminos-*.apk *.jar client-compat.json apk-info.txt 2>/dev/null > SHA256SUMS.txt; cat SHA256SUMS.txt)
+          node scripts/release-notes.mjs "$TAG" > notes.md
+          node scripts/gen-package-manifests.mjs "$TAG" rel/SHA256SUMS.txt pkg
           tar -czf rel/package-manifests.tar.gz -C pkg .
           (cd rel && sha256sum package-manifests.tar.gz >> SHA256SUMS.txt)
+          node scripts/gen-release-json.mjs "$TAG" rel/SHA256SUMS.txt rel/latest.json
+          (cd rel && sha256sum latest.json >> SHA256SUMS.txt)
       - name: Attest build provenance (installer, zip, jars, compat, manifests)
         uses: actions/attest-build-provenance@v2
         with: { subject-path: "rel/*" }
@@ -211,19 +234,22 @@ jobs:
         with:
           name: Luminos ${{ github.ref_name }}
           body_path: notes.md
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          tag_name: ${{ env.TAG }}
+          prerelease: ${{ contains(env.TAG, '-') }}
+          make_latest: ${{ !contains(env.TAG, '-') }}
+          overwrite_files: true
           files: rel/*
       - name: Commit regenerated client-compat.json and manifests to main
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main && git checkout -B compat-update origin/main
           cp rel/client-compat.json client/client-compat.json
-          node scripts/gen-release-json.mjs "$GITHUB_REF_NAME" rel/SHA256SUMS.txt site/src/lib/release.json
+          node scripts/gen-release-json.mjs "$TAG" rel/SHA256SUMS.txt site/src/lib/release.json
           # the live site serves site/public/release.json (the updater reads it first): it must move with every release
-          node scripts/gen-release-json.mjs "$GITHUB_REF_NAME" rel/SHA256SUMS.txt site/public/release.json
+          node scripts/gen-release-json.mjs "$TAG" rel/SHA256SUMS.txt site/public/release.json
           mkdir -p packaging && rm -rf packaging/* && cp -r pkg/* packaging/
           git add client/client-compat.json packaging site/src/lib/release.json site/public/release.json
-          git diff --cached --quiet && echo "nothing to commit" || { git commit -m "release ${GITHUB_REF_NAME}: client-compat.json (sha256) and winget/scoop manifests, generated from this release's SHA256SUMS.txt" && git push origin HEAD:main; }
+          git diff --cached --quiet && echo "nothing to commit" || { git commit -m "release ${TAG}: client-compat.json (sha256) and winget/scoop manifests, generated from this release's SHA256SUMS.txt" && git push origin HEAD:main; }
           # a push made with GITHUB_TOKEN does not start other workflows, so ask the Pages workflow to run explicitly
           GH_TOKEN="${{ github.token }}" gh workflow run pages.yml --ref main
 

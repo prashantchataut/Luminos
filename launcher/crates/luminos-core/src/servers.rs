@@ -214,9 +214,150 @@ pub fn ping(address: &str) -> Result<Status> {
     Ok(status)
 }
 
+/// What the UI shows for one server tile. Unlike [`ping`] this never fails: an unreachable server is a normal
+/// answer (`online: false`, with the reason), which is what a sandboxed or offline machine produces.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PingResult {
+    pub address: String,
+    pub host: String,
+    pub port: u16,
+    pub online: bool,
+    pub latency_ms: Option<u64>,
+    pub players_online: u32,
+    pub players_max: u32,
+    pub motd: String,
+    pub version: String,
+    pub error: Option<String>,
+}
+
+/// Ping `address` (`host[:port]`) and fold the outcome into a [`PingResult`]. Blocking; call from a worker thread.
+pub fn ping_result(address: &str) -> PingResult {
+    let address = address.trim().to_string();
+    let (host, port) = split_address(&address);
+    let mut r = PingResult {
+        address: address.clone(),
+        host,
+        port,
+        ..PingResult::default()
+    };
+    if !crate::joinlink::valid_host(&address) {
+        r.error = Some("not a valid server address".into());
+        return r;
+    }
+    match ping(&address) {
+        Ok(s) => {
+            r.online = true;
+            r.latency_ms = (s.latency_ms > 0).then_some(s.latency_ms);
+            r.players_online = s.online;
+            r.players_max = s.max;
+            r.motd = s.motd;
+            r.version = s.version;
+        }
+        Err(e) => r.error = Some(format!("{e:#}")),
+    }
+    r
+}
+
+/// The community showcase shown before the player pins anything of their own.
+pub fn showcase() -> Vec<SavedServer> {
+    [
+        ("Hypixel", "mc.hypixel.net"),
+        ("Hoplite", "hoplite.gg"),
+        ("MCC Island", "mccisland.net"),
+    ]
+    .iter()
+    .map(|(n, a)| SavedServer {
+        name: (*n).into(),
+        address: (*a).into(),
+        favorite: true,
+        ..SavedServer::default()
+    })
+    .collect()
+}
+
+/// Game arguments that join `address` on launch. Minecraft 1.20+ and the 26.x line take `--quickPlayMultiplayer
+/// host:port`; 1.8.9 to 1.19.4 only know `--server <host> --port <port>`.
+pub fn join_args(mc_version: &str, address: &str) -> Vec<String> {
+    if crate::launch::supports_quick_play(mc_version) {
+        vec!["--quickPlayMultiplayer".into(), address.trim().into()]
+    } else {
+        let (h, p) = split_address(address);
+        vec!["--server".into(), h, "--port".into(), p.to_string()]
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::TcpListener;
+
+    /// A one-shot fake Minecraft server speaking the real status protocol on a free local port.
+    fn mock_server(json: &'static str) -> u16 {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            let (mut s, _) = l.accept().unwrap();
+            for _ in 0..2 {
+                // handshake, then status request
+                let n = read_varint(&mut s).unwrap() as usize;
+                let mut b = vec![0u8; n];
+                s.read_exact(&mut b).unwrap();
+            }
+            let mut body = vec![];
+            write_varint(&mut body, json.len() as u32);
+            body.extend_from_slice(json.as_bytes());
+            s.write_all(&packet(0x00, &body)).unwrap();
+            let n = read_varint(&mut s).unwrap() as usize;
+            let mut b = vec![0u8; n];
+            s.read_exact(&mut b).unwrap();
+            s.write_all(&packet(0x01, &b[1..])).unwrap();
+        });
+        port
+    }
+
+    #[test]
+    fn real_tcp_ping_reads_motd_players_version_and_latency() {
+        let port = mock_server(r#"{"version":{"name":"Paper 1.21.4","protocol":769},"players":{"max":100,"online":42},"description":{"text":"§6Luminos §lTest"}}"#);
+        let r = ping_result(&format!("127.0.0.1:{port}"));
+        assert!(r.online, "{:?}", r.error);
+        assert_eq!((r.players_online, r.players_max), (42, 100));
+        assert_eq!(r.motd, "Luminos Test");
+        assert_eq!(r.version, "Paper 1.21.4");
+        assert_eq!(r.port, port);
+        assert!(r.error.is_none());
+    }
+
+    #[test]
+    fn unreachable_or_invalid_servers_are_a_clean_offline_result() {
+        // port 1 on loopback: nothing listens, connection is refused immediately
+        let r = ping_result("127.0.0.1:1");
+        assert!(!r.online && r.error.is_some() && r.latency_ms.is_none());
+        let bad = ping_result("bad host!");
+        assert!(!bad.online);
+        assert_eq!(bad.error.as_deref(), Some("not a valid server address"));
+        let v = serde_json::to_value(&r).unwrap();
+        assert_eq!(v["online"], false);
+        assert!(v.get("playersOnline").is_some());
+    }
+
+    #[test]
+    fn showcase_has_the_three_default_servers() {
+        let a: Vec<_> = showcase().into_iter().map(|s| s.address).collect();
+        assert_eq!(a, ["mc.hypixel.net", "hoplite.gg", "mccisland.net"]);
+    }
+
+    #[test]
+    fn join_args_pick_the_flag_the_game_version_understands() {
+        let q = |v: &str, a: &str| join_args(v, a);
+        for v in ["26.1.2", "26.1", "26.3", "1.21.11", "1.20.4", "1.20"] {
+            assert_eq!(q(v, "mc.hypixel.net"), ["--quickPlayMultiplayer", "mc.hypixel.net"], "{v}");
+        }
+        for v in ["1.19.4", "1.16.5", "1.12.2", "1.8.9"] {
+            assert_eq!(q(v, "hoplite.gg:25570"), ["--server", "hoplite.gg", "--port", "25570"], "{v}");
+        }
+        assert_eq!(q("1.8.9", "mc.hypixel.net"), ["--server", "mc.hypixel.net", "--port", "25565"]);
+    }
 
     #[test]
     fn addresses() {
