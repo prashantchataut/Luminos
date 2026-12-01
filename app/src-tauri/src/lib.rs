@@ -6,7 +6,7 @@ use luminos_core::{
     content, cosmetics,
     download::Progress,
     instances::{self, Loader},
-    launch, modrinth, namecheck, playtime, preset, profiles as profile_store, servers, storage, update,
+    launch, modrinth, namecheck, playtime, preset, profiles as profile_store, storage, update,
 };
 mod diagnostics;
 mod discord;

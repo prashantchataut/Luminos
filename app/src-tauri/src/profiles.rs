@@ -135,7 +135,7 @@ pub async fn profile_save(patch: Value, version: Option<String>) -> R<Value> {
         }
         let saved = if id.is_empty() {
             let id = store.add(p, &fb);
-            store.active = Some(id);
+            store.active = Some(id.clone());
             id
         } else {
             store.update(p, &fb).map_err(err)?;
