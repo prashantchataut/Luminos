@@ -61,7 +61,7 @@ jobs:
             for f in /tmp/engine.txt /tmp/tauri-check.txt /tmp/tauri-test.txt; do
               [ -f "$f" ] || continue
               echo "== $(basename "$f") =="
-              tail -40 "$f"
+              grep -nE "^error|error\[E|^ *--> |^ *[0-9]+ \||^ *= |^\s+[A-Za-z].*expected" "$f" | head -70
             done
             echo '```'
           } > /tmp/body.md

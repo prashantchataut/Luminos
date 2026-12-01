@@ -69,7 +69,7 @@ jobs:
               [ -f "$f" ] || continue
               echo "**$(basename "$f")** (last 45 lines)"
               echo '```'
-              tail -45 "$f"
+              grep -nE "^error|^warning: unused|error\[E|^ *--> |^ *[0-9]+ \||^ *= " "$f" | head -70
               echo '```'
             done
             echo "_Automated: the raw tail of the build output, posted because the job log is not reachable from every client._"

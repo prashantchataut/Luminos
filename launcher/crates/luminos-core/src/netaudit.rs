@@ -112,7 +112,6 @@ pub const REGISTRY: &[HostRule] = &[
     // The Servers page pings these from the launcher itself (a Server List Ping, port 25565/TCP). They are listed
     // because "which servers does the launcher talk to without being asked" must be answerable - and they are
     // generated from `servers::SHOWCASE`, so a server added to the Servers page cannot leave this page behind.
-    rule("*", "Any server address you add yourself, pinged only because you pinned it", Category::Servers, false, "A Server List Ping to that one address, from this PC, on the port you typed."),
 ];
 
 #[derive(Clone, Debug, Serialize)]

@@ -244,14 +244,6 @@
       "category_label": "Sign-in"
     },
     {
-      "host": "*",
-      "purpose": "Any server address you add yourself, pinged only because you pinned it",
-      "category": "servers",
-      "required_to_play": false,
-      "sends": "A Server List Ping to that one address, from this PC, on the port you typed.",
-      "category_label": "Game servers"
-    },
-    {
       "host": "mc.hypixel.net",
       "purpose": "Server List Ping for the Hypixel row on the Servers page",
       "category": "servers",
@@ -289,6 +281,14 @@
       "category": "servers",
       "required_to_play": false,
       "sends": "A Server List Ping from this PC to play.cubecraft.net: the version you selected and a random session id, never your account.",
+      "category_label": "Game servers"
+    },
+    {
+      "host": "*",
+      "purpose": "Any server address you add yourself, pinged only because you pinned it",
+      "category": "servers",
+      "required_to_play": false,
+      "sends": "A Server List Ping to that one address, from this PC, on the port you typed.",
       "category_label": "Game servers"
     }
   ]
