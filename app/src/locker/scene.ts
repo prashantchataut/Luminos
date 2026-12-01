@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { FlowCape, cropCapeFace, drawMoonFace, moonFaceCanvas } from "./flowcape";
 import { CrouchAnimation, HitAnimation, IdleAnimation, RunningAnimation, SkinViewer, WalkingAnimation } from "skinview3d";
 
 export type Env = "moonlit" | "nether" | "daylight" | "studio";
@@ -22,6 +23,8 @@ export class LockerScene {
   private relief: THREE.Group | null = null;
   private frames: HTMLCanvasElement[] = []; private frameTimer = 0; private frameMs = 0;
   private lastRender = 0;
+  /** The flowing 16-segment cloth cape that replaces skinview3d\'s rigid cape box. */
+  flow: FlowCape | null = null; private raf = 0; private t0 = performance.now(); private pose: Pose = "idle";
 
   constructor(canvas: HTMLCanvasElement, w: number, h: number) {
     this.v = new SkinViewer({ canvas, width: w, height: h, renderPaused: false });
@@ -30,29 +33,41 @@ export class LockerScene {
     this.setEnv("studio"); this.setPose("idle");
   }
   resize(w: number, h: number) { this.v.setSize(w, h); }
-  dispose() { clearInterval(this.frameTimer); this.v.dispose(); }
+  dispose() { clearInterval(this.frameTimer); cancelAnimationFrame(this.raf); this.flow?.dispose(); this.v.dispose(); }
   setSkin(src: string, slim: boolean) { return this.v.loadSkin(src, { model: slim ? "slim" : "default" }); }
   setEnv(e: Env) { const c = ENVS[e]; this.v.globalLight.intensity = c.global; this.v.cameraLight.intensity = c.camera; this.v.globalLight.color.setHex(c.globalColor); this.v.cameraLight.color.setHex(c.cameraColor); }
   setPose(p: Pose) {
+    this.pose = p;
     this.v.autoRotate = p === "turntable" && !this.reduced; this.v.autoRotateSpeed = 1.2;
     this.v.animation = p === "idle" ? new IdleAnimation() : p === "walk" ? new WalkingAnimation() : p === "sprint" ? new RunningAnimation() : p === "block" ? new HitAnimation() : p === "sneak" ? new CrouchAnimation() : new IdleAnimation();
     if (this.reduced) this.v.animation = null;
   }
 
   /** Cape from one or more frames (animated capes cycle through `frames`). `relief` adds the extruded voxel layer. */
-  async setCape(frameSrcs: string[] | null, relief: boolean, frameMs = 0) {
-    clearInterval(this.frameTimer); this.clearRelief();
+  async setCape(frameSrcs: string[] | null, relief: boolean, frameMs = 0, generated?: "moon") {
+    clearInterval(this.frameTimer); this.clearRelief(); cancelAnimationFrame(this.raf); this.flow?.dispose(); this.flow = null;
     if (!frameSrcs || !frameSrcs.length) { this.v.loadCape(null); return; }
     this.frames = await Promise.all(frameSrcs.map(async (s) => {
       const im = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = s; });
       const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d")!.drawImage(im, 0, 0); return c;
     }));
     await this.v.loadCape(this.frames[0].toDataURL(), { backEquipment: "cape" });
-    if (relief) this.buildRelief(this.frames[0]);
-    if (this.frames.length > 1 && frameMs > 0 && !this.reduced) {
-      let k = 0; this.frameMs = frameMs;
-      this.frameTimer = window.setInterval(() => { if (this.paused) return; k = (k + 1) % this.frames.length; void this.v.loadCape(this.frames[k].toDataURL(), { backEquipment: "cape" }); }, frameMs);
+    const cape = (this.v.playerObject as any).cape;
+    // The rigid box is hidden; the cloth mesh takes over (relief voxels are only used when the mesh is off).
+    const flow = new FlowCape(generated === "moon" ? moonFaceCanvas(0) : cropCapeFace(this.frames[0]), generated === "moon" ? drawMoonFace : null);
+    cape.children.forEach((o: THREE.Object3D) => { o.visible = false; });
+    cape.add(flow.group); this.flow = flow;
+    if (this.frames.length > 1 && frameMs > 0 && !this.reduced && generated !== "moon") {
+      let k = 0;
+      this.frameTimer = window.setInterval(() => { if (this.paused) return; k = (k + 1) % this.frames.length; flow.setFace(cropCapeFace(this.frames[k])); }, frameMs);
     }
+    const loop = (ms: number) => {
+      this.raf = requestAnimationFrame(loop);
+      if (this.paused) return;
+      flow.walking = this.pose === "walk" || this.pose === "sprint";
+      flow.update(this.reduced ? 0 : (ms - this.t0) / 1000);
+    };
+    this.raf = requestAnimationFrame(loop);
   }
   private clearRelief() { if (this.relief) { this.relief.parent?.remove(this.relief); this.relief.traverse((o: any) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); this.relief = null; } }
   private buildRelief(c: HTMLCanvasElement) {

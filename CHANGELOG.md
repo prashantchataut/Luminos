@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.0.0
+- Launching no longer installs third-party Modrinth mods. Only `luminos-client.jar` and the Fabric API it needs go into `mods/`; Sodium, Lithium, Iris and the rest install only when toggled in the Mods tab or chosen by a preset.
+- Self-healing: CustomSkinLoader, AppleSkin, MoreCulling, Reese's Sodium Options, Sodium Extra and YACL are moved to `mods/.luminos-quarantine/` on launcher start and before every launch (nothing is deleted).
+- Warm launches skip hashing and the loader-meta request (`.luminos-verified-<mc>.json`); the file check over 4000 files took 4 ms in the unit test.
+- Game starts via `javaw.exe` with `CREATE_NO_WINDOW`; `java.exe` is only a fallback.
+- An unknown instance id is created on the fly instead of "That instance no longer exists". New commands: list/get/update/duplicate/delete instance and `open_instance_folder` (creates the folder first).
+- New Instance dialog (name, version, 2-16 GB, preset) and an instance switcher on Home and in the sidebar.
+- Wardrobe: Obsidian Techwear default skin plus four presets, username skin load via mc-heads.net, flowing 16-row cape mesh with a dithered-moon texture.
+- In-game: `TitleScreenGuardMixin` targets `init` and `method_25426` with `remap = false`; `TitleGuard` replaces a vanilla TitleScreen from a client tick hook.
+
 ## 5.9.0
 
 ### English

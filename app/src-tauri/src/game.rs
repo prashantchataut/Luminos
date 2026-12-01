@@ -246,15 +246,47 @@ pub async fn add_saved_server(name: String, ip: String) -> R<bool> {
     .await
 }
 
+/// Create `dir` first (so it exists even before the first launch) and then open it in the system file manager.
+pub fn open_dir_native(dir: &Path) -> R<()> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    #[cfg(target_os = "windows")]
+    let mut cmd = std::process::Command::new("explorer.exe");
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("open");
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(dir).spawn().map_err(|e| format!("Could not open {}: {e}", dir.display()))?;
+    Ok(())
+}
+
+/// The folder behind each "Open ... folder" button. `kind`: instance (default), mods, logs, saves, screenshots, config, resourcepacks.
+pub fn instance_subdir(inst: &Instance, kind: &str) -> PathBuf {
+    match kind {
+        "mods" | "logs" | "saves" | "screenshots" | "config" | "resourcepacks" | "shaderpacks" => inst.game_dir().join(kind),
+        "root" => inst.dir(),
+        _ => inst.game_dir(),
+    }
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn open_instance_folder(instance_id: Option<String>, kind: Option<String>) -> R<String> {
+    blocking(move || {
+        let id = instance_id.filter(|s| !s.is_empty()).unwrap_or_else(|| instances::DEFAULT_ID.to_string());
+        let inst = instances::get_or_create(&id, None).map_err(err)?;
+        instances::ensure_dirs(&inst).map_err(err)?;
+        let dir = instance_subdir(&inst, kind.as_deref().unwrap_or("instance"));
+        open_dir_native(&dir)?;
+        Ok(dir.to_string_lossy().to_string())
+    })
+    .await
+}
+
+/// Kept for older screens: opens the real `.minecraft` folder, creating it when it does not exist yet.
 #[tauri::command(rename_all = "camelCase")]
 pub async fn open_minecraft_folder() -> R<String> {
     blocking(|| {
         let dir = worlds::default_minecraft_dir().ok_or("Could not work out where Minecraft keeps its files on this PC.")?;
-        if !dir.exists() {
-            return Err(format!("{} does not exist yet. Launch Minecraft once and it will be created.", dir.display()));
-        }
-        let opener = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-        std::process::Command::new(opener).arg(&dir).spawn().map_err(err)?;
+        open_dir_native(&dir)?;
         Ok(dir.to_string_lossy().to_string())
     })
     .await
@@ -429,6 +461,9 @@ pub fn ensure_client(app: &AppHandle, inst: &Instance) -> Value {
     // Luminos cache folders goes, so Minecraft can never boot (or be handed back) a stale client. This is what kept the old,
     // unclickable title screen alive after an update.
     let mut purged: Vec<String> = vec![];
+    // Self-healing: jars that older builds auto-dumped (CustomSkinLoader, AppleSkin, MoreCulling, Reese's Sodium Options, Sodium Extra, YACL)
+    // are moved to mods/.luminos-quarantine before anything else happens, so they cannot crash the Mixin phase.
+    let quarantined = luminos_core::fastlaunch::quarantine_conflicting(&mods).unwrap_or_default();
     match launch_watch::purge_stale_client_jars(&mods) {
         Ok(v) => purged.extend(v),
         Err(e) => return json!({ "ok": false, "source": "none", "note": format!("Could not remove the old Luminos Client from mods: {e}") }),
@@ -473,10 +508,9 @@ pub fn ensure_client(app: &AppHandle, inst: &Instance) -> Value {
             return json!({ "ok": false, "source": source, "jar": jar_name, "note": format!("Fabric API could not be installed ({why}). The Luminos Client needs it.") });
         }
     }
-    // Modrinth performance stack (fabric-api, sodium, lithium, ferrite-core, immediatelyfast, entityculling, moreculling, modernfix) plus the
-    // tuned sodium-options.json / immediatelyfast.json. Non-fatal and offline-safe: whatever cannot be fetched is listed, never raised.
-    let perf = luminos_core::mods::install_perf_stack(&inst.game_dir(), &inst.mc_version, &luminos_core::download::Progress::new());
-    json!({ "ok": true, "perfInstalled": perf.installed, "perfKept": perf.kept, "perfSkipped": perf.skipped, "source": source, "jar": jar_name, "purged": purged, "appVersion": env!("CARGO_PKG_VERSION"), "note": "Luminos Client is in the mods folder." })
+    // Third-party Modrinth mods (Sodium, Lithium, Iris, ...) are NOT bundled at launch any more: they are installed only when the player
+    // toggles them in the Mods tab. The only thing a launch ever puts in `mods/` is luminos-client.jar plus the Fabric API it depends on.
+    json!({ "ok": true, "perfInstalled": [], "perfKept": [], "perfSkipped": [], "source": source, "jar": jar_name, "purged": purged, "quarantined": quarantined, "appVersion": env!("CARGO_PKG_VERSION"), "note": "Luminos Client is in the mods folder." })
 }
 
 /// Last check before the JVM is spawned: exactly one Luminos Client jar may be in `<game dir>/mods`, and it is `expected`.

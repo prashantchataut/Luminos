@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { call } from "../api";
 import { library } from "../data/launcher";
+import { SKIN_STYLES, makeSkinData } from "./skingen";
 
 /** The locker holds the player's own skin and 3D capes. There are no preset skins: the skin is the player's (Mojang / Ely.by / an uploaded PNG). */
 export type Cat = "cloaks";
@@ -18,31 +19,15 @@ export const ITEMS: Item[] = CAPE_ORDER.map((id) => (library.capes as any[]).fin
 
 export type SkinRec = { id: string; name: string; model: "classic" | "slim"; description: string; data?: string; custom?: boolean; source?: "file" | "mojang" | "ely" | "default" };
 
-/** A plain, neutral character drawn in code (no art assets): what the preview wears until the player syncs or uploads their own skin. */
-function makeDefaultSkin(): string {
-  if (typeof document === "undefined") return "";
-  const c = document.createElement("canvas"); c.width = 64; c.height = 64;
-  const g = c.getContext("2d"); if (!g) return "";
-  const box = (col: string, x: number, y: number, w: number, h: number) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  // A bright, high-contrast classic character, drawn in code (original art, no Mojang assets): light skin, dark hair, white eyes with blue
-  // irises, a cobalt shirt with a pale collar, mid-grey trousers. Every face of every part is filled so no side of the preview is black.
-  box("#E8B48C", 0, 0, 32, 16);            // head (all faces) in a light skin tone
-  box("#4A2F1E", 8, 0, 8, 2);              // hair on top
-  box("#4A2F1E", 8, 8, 8, 2); box("#4A2F1E", 0, 8, 8, 3); box("#4A2F1E", 16, 8, 8, 3); box("#4A2F1E", 24, 8, 8, 8);
-  box("#FFFFFF", 9, 12, 2, 1); box("#FFFFFF", 13, 12, 2, 1); box("#1D4ED8", 10, 12, 1, 1); box("#1D4ED8", 14, 12, 1, 1); // eyes
-  box("#B4694E", 11, 14, 2, 1);            // mouth
-  box("#3B82F6", 16, 16, 24, 16);          // torso
-  box("#DBEAFE", 20, 20, 8, 1);            // collar line on the front
-  box("#3B82F6", 40, 16, 16, 16);          // right arm sleeve
-  box("#3B82F6", 32, 48, 16, 16);          // left arm sleeve
-  box("#94A3B8", 0, 16, 16, 16);           // right leg
-  box("#94A3B8", 16, 48, 16, 16);          // left leg
-  box("#E8B48C", 44, 28, 8, 4); box("#E8B48C", 36, 60, 8, 4);  // hands
-  return c.toDataURL("image/png");
-}
+/** The five curated presets are drawn in code (original two-layer 64x64 art, see skingen.ts). The default is Luminos Obsidian Techwear. */
+const presetCache = new Map<string, string>();
+const presetData = (id: string) => { let d = presetCache.get(id); if (!d) { const st = SKIN_STYLES.find((x) => x.id === id) ?? SKIN_STYLES[0]; d = makeSkinData(st); presetCache.set(id, d); } return d; };
+export const PRESET_PREFIX = "preset-";
+export const presetSkins = (): SkinRec[] => SKIN_STYLES.slice(1).map((st) => ({ id: PRESET_PREFIX + st.id, name: st.name, model: st.slim ? "slim" : "classic", description: st.blurb, data: presetData(st.id), source: "default" as const }));
+const isPresetId = (id: string) => SKIN_STYLES.some((st) => PRESET_PREFIX + st.id === id);
 let defaultData = "";
 export const DEFAULT_SKIN = "default";
-function defaultRec(): SkinRec { return { id: DEFAULT_SKIN, name: "Default", model: state.defaultSlim ? "slim" : "classic", description: "Neutral placeholder", data: (defaultData ||= makeDefaultSkin()), source: "default" }; }
+function defaultRec(): SkinRec { return { id: DEFAULT_SKIN, name: SKIN_STYLES[0].name, model: state.defaultSlim ? "slim" : "classic", description: SKIN_STYLES[0].blurb, data: (defaultData ||= presetData(SKIN_STYLES[0].id)), source: "default" }; }
 
 export type Equipped = Record<Cat, string | null>;
 export type LockerState = { skin: string; equipped: Equipped; favs: string[]; mine: SkinRec[]; classic: boolean; reported: string[]; defaultSlim: boolean };
@@ -54,7 +39,7 @@ try {
     // Older versions stored preset skins by id; those no longer exist, so only the player's own skins survive.
     const mine: SkinRec[] = (j.mine ?? []).filter((m: SkinRec) => m && m.data).map((m: any) => ({ id: m.id, name: m.name, model: m.model, description: m.description ?? "", data: m.data, custom: true, source: m.source === "mojang" || m.source === "ely" || m.source === "file" ? m.source : "file" }));
     const cape = j.equipped?.cloaks ?? null;
-    state = { ...state, favs: j.favs ?? [], classic: !!j.classic, defaultSlim: !!j.defaultSlim, mine, skin: mine.some((m) => m.id === j.skin) ? j.skin : DEFAULT_SKIN, equipped: { cloaks: ITEMS.some((i) => i.id === cape) ? cape : null } };
+    state = { ...state, favs: j.favs ?? [], classic: !!j.classic, defaultSlim: !!j.defaultSlim, mine, skin: mine.some((m) => m.id === j.skin) || isPresetId(j.skin) ? j.skin : DEFAULT_SKIN, equipped: { cloaks: ITEMS.some((i) => i.id === cape) ? cape : null } };
   }
 } catch { /* first run */ }
 const subs = new Set<() => void>();
@@ -73,8 +58,8 @@ export const onLocker = (f: () => void) => { subs.add(f); return () => { subs.de
 export function setCapeFromGame(id: string | null) { commit({ ...state, equipped: { cloaks: id } }); }
 export const useLocker = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state);
 
-export const allSkins = (s: LockerState = state): SkinRec[] => [defaultRec(), ...s.mine];
-export const skinById = (id: string): SkinRec => state.mine.find((x) => x.id === id) || defaultRec();
+export const allSkins = (s: LockerState = state): SkinRec[] => [defaultRec(), ...presetSkins(), ...s.mine];
+export const skinById = (id: string): SkinRec => state.mine.find((x) => x.id === id) || presetSkins().find((x) => x.id === id) || defaultRec();
 export const skinSrc = (s: SkinRec) => s.data || "";
 
 export function toggleEquip(item: Item) { commit({ ...state, equipped: { cloaks: state.equipped.cloaks === item.id ? null : item.id } }); }

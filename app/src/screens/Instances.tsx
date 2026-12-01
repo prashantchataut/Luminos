@@ -9,6 +9,8 @@ import { MC_VERSIONS } from "../data/launcher";
 import { getCatalog } from "../state/versions";
 import { launchGame } from "../state/launch";
 import { safeInvoke, isTauri } from "../lib/tauri-bridge";
+import { openInstanceFolder } from "../state/instances";
+import InstanceSwitcher from "../components/InstanceSwitcher";
 import type { Boot } from "../App";
 import { IconCheck } from "../components/LuminosIcons";
 
@@ -28,7 +30,7 @@ const load = (): Cluster[] => { try { const j = JSON.parse(localStorage.getItem(
 function Drawer({ cl, patch, onClose, active, onActive, toast }: { cl: Cluster; patch: (p: Partial<Cluster>) => void; onClose: () => void; active: boolean; onActive: () => void; toast: (m: string) => void }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   const R = ({ l, children }: { l: string; children: React.ReactNode }) => <div className="flex items-center justify-between gap-4 min-h-[40px]"><span className="text-[12.5px]">{l}</span>{children}</div>;
-  const folder = async () => { const r = await safeInvoke<string | "__failed__">("open_minecraft_folder", {}, "__failed__"); if (r === "__failed__") toast(isTauri() ? "The folder does not exist yet. Launch once to create it." : "Opening folders works in the desktop app."); };
+  const folder = async () => { try { await openInstanceFolder(null); } catch (e) { toast(e instanceof Error ? e.message : "Opening folders works in the desktop app."); } };
   return (
     <aside role="dialog" aria-label={`${cl.name} settings`} data-testid="cluster-drawer" className="drawer absolute right-0 top-0 bottom-0 w-[440px] z-30 flex flex-col" style={{ background: "var(--elev)", borderLeft: "1px solid var(--line-strong)", boxShadow: "-24px 0 60px rgba(0,0,0,.45)" }}>
       <div className="px-6 pt-5 pb-4 flex items-start gap-3" style={{ borderBottom: "1px solid var(--line)" }}>
@@ -62,7 +64,7 @@ export default function Instances({ boot }: { boot: Boot }) {
   const make = async () => {
     const name = nn.trim() || `Luminos ${nmc}`; const cl: Cluster = { id: "c-" + Date.now(), name, mc: nmc, tag: "Custom", loader: "Fabric", loaderVer: "0.16.10", bundle: nb, ramMb: 4096, java: javaFor(nmc), copyMods: true };
     setList((l) => [...l, cl]); setCreate(false); setNn(""); setSel(cl.id);
-    if (isTauri()) { const r = await safeInvoke<unknown>("create_instance", { name, mc: nmc, withPreset: true }, "__failed__", 180000); setToast(r === "__failed__" ? "Cluster saved. The game files could not be prepared yet; the first launch retries." : "Cluster created and game files prepared."); }
+    if (isTauri()) { const r = await safeInvoke<unknown>("create_instance", { name, mc: nmc, preset: "competitive" }, "__failed__", 180000); setToast(r === "__failed__" ? "Cluster saved. The game files could not be prepared yet; the first launch retries." : "Cluster created and game files prepared."); }
   };
   const cur = list.find((x) => x.id === sel);
   return (

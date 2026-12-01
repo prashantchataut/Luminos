@@ -215,7 +215,12 @@ class ClientScreenRenderAndInputTest {
 		assertTrue(screen.contains("Section.CAPES"), "3D Capes opens the quick panel on the Capes tab");
 		String mc = read("legacy/java/dev/luminos/client/mixin/MinecraftClientMixin.java");
 		assertTrue(mc.contains("@ModifyVariable(method = \"setScreen\", at = @At(\"HEAD\"), argsOnly = true)") && mc.contains("screen instanceof TitleScreen"));
-		assertTrue(read("legacy/java/dev/luminos/client/mixin/TitleScreenGuardMixin.java").contains("method = \"init\""));
+		String guard = read("legacy/java/dev/luminos/client/mixin/TitleScreenGuardMixin.java");
+		assertTrue(guard.contains("method = {\"init\", \"method_25426\"}") && guard.contains("remap = false") && guard.contains("cancellable = true"), "guard mixin targets init and method_25426 with remap = false");
+		// second guarantee: a client-tick hook replaces a vanilla TitleScreen even if every mixin fails to apply
+		String tg = read("legacy/java/dev/luminos/client/TitleGuard.java");
+		assertTrue(tg.contains("ClientTickEvents.END_CLIENT_TICK.register(TitleGuard::tick)") && tg.contains("s instanceof TitleScreen") && tg.contains("new LuminosMainMenuScreen()"));
+		assertTrue(read("legacy/java/dev/luminos/client/Nav.java").contains("TitleGuard.register()"), "registered from the client initializer path");
 	}
 
 	// ------------------------------------------------------------------ Test 3: Right Shift / Right Ctrl

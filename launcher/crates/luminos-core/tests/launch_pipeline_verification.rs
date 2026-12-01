@@ -186,7 +186,8 @@ fn check4() -> &'static Section {
             assert!(r.url.starts_with("https://cdn.modrinth.com/") && r.sha1.len() == 40);
             l.push(format!("  {:<16}{}", slug, r.filename));
         }
-        assert_eq!(stack.len(), 8);
+        assert_eq!(stack.len(), 7);
+        assert!(!luminos_core::mods::PERF_STACK.contains(&"moreculling"), "MoreCulling is no longer bundled automatically");
         Section { title: "4  JVM ARGS + MODRINTH STACK  (launch.rs, mods.rs)", lines: l }
     })
 }

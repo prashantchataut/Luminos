@@ -154,6 +154,63 @@ pub fn create(
     Ok(inst)
 }
 
+/// Id of the built-in instance the Luminos Client UI lives in.
+pub const DEFAULT_ID: &str = "luminos-client";
+/// The Minecraft version the bundled Luminos Client jar is built for (it only loads on this exact version), so the UI works out of the box.
+pub const DEFAULT_MC: &str = "1.21.11";
+
+/// Make an id safe to use as a folder name (no separators, no `..`).
+fn safe_id(id: &str) -> String {
+    let ok = !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') && id != "." && id != "..";
+    if ok {
+        id.to_string()
+    } else {
+        let s = paths::slugify(id);
+        if s.is_empty() { DEFAULT_ID.to_string() } else { s }
+    }
+}
+
+/// Look an instance up by id. When `instances.json`/the folder has no such instance it is created and registered on the fly (folders
+/// included) instead of failing with "That instance no longer exists": `luminos-client` becomes Fabric on 1.21.11 with the Luminos Client
+/// preset, anything else becomes a Fabric instance on `mc_hint` (or the default). Never errors for an unknown id.
+pub fn get_or_create(id: &str, mc_hint: Option<&str>) -> Result<Instance> {
+    let id = safe_id(id.trim());
+    if let Some(i) = list().into_iter().find(|i| i.id == id) {
+        return Ok(i);
+    }
+    let is_default = id == DEFAULT_ID;
+    let mc = mc_hint.map(str::trim).filter(|m| !m.is_empty()).unwrap_or(DEFAULT_MC);
+    let name = if is_default {
+        "Luminos Client".to_string()
+    } else {
+        id.split(['-', '_']).filter(|w| !w.is_empty()).map(|w| {
+            let mut c = w.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        }).collect::<Vec<_>>().join(" ")
+    };
+    let inst = Instance {
+        id,
+        name,
+        mc_version: mc.to_string(),
+        loader: Loader::Fabric,
+        created: store::now_unix(),
+        color: (store::now_unix() % 8) as u8,
+        preset: if is_default { Some("luminos-client".to_string()) } else { None },
+        ..Default::default()
+    };
+    ensure_dirs(&inst)?;
+    inst.save()?;
+    Ok(inst)
+}
+
+/// Create the instance folder tree (idempotent). "Open folder" calls this first so the folder exists before the first launch.
+pub fn ensure_dirs(inst: &Instance) -> Result<()> {
+    for sub in ["mods", "resourcepacks", "shaderpacks", "saves", "screenshots", "config", "logs"] {
+        fs::create_dir_all(inst.game_dir().join(sub))?;
+    }
+    Ok(())
+}
+
 pub fn delete(id: &str) -> Result<()> {
     let dir = paths::instances_dir().join(id);
     if dir.exists() {
@@ -221,4 +278,35 @@ pub fn worlds(inst: &Instance) -> Vec<World> {
     }
     v.sort_by_key(|e| std::cmp::Reverse(e.modified));
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_instance_ids_are_created_on_the_fly() {
+        let _g = paths::test_home_lock();
+        let home = std::env::temp_dir().join(format!("luminos-inst-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&home);
+        std::env::set_var("LUMINOS_HOME", &home);
+        assert!(list().is_empty());
+
+        let d = get_or_create("luminos-client", None).unwrap();
+        assert_eq!((d.id.as_str(), d.mc_version.as_str(), d.loader), ("luminos-client", "1.21.11", Loader::Fabric));
+        assert!(d.game_dir().join("mods").is_dir(), "folders exist on disk");
+        assert!(d.dir().join("instance.json").is_file(), "registered in storage");
+        assert_eq!(d.preset.as_deref(), Some("luminos-client"));
+
+        let o = get_or_create("my-survival", Some("1.20.4")).unwrap();
+        assert_eq!((o.mc_version.as_str(), o.name.as_str()), ("1.20.4", "My Survival"));
+        assert_eq!(list().len(), 2);
+        // second call returns the same instance, does not duplicate
+        assert_eq!(get_or_create("my-survival", Some("1.8.9")).unwrap().mc_version, "1.20.4");
+        assert_eq!(list().len(), 2);
+        // hostile ids can never escape the instances folder
+        let h = get_or_create("../../etc", None).unwrap();
+        assert!(h.dir().starts_with(paths::instances_dir()) && !h.id.contains('.'));
+        std::env::remove_var("LUMINOS_HOME");
+    }
 }

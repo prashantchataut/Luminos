@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import Page from "../components/Page";
 import { LockerScene } from "../locker/scene";
-import { addSkin, ITEMS, isEquipped, newId, setArmModel, setSkin, skinById, skinSrc, toggleEquip, useLocker, type Item, type SkinRec } from "../locker/catalog";
+import { addSkin, allSkins, ITEMS, isEquipped, newId, setArmModel, setSkin, skinById, skinSrc, toggleEquip, useLocker, type Item, type SkinRec } from "../locker/catalog";
 import { fromImage, readSkinFile, toDataUrl } from "../locker/skinfile";
 import { snapCape } from "../locker/snapshots";
 import { safeInvoke } from "../lib/tauri-bridge";
@@ -59,7 +59,7 @@ export default function Cosmetics() {
   const L = useLocker(), settings = useSettings();
   const skin = skinById(L.skin);
   const cape = ITEMS.find((i) => i.id === L.equipped.cloaks) ?? null;
-  const [uname, setUname] = useState(""), [src, setSrc] = useState<"mojang" | "ely">("mojang"), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [back, setBack] = useState(!!cape), [pose, setPose] = useState<"idle" | "walk">("idle"), [coll, setColl] = useState<"all" | "sig" | "viral" | "comp">("all");
+  const [uname, setUname] = useState(""), [src, setSrc] = useState<"mojang" | "ely" | "mcheads">("mojang"), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [back, setBack] = useState(!!cape), [pose, setPose] = useState<"idle" | "walk">("idle"), [coll, setColl] = useState<"all" | "sig" | "viral" | "comp">("all");
   const canvas = useRef<HTMLCanvasElement>(null), wrap = useRef<HTMLDivElement>(null), scene = useRef<LockerScene | null>(null), file = useRef<HTMLInputElement>(null);
 
   // One WebGL context for the whole screen: the character preview.
@@ -73,7 +73,7 @@ export default function Cosmetics() {
   useEffect(() => { void scene.current?.setSkin(skinSrc(skin), skin.model === "slim").catch(() => setMsg("That skin could not be drawn.")); }, [skin.id, skin.data, skin.model]);
   useEffect(() => {
     const files = cape ? cape.frameFiles.map((f) => "/" + f) : null;
-    void scene.current?.setCape(files, !!cape?.relief, cape?.frameMs ?? 0).catch(() => setMsg("That cape could not be drawn."));
+    void scene.current?.setCape(files, !!cape?.relief, cape?.frameMs ?? 0, cape?.id === "cloak-luminos-original-moon" ? "moon" : undefined).catch(() => setMsg("That cape could not be drawn."));
     if (cape) setBack(true);
   }, [cape?.id]);
   useEffect(() => { scene.current?.faceBack(back); }, [back, cape?.id]);
@@ -90,11 +90,12 @@ export default function Cosmetics() {
     if (!n) return setMsg("Type a Minecraft username first.");
     setBusy(true);
     try {
-      if (src === "ely") {
+      if (src === "ely" || src === "mcheads") {
         const img = new Image(); img.crossOrigin = "anonymous";
-        img.onload = () => take(img, n, "ely", false);
-        img.onerror = () => setMsg(`Ely.by has no skin for “${n}”, or it blocked this request.`);
-        img.src = `https://skinsystem.ely.by/skins/${encodeURIComponent(n)}.png`;
+        const label = src === "ely" ? "Ely.by" : "mc-heads.net";
+        img.onload = () => take(img, n, src === "ely" ? "ely" : "mojang", false);
+        img.onerror = () => setMsg(`${label} has no skin for “${n}”, or it blocked this request.`);
+        img.src = src === "ely" ? `https://skinsystem.ely.by/skins/${encodeURIComponent(n)}.png` : `https://mc-heads.net/skin/${encodeURIComponent(n)}`;
         return;
       }
       const r: any = await safeInvoke("mojang_skin_lookup", { name: n }, null, 8000);
@@ -128,17 +129,25 @@ export default function Cosmetics() {
             <div className="absolute bottom-0 inset-x-0 flex justify-center"><div className="glass rounded-full p-1.5 w-[300px] flex gap-1.5"><div className="flex-1"><Segmented label="View" value={back ? "back" : "front"} onChange={(v) => setBack(v === "back")} items={[{ id: "front", label: "Front" }, { id: "back", label: "Back" }]} /></div><div className="flex-1"><Segmented<"idle" | "walk"> label="Pose" value={pose} onChange={setPose} items={[{ id: "idle", label: "Idle" }, { id: "walk", label: "Walk" }]} /></div></div></div>
           </div>
           <div className="space-y-4">
+            <div className="space-y-2" data-testid="skin-presets">
+              <div className="text-[12px] text-[var(--mute)]">Skin presets</div>
+              <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Skin presets">
+                {allSkins(L).filter((x) => x.source === "default").map((x) => (
+                  <button key={x.id} role="radio" aria-checked={skin.id === x.id} title={x.description} onClick={() => setSkin(x.id)} className="h-9 px-2.5 rounded-[9px] text-[12px] font-medium text-left truncate t press" style={{ background: skin.id === x.id ? "rgba(43,75,255,.18)" : "var(--surface-2)", boxShadow: `0 0 0 1px ${skin.id === x.id ? "#2B4BFF" : "var(--line)"}` }}>{x.name}</button>
+                ))}
+              </div>
+            </div>
             <div className="space-y-2">
               <div className="flex gap-2">
                 <input value={uname} onChange={(e) => setUname(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void sync()} placeholder="Minecraft username" aria-label="Minecraft username" maxLength={16} className={field} />
-                <div className="w-[108px] shrink-0"><Segmented<"mojang" | "ely"> label="Skin source" value={src} onChange={setSrc} items={[{ id: "mojang", label: "Mojang" }, { id: "ely", label: "Ely.by" }]} /></div>
+                <div className="w-[190px] shrink-0"><Segmented<"mojang" | "ely" | "mcheads"> label="Skin source" value={src} onChange={setSrc} items={[{ id: "mojang", label: "Mojang" }, { id: "mcheads", label: "mc-heads" }, { id: "ely", label: "Ely.by" }]} /></div>
               </div>
-              <button onClick={() => void sync()} disabled={busy} className="btn-primary !h-10 w-full disabled:opacity-60">{busy ? "Syncing…" : "Sync from Minecraft Username"}</button>
+              <button onClick={() => void sync()} disabled={busy} className="btn-primary !h-10 w-full disabled:opacity-60">{busy ? "Syncing…" : "Load Skin by Username"}</button>
             </div>
             <div className="space-y-2">
               <input ref={file} type="file" accept="image/png" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
-              <button onClick={() => file.current?.click()} className="btn-quiet !h-10 w-full">Upload Skin</button>
-              {skin.id !== "default" && <button onClick={useDefault} className="h-8 w-full rounded-[8px] text-[12px] text-[var(--mute)] hover:text-white t">Use the neutral default instead</button>}
+              <button onClick={() => file.current?.click()} className="btn-quiet !h-10 w-full">Import .png Skin</button>
+              {skin.id !== "default" && <button onClick={useDefault} className="h-8 w-full rounded-[8px] text-[12px] text-[var(--mute)] hover:text-white t">Back to Obsidian Techwear</button>}
             </div>
             <Segmented label="Arm model" value={skin.model === "slim" ? "slim" : "classic"} onChange={(v) => setArmModel(v === "slim")} items={[{ id: "classic", label: "Classic (4px)" }, { id: "slim", label: "Slim (3px)" }]} />
             <div role="status" aria-live="polite" className="min-h-[18px] text-[12px] text-[var(--accent-hover)]">{msg}</div>

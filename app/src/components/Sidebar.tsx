@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import Head from "./Head";
 import LuminosLogo from "./LuminosLogo";
+import InstanceSwitcher from "./InstanceSwitcher";
 import { setLaunchChoice, useClient } from "../state/client";
 import { stopGame, useGame } from "../state/game";
 import { ENGINE_PRESETS, PRESET_LABEL } from "../data/launcher";
@@ -94,7 +95,8 @@ export default function Sidebar({ page, go, name, skin, kind, version, instances
   const badge = kind === "MICROSOFT" ? "Microsoft" : kind === "ELY.BY" ? "Ely.by" : "Offline";
   return (
     <aside aria-label="Navigation" className="island w-[224px] shrink-0 flex flex-col px-3 pt-5 pb-3">
-      <div className="px-3 pb-5"><LuminosLogo size={30} /></div>
+      <div className="px-3 pb-4"><LuminosLogo size={30} /></div>
+      <div className="pb-4" data-testid="sidebar-instances"><InstanceSwitcher compact /></div>
       <nav className="flex-1 min-h-0 space-y-1.5" aria-label="Primary">
         {NAV.map((n) => (
           <button key={n.id} className="nav-row" aria-current={page === n.id ? "page" : undefined} onClick={() => go(n.id)} data-testid={`nav-${n.id}`} title={n.sub}>

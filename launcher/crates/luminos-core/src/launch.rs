@@ -52,14 +52,19 @@ pub fn announce(p: &Progress, stage: LaunchStage, detail: &str) {
     p.set_stage(format!("[{}/{}] {}{}", stage.index(), LaunchStage::ALL.len(), stage.label(), d));
 }
 
-/// Windows `CREATE_NO_WINDOW`. Kept for helper probes (`sys::quiet`); it is deliberately NOT applied to the game process:
-/// the game starts under the GUI-subsystem `javaw.exe` (see [`gui_java`]), so no console appears and the window is never suppressed.
+/// Windows `CREATE_NO_WINDOW`: suppresses the console host (conhost.exe) for the game process. GLFW/OpenGL windows are not consoles,
+/// so Minecraft's own window still opens normally. Applied together with `javaw.exe`, and it is what keeps a `java.exe` fallback quiet too.
 pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// The GUI-subsystem sibling of `java.exe` on Windows (`javaw.exe`): no console window, stdout/stderr pipes still work, and the
-/// game process needs no `CREATE_NO_WINDOW` flag. Falls back to the given binary when there is no `javaw.exe` (or off Windows).
+/// The GUI-subsystem sibling of `java.exe` on Windows (`javaw.exe`): no console window, stdout/stderr pipes still work.
+/// Falls back to the given binary when there is no `javaw.exe` (or off Windows).
 pub fn gui_java(java: &std::path::Path) -> std::path::PathBuf {
-    if cfg!(windows) {
+    gui_java_for(java, cfg!(windows))
+}
+
+/// [`gui_java`] with the platform made explicit so it can be tested everywhere.
+pub fn gui_java_for(java: &std::path::Path, windows: bool) -> std::path::PathBuf {
+    if windows {
         let w = java.with_file_name("javaw.exe");
         if w.is_file() {
             return w;
@@ -114,7 +119,19 @@ struct AssetObject {
 pub fn prepare(inst: &Instance, settings: &Settings, p: &Progress) -> Result<Prepared> {
     p.reset_counts();
     announce(p, LaunchStage::Version, &inst.mc_version);
-    let version = mojang::resolve(inst)?;
+    // Warm launch: reuse the loader version recorded by the last verified launch instead of asking Fabric/Quilt meta for "latest".
+    let loader_key = inst.loader.label().to_ascii_lowercase();
+    let version = match (inst.loader, &inst.loader_version) {
+        (crate::instances::Loader::Vanilla, _) | (_, Some(_)) => mojang::resolve(inst)?,
+        (_, None) => match crate::fastlaunch::pinned_loader_version(&inst.mc_version, &loader_key) {
+            Some(v) => {
+                let mut pinned = inst.clone();
+                pinned.loader_version = Some(v);
+                mojang::resolve(&pinned).or_else(|_| mojang::resolve(inst))?
+            }
+            None => mojang::resolve(inst)?,
+        },
+    };
     let mut tasks: Vec<Task> = vec![];
 
     // client jar
@@ -194,14 +211,24 @@ pub fn prepare(inst: &Instance, settings: &Settings, p: &Progress) -> Result<Pre
     }
 
     announce(p, LaunchStage::Assets, &format!("{} files", tasks.len()));
-    download::download_all(tasks, settings.download_threads, p)?;
+    // `.luminos-verified-<mc>.json`: when the marker matches this exact file list and every file exists, nothing is hashed or fetched.
+    let verified_files: Vec<PathBuf> = tasks.iter().map(|t| t.path.clone()).collect();
+    let warm = crate::fastlaunch::is_warm(&inst.mc_version, &loader_key, &verified_files);
+    if !warm {
+        download::download_all(tasks, settings.download_threads, p)?;
+        let lv = crate::fastlaunch::loader_version_from_id(&version.id, &inst.mc_version).unwrap_or_default();
+        crate::fastlaunch::write_marker(&inst.mc_version, &loader_key, &lv, &verified_files);
+    }
 
     // natives
     announce(p, LaunchStage::Natives, "extracting LWJGL .dll files");
     let natives_dir = inst.dir().join("natives");
-    let _ = fs::remove_dir_all(&natives_dir);
+    let natives_ready = warm && fs::read_dir(&natives_dir).map(|rd| rd.count() > 0).unwrap_or(false);
+    if !natives_ready {
+        let _ = fs::remove_dir_all(&natives_dir);
+    }
     fs::create_dir_all(&natives_dir)?;
-    for jar in natives {
+    for jar in natives.into_iter().filter(|_| !natives_ready) {
         if let Ok(f) = fs::File::open(&jar) {
             if let Ok(mut z) = zip::ZipArchive::new(f) {
                 for i in 0..z.len() {
@@ -387,8 +414,14 @@ pub fn build_command_ext(
     let _ = fs::create_dir_all(&game_dir);
     // pre-tuned Sodium / ImmediatelyFast / ModernFix configs; only written when the player has none yet
     let _ = crate::perfconfig::write_defaults(&game_dir);
-    // The game window must always be visible: no `sys::quiet` / CREATE_NO_WINDOW here, `javaw.exe` has no console to hide.
+    // javaw.exe has no console, and CREATE_NO_WINDOW keeps conhost.exe away even if only java.exe exists. Minecraft's GLFW window is
+    // not a console, so it opens normally.
     let mut cmd = Command::new(branded_java(&gui_java(&prep.java)));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     cmd.current_dir(&game_dir);
     // The Luminos Client title screen shows which instance this is.
     cmd.env("LUMINOS_INSTANCE", &inst.name);
@@ -721,5 +754,24 @@ mod argfile_tests {
     fn classpath_argfile_escapes_windows_paths() {
         let f = super::classpath_argfile(r"C:\Users\Pra shant\a.jar;C:\x\b.jar");
         assert_eq!(f, "-cp \"C:\\\\Users\\\\Pra shant\\\\a.jar;C:\\\\x\\\\b.jar\"\n");
+    }
+}
+
+#[cfg(test)]
+mod javaw_tests {
+    use super::*;
+
+    #[test]
+    fn windows_prefers_javaw_and_falls_back_to_java_exe() {
+        let d = std::env::temp_dir().join(format!("luminos-javaw-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("bin")).unwrap();
+        let java = d.join("bin").join("java.exe");
+        fs::write(&java, b"x").unwrap();
+        assert_eq!(gui_java_for(&java, true), java, "no javaw.exe: java.exe is the fallback");
+        fs::write(d.join("bin").join("javaw.exe"), b"x").unwrap();
+        assert_eq!(gui_java_for(&java, true), d.join("bin").join("javaw.exe"));
+        assert_eq!(gui_java_for(&java, false), java, "other platforms never switch binaries");
+        assert_eq!(CREATE_NO_WINDOW, 0x0800_0000);
     }
 }

@@ -8,6 +8,7 @@ import { dismissLaunchError, stopGame, useGame } from "../state/game";
 import { javaFor, loadCatalog, UNSUPPORTED, useCatalog } from "../state/versions";
 import { ask } from "./Preflight";
 import { ProfilePill } from "./ProfileManager";
+import InstanceSwitcher from "./InstanceSwitcher";
 import CrashDoctor from "./CrashDoctor";
 
 export const SHORT_PRESET: Record<string, string> = { "Max FPS Engine": "Max FPS", "Competitive PvP": "PvP", "SkyBlock Pro": "SkyBlock", "Vanilla+": "Vanilla+" };
@@ -87,9 +88,9 @@ export function IdleLaunchBar({ onLaunch }: { onLaunch: () => void }) {
   const close = useCallback(() => setOpen(false), []);
   const label = SHORT_PRESET[c.prefs.enginePreset] ?? c.prefs.enginePreset;
   return (
-    <div className="flex items-center gap-3" data-testid="launch-capsule">
+    <div className="flex items-center gap-3 flex-wrap" data-testid="launch-capsule">
       <button onClick={(e) => { e.stopPropagation(); onLaunch(); }} data-testid="home-launch" aria-label={`Launch Luminos, Minecraft ${c.prefs.gameVersion}`}
-        className="h-[56px] min-w-[180px] px-7 rounded-[12px] text-[16px] font-semibold text-white flex items-center justify-center gap-3 t press hover:brightness-110" style={{ background: BLUE, boxShadow: "0 8px 24px -8px rgba(43,75,255,.7)" }}>
+        className="h-[56px] min-w-[180px] px-7 rounded-[12px] text-[16px] font-semibold text-white flex items-center justify-center gap-3 whitespace-nowrap t press hover:brightness-110" style={{ background: BLUE, boxShadow: "0 8px 24px -8px rgba(43,75,255,.7)" }}>
         <IconPlay size={16} />Launch Luminos<span aria-hidden className="opacity-60">·</span><span className="font-medium">Minecraft <span className="num">{c.prefs.gameVersion}</span></span>
       </button>
       <span aria-hidden className="w-px h-8" style={{ background: "rgba(255,255,255,.14)" }} />
@@ -98,6 +99,7 @@ export function IdleLaunchBar({ onLaunch }: { onLaunch: () => void }) {
         <span className="text-[15px] font-medium num">{c.prefs.gameVersion}</span><span className="mute text-[15px]">·</span><span className="text-[15px] mute">{label}</span><Icon n="chev" s={14} />
       </button>
       <ProfilePill />
+      <InstanceSwitcher />
       {open && pill.current && <VersionPopover anchor={pill.current} onClose={close} />}
     </div>
   );

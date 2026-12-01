@@ -2,6 +2,7 @@ import { invokeStrict, isTauri } from "../lib/tauri-bridge";
 import { getClient, writeGameConfigNow } from "./client";
 import { markFailed, markPreparing, notify } from "./game";
 import { setLastLaunch } from "./doctor";
+import { instanceIdFor } from "./instances";
 import type { Inst } from "../api";
 
 export type LaunchTarget = { label: string; quick?: string; worldPath?: string; instanceId?: string | null };
@@ -16,10 +17,10 @@ export async function launchGame(instances: Inst[], t?: LaunchTarget, say: (m: s
   try {
     await writeGameConfigNow();
     const want = c.prefs.gameVersion;
-    let id = t?.instanceId ?? instances.find((i) => i.loader === "Fabric" && i.mc === want)?.id;
+    let id = t?.instanceId ?? instanceIdFor(want) ?? instances.find((i) => i.loader === "Fabric" && i.mc === want)?.id;
     if (!id) {
       say(`Setting up Luminos for Minecraft ${want}…`);
-      const made = await invokeStrict<{ instance?: { id: string } } | null>("create_instance", { name: `Luminos ${want}`, mc: want, withPreset: true }, 180000);
+      const made = await invokeStrict<{ instance?: { id: string } } | null>("create_instance", { name: `Luminos ${want}`, mc: want, preset: "competitive" }, 240000);
       id = made?.instance?.id;
       if (!id) throw new Error(`Could not create a Luminos instance for Minecraft ${want}. Check your connection and try again.`);
     }

@@ -321,7 +321,7 @@ async fn mojang_skin_apply(png_b64: String, slim: bool) -> R<()> {
 #[tauri::command(rename_all = "camelCase")]
 async fn export_instance(id: String) -> R<String> {
     blocking(move || {
-        let inst = instances::list().into_iter().find(|i| i.id == id).ok_or("That instance no longer exists")?;
+        let inst = instances::get_or_create(&id, None).map_err(err)?;
         let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
         let dir = home.join("Documents").join("Luminos");
         let file: String = inst.name.chars().map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' { c } else { '_' }).collect();
@@ -368,17 +368,91 @@ async fn create_account(name: String) -> R<()> {
     .await
 }
 
+/// Presets offered by the "New Instance" dialog: `competitive` (Luminos Competitive: the performance bundle), `clean` (Clean Fabric: Fabric only),
+/// `modded` (Fabric API + Mod Menu + Cloth Config as a base for the player's own mods). Third-party mods other than the ones named by the
+/// preset are never installed automatically.
+fn apply_preset(inst: &instances::Instance, kind: &str) -> Vec<Value> {
+    let slugs: Vec<&str> = match kind {
+        "competitive" => preset::LUMINOS_CLIENT.iter().filter(|m| m.default_on).map(|m| m.slug).collect(),
+        "modded" => vec!["fabric-api", "modmenu", "cloth-config"],
+        _ => vec![],
+    };
+    if slugs.is_empty() {
+        return vec![];
+    }
+    let mods: Vec<&preset::PresetMod> = preset::LUMINOS_CLIENT.iter().filter(|m| slugs.contains(&m.slug)).collect();
+    preset::install(inst, &mods, |_, _, _| {}).skipped.into_iter().map(|(n, why)| json!({ "name": n, "reason": why })).collect()
+}
+
 #[tauri::command(rename_all = "camelCase")]
-async fn create_instance(name: String, mc: String, with_preset: bool) -> R<Value> {
+async fn create_instance(name: String, mc: String, with_preset: Option<bool>, memory_mb: Option<u32>, preset: Option<String>) -> R<Value> {
     blocking(move || {
-        let inst = instances::create(&name, &mc, Loader::Fabric, None).map_err(err)?;
-        let mut dropped = vec![];
-        if with_preset {
-            let mods: Vec<&preset::PresetMod> = preset::LUMINOS_CLIENT.iter().filter(|m| m.default_on).collect();
-            let r = preset::install(&inst, &mods, |_, _, _| {});
-            dropped = r.skipped.into_iter().map(|(n, why)| json!({ "name": n, "reason": why })).collect();
+        let mut inst = instances::create(&name, &mc, Loader::Fabric, None).map_err(err)?;
+        if let Some(mb) = memory_mb {
+            inst.memory_mb = Some(mb.clamp(2048, 16384));
         }
+        let kind = preset.unwrap_or_else(|| if with_preset.unwrap_or(false) { "competitive".into() } else { "clean".into() });
+        inst.preset = Some(kind.clone());
+        inst.save().map_err(err)?;
+        let dropped = apply_preset(&inst, &kind);
         Ok(json!({ "instance": inst, "dropped": dropped }))
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn list_instances() -> R<Value> {
+    blocking(|| {
+        // The built-in instance always exists, so the switcher is never empty.
+        let _ = instances::get_or_create(instances::DEFAULT_ID, None).map_err(err)?;
+        Ok(json!(instances::list()))
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn get_instance(instance_id: String, mc_version: Option<String>) -> R<Value> {
+    blocking(move || Ok(json!(instances::get_or_create(&instance_id, mc_version.as_deref()).map_err(err)?))).await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn update_instance(instance_id: String, name: Option<String>, memory_mb: Option<u32>, mc_version: Option<String>) -> R<Value> {
+    blocking(move || {
+        let mut inst = instances::get_or_create(&instance_id, mc_version.as_deref()).map_err(err)?;
+        if let Some(n) = name.filter(|n| !n.trim().is_empty()) {
+            inst.name = n.trim().to_string();
+        }
+        if let Some(mb) = memory_mb {
+            inst.memory_mb = Some(mb.clamp(2048, 16384));
+        }
+        if let Some(v) = mc_version.filter(|v| !v.is_empty()) {
+            if v != inst.mc_version {
+                inst.mc_version = v;
+                inst.loader_version = None;
+            }
+        }
+        inst.save().map_err(err)?;
+        Ok(json!(inst))
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn duplicate_instance(instance_id: String) -> R<Value> {
+    blocking(move || {
+        let src = instances::get_or_create(&instance_id, None).map_err(err)?;
+        Ok(json!(instances::duplicate(&src.id).map_err(err)?))
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn delete_instance(instance_id: String) -> R<Value> {
+    blocking(move || {
+        instances::delete(&instance_id).map_err(err)?;
+        // Deleting the last instance recreates the built-in one so the launcher always has something to launch.
+        let _ = instances::get_or_create(instances::DEFAULT_ID, None).map_err(err)?;
+        Ok(json!(instances::list()))
     })
     .await
 }
@@ -389,7 +463,7 @@ async fn create_instance(name: String, mc: String, with_preset: bool) -> R<Value
 ///  - `game-state` (idle | preparing | running | crashed). "running" is sent only once Minecraft has really opened its window.
 #[tauri::command(rename_all = "camelCase")]
 async fn launch_instance(app: AppHandle, state: tauri::State<'_, game::GameProcessState>, id: String, quick: Option<String>, world_path: Option<String>, mc_version: Option<String>, engine_preset: Option<String>, window_mode: Option<String>) -> R<()> {
-    let inst = instances::list().into_iter().find(|i| i.id == id).ok_or("That instance no longer exists")?;
+    let inst = instances::get_or_create(&id, mc_version.as_deref()).map_err(err)?;
     // The launcher resolves the instance for the selected version; refuse a mismatch instead of silently starting another Minecraft.
     if let Some(want) = mc_version.as_deref() {
         if !want.is_empty() && want != inst.mc_version {
@@ -656,7 +730,7 @@ async fn modrinth_search(query: String, kind: String, limit: u32) -> R<Value> {
 #[tauri::command(rename_all = "camelCase")]
 async fn install_mod(instance: String, slug: String) -> R<Vec<String>> {
     blocking(move || {
-        let inst = instances::list().into_iter().find(|i| i.id == instance).ok_or("instance not found")?;
+        let inst = instances::get_or_create(&instance, None).map_err(err)?;
         content::install_project(&inst, &slug, content::Kind::Mod).map_err(err)
     })
     .await
@@ -883,6 +957,14 @@ pub fn run() {
     tauri::Builder::default()
         .manage(game::GameProcessState::default())
         .setup(|app| {
+            // Self-healing on every start: jars that older builds auto-dumped into mods/ are quarantined before any launch can load them.
+            std::thread::spawn(|| {
+                let _ = instances::get_or_create(instances::DEFAULT_ID, None);
+                let n = luminos_core::fastlaunch::quarantine_all_instances();
+                if n > 0 {
+                    eprintln!("quarantined {n} conflicting mod jar(s)");
+                }
+            });
             discord::start();
             fit_main_window(app);
             Ok(())
@@ -903,6 +985,12 @@ pub fn run() {
             mojang_skin_lookup,
             mojang_skin_apply,
             create_instance,
+            list_instances,
+            get_instance,
+            update_instance,
+            duplicate_instance,
+            delete_instance,
+            game::open_instance_folder,
             launch_instance,
             game::get_game_status,
             game::stop_game,

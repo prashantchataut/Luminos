@@ -11,6 +11,7 @@ pub mod content;
 pub mod crash;
 pub mod dedup;
 pub mod fabric;
+pub mod fastlaunch;
 pub mod deps;
 pub mod diagnostics;
 pub mod download;
