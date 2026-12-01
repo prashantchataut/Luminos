@@ -7,6 +7,8 @@ import { setLaunchChoice, useClient } from "../state/client";
 import { dismissLaunchError, stopGame, useGame } from "../state/game";
 import { javaFor, loadCatalog, UNSUPPORTED, useCatalog } from "../state/versions";
 import { ask } from "./Preflight";
+import { ProfilePill } from "./ProfileManager";
+import CrashDoctor from "./CrashDoctor";
 
 export const SHORT_PRESET: Record<string, string> = { "Max FPS Engine": "Max FPS", "Competitive PvP": "PvP", "SkyBlock Pro": "SkyBlock", "Vanilla+": "Vanilla+" };
 const BLUE = "#2B4BFF";
@@ -95,6 +97,7 @@ export function IdleLaunchBar({ onLaunch }: { onLaunch: () => void }) {
         className="h-[56px] pl-5 pr-4 rounded-[12px] flex items-center gap-3 t press hover:bg-white/10" style={{ background: "#171920", boxShadow: "0 0 0 1px rgba(255,255,255,.08)" }}>
         <span className="text-[15px] font-medium num">{c.prefs.gameVersion}</span><span className="mute text-[15px]">·</span><span className="text-[15px] mute">{label}</span><Icon n="chev" s={14} />
       </button>
+      <ProfilePill />
       {open && pill.current && <VersionPopover anchor={pill.current} onClose={close} />}
     </div>
   );
@@ -150,6 +153,7 @@ export function LaunchErrorBar({ onRetry }: { onRetry: () => void }) {
     <div role="alert" data-testid="launch-error" className="w-[560px] max-w-full rounded-[12px] p-4" style={{ background: "rgba(239,68,68,.09)", boxShadow: "0 0 0 1px rgba(239,68,68,.45)" }}>
       <div className="text-[13px] font-semibold" style={{ color: "#FCA5A5" }}>Minecraft did not start</div>
       <p className="m-0 mt-1 text-[13.5px] leading-snug select-text break-words" style={{ color: "#F3F4F6" }}>{g.launchError}</p>
+      <div className="mt-3"><CrashDoctor text={text} onRetry={onRetry} compact /></div>
       <div className="mt-3 flex items-center gap-2 flex-wrap">
         <button onClick={() => { dismissLaunchError(); onRetry(); }} data-testid="repair-retry" className="h-9 px-4 rounded-[10px] text-[13px] font-semibold text-white t press" style={{ background: BLUE }}>Repair &amp; Retry Launch</button>
         <button onClick={() => void copy()} className="h-9 px-4 rounded-[10px] text-[13px] t press hover:bg-white/10" style={{ background: "#171920" }}>{copied ? "Copied" : "Copy Error Log"}</button>

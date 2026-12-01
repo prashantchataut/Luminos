@@ -473,12 +473,8 @@ pub fn build_command_ext(
             cmd.arg("--quickPlaySingleplayer").arg(world);
         }
     } else if let Some(addr) = quick_join {
-        if supports_quick_play(&inst.mc_version) {
-            cmd.arg("--quickPlayMultiplayer").arg(addr);
-        } else {
-            let (h, p) = crate::servers::split_address(addr);
-            cmd.arg("--server").arg(h).arg("--port").arg(p.to_string());
-        }
+        // one tested place decides the flag: `servers::join_args`
+        cmd.args(crate::servers::join_args(&inst.mc_version, addr));
     }
     cmd.stdout(Stdio::piped())
         .stderr(Stdio::piped())

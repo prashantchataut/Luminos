@@ -454,6 +454,171 @@ pub fn p2p_close(app: AppHandle, conn: u32) {
     bridge(&app).close(conn);
 }
 
+// ------------------------------------------------------------------------------------------------ 5.9.0: profiles
+// Profile manager, Crash Doctor and server quick-play. Logic lives in luminos-core (`profiles`, `diagnostics`, `servers`);
+// these are thin, blocking-thread wrappers.
+
+use luminos_core::{diagnostics, profiles, servers};
+
+fn open_folder(dir: &Path) -> R<()> {
+    let opener = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    let mut cmd = std::process::Command::new(opener);
+    cmd.arg(dir);
+    luminos_core::sys::quiet(&mut cmd);
+    cmd.spawn().map_err(err)?;
+    Ok(())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profiles_list() -> R<Value> {
+    blocking(|| {
+        Ok(json!({
+            "profiles": profiles::list(),
+            "minRamMb": profiles::MIN_RAM_MB,
+            "maxRamMb": profiles::MAX_RAM_MB,
+            "jvmPresets": profiles::JVM_PRESETS.iter().map(|p| json!({ "id": p, "flags": profiles::jvm_args(p) })).collect::<Vec<_>>(),
+        }))
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profile_save(profile: Value) -> R<Value> {
+    blocking(move || {
+        let p: profiles::Profile = serde_json::from_value(profile).map_err(err)?;
+        Ok(json!(profiles::save(p).map_err(err)?))
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profile_clone(id: String) -> R<Value> {
+    blocking(move || Ok(json!(profiles::clone_profile(&id).map_err(err)?))).await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profile_delete(id: String) -> R<()> {
+    blocking(move || profiles::delete(&id).map_err(err)).await
+}
+
+/// The profile as JSON text, for the clipboard.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profile_export(id: String) -> R<String> {
+    blocking(move || profiles::export_json(&id).map_err(err)).await
+}
+
+/// The profile written to `Luminos-profile-<id>.json` on the Desktop; returns the path.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profile_export_file(id: String) -> R<String> {
+    blocking(move || {
+        let json = profiles::export_json(&id).map_err(err)?;
+        let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_default();
+        let dir = if home.join("Desktop").is_dir() { home.join("Desktop") } else { home };
+        let path = dir.join(format!("Luminos-profile-{id}.json"));
+        std::fs::write(&path, json).map_err(err)?;
+        Ok(path.to_string_lossy().to_string())
+    })
+    .await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profile_import(json: String) -> R<Value> {
+    blocking(move || Ok(json!(profiles::import_json(&json).map_err(err)?))).await
+}
+
+/// The instance for this profile's Minecraft version when one exists, otherwise the profile's own folder.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profile_open_folder(id: String) -> R<String> {
+    blocking(move || {
+        let p = profiles::get(&id).ok_or_else(|| format!("no profile `{id}`"))?;
+        let dir = match instances::list().into_iter().find(|i| i.mc_version == p.mc_version) {
+            Some(i) if i.game_dir().is_dir() => i.game_dir(),
+            _ => profiles::instance_dir(&id).map_err(err)?,
+        };
+        open_folder(&dir)?;
+        Ok(dir.to_string_lossy().to_string())
+    })
+    .await
+}
+
+/// Write the profile's RAM and JVM preset into the instance that runs its Minecraft version. Returns that instance id, or
+/// null when there is none yet (the launcher creates it on the first launch and applies the profile again).
+#[tauri::command(rename_all = "camelCase")]
+pub async fn profile_apply(id: String) -> R<Option<String>> {
+    blocking(move || {
+        let p = profiles::get(&id).ok_or_else(|| format!("no profile `{id}`"))?;
+        let Some(mut inst) = instances::list().into_iter().find(|i| i.mc_version == p.mc_version) else { return Ok(None) };
+        inst.memory_mb = Some(p.memory_mb);
+        inst.jvm_args = profiles::jvm_args(&p.jvm_preset).to_string();
+        inst.save().map_err(err)?;
+        Ok(Some(inst.id))
+    })
+    .await
+}
+
+// ------------------------------------------------------------------------------------------------ 5.9.0: servers
+
+/// Live Server List Ping. Never an error: an unreachable server comes back as `online: false` with the reason.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn ping_minecraft_server(address: String) -> R<Value> {
+    blocking(move || Ok(json!(servers::ping_result(&address)))).await
+}
+
+#[tauri::command(rename_all = "camelCase")]
+pub fn server_showcase() -> Value {
+    json!(servers::showcase().into_iter().map(|s| json!({ "name": s.name, "address": s.address })).collect::<Vec<_>>())
+}
+
+// ------------------------------------------------------------------------------------------------ 5.9.0: Crash Doctor
+
+#[tauri::command(rename_all = "camelCase")]
+pub async fn diagnose_log(text: String, mc_version: String, memory_mb: Option<u32>) -> R<Value> {
+    blocking(move || {
+        // a crash report can be megabytes; the signatures are all near the end or the first error, so cap what is scanned
+        let t: String = if text.len() > 2_000_000 { text.chars().rev().take(2_000_000).collect::<Vec<_>>().into_iter().rev().collect() } else { text };
+        Ok(json!(diagnostics::diagnose(&t, &mc_version, memory_mb)))
+    })
+    .await
+}
+
+/// Run one self-healing action for the instance that just failed. `action` is exactly what `diagnose_log` returned.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn heal_apply(instance_id: String, action: Value) -> R<Value> {
+    blocking(move || {
+        let kind = action["kind"].as_str().unwrap_or_default().to_string();
+        if kind == "copyReport" {
+            return Ok(json!({ "message": "Copy the report from the console." }));
+        }
+        let mut inst = instances::list().into_iter().find(|i| i.id == instance_id).ok_or("That instance no longer exists")?;
+        let message = match kind.as_str() {
+            "repairLibraries" => {
+                let s = diagnostics::repair_files(&inst).map_err(err)?;
+                format!("Checked {} library files, removed {} broken. The next launch re-downloads and re-verifies them.", s.scanned, s.removed.len())
+            }
+            "switchJava" => {
+                let major = action["major"].as_u64().unwrap_or(0);
+                inst.java_path = None;
+                inst.save().map_err(err)?;
+                format!("Cleared the custom Java path. Luminos will use its own Java {major} (downloaded if missing).")
+            }
+            "isolateMod" => {
+                let id = action["id"].as_str().unwrap_or_default();
+                let off = diagnostics::isolate_mod(&inst.game_dir(), id).map_err(err)?;
+                format!("Disabled {}. Turn it back on from the Mods page.", off.join(", "))
+            }
+            "moreMemory" => {
+                let mb = action["suggestedMb"].as_u64().unwrap_or(0).clamp(profiles::MIN_RAM_MB as u64, profiles::MAX_RAM_MB as u64) as u32;
+                inst.memory_mb = Some(mb);
+                inst.save().map_err(err)?;
+                format!("Instance memory set to {} GB.", mb as f32 / 1024.0)
+            }
+            other => return Err(format!("unknown repair action `{other}`")),
+        };
+        Ok(json!({ "message": message }))
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

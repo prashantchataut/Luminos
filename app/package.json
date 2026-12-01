@@ -1,14 +1,14 @@
 {
   "name": "luminos-desktop",
   "private": true,
-  "version": "5.8.0",
+  "version": "5.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
     "shots": "node tools/shots.mjs",
-    "test": "node tools/perf.test.mjs && node tools/contrast.test.mjs && node tools/livepanel.test.mjs && node tools/bindings.test.mjs"
+    "test": "node tools/perf.test.mjs && node tools/contrast.test.mjs && node tools/livepanel.test.mjs && node tools/bindings.test.mjs && node tools/profiles.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

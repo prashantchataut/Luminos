@@ -26,6 +26,7 @@ import Themes from "./screens/Themes";
 import Profiles from "./screens/Profiles";
 import HudStudio from "./screens/HudStudio";
 import { getClient, startGameConfigSync, useClient } from "./state/client";
+import { ProfileManager } from "./components/ProfileManager";
 
 // The only screen that owns a WebGL context. Loaded on demand, unmounted (and its context released) on leaving.
 const Cosmetics = lazy(() => import("./screens/Cosmetics"));
@@ -48,7 +49,7 @@ export default function App() {
   const locker = useLocker();
   const s = useSettings(), client = useClient();
   const accounts = useAccounts(boot?.account?.username);
-  const [palette, setPalette] = useState(false), [consoleOpen, setConsoleOpen] = useState(false);
+  const [palette, setPalette] = useState(false), [consoleOpen, setConsoleOpen] = useState(false), [profilesOpen, setProfilesOpen] = useState(false);
   const game = useGame();
 
   useEffect(() => {
@@ -71,7 +72,10 @@ export default function App() {
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((o) => !o); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   useEffect(() => { const f = () => setPalette(true); addEventListener("luminos:palette", f); return () => removeEventListener("luminos:palette", f); }, []);
   useEffect(() => { const f = () => setConsoleOpen(true); addEventListener("luminos:console", f); return () => removeEventListener("luminos:console", f); }, []);
+  useEffect(() => { const f = () => setProfilesOpen(true); addEventListener("luminos:profiles", f); return () => removeEventListener("luminos:profiles", f); }, []);
   const instances = boot?.instances;
+  // Quick Join from anywhere (Command Palette): start Minecraft straight into the server.
+  useEffect(() => { const f = (e: Event) => { const d = (e as CustomEvent<{ address: string; name: string }>).detail; if (d && game.status === "idle") { go("home"); void launchGame(instances ?? [], { label: d.name, quick: d.address }); } }; addEventListener("luminos:join", f); return () => removeEventListener("luminos:join", f); });
   useEffect(() => { const f = () => { if (game.status === "idle") { go("home"); void launchGame(instances ?? []); } }; addEventListener("luminos:launch", f); return () => removeEventListener("luminos:launch", f); });
   const forced = new URLSearchParams(location.search).has("onboardingStep") || new URLSearchParams(location.search).has("wizstep");
   const showWizard = wizard || forced || !ap.seenOnboarding;
@@ -110,6 +114,7 @@ export default function App() {
       {updOpen && <UpdateModal u={upd} onClose={() => setUpdOpen(false)} />}
       {showWizard && <OnboardingWizard onClose={closeWizard} />}
       {acct && <AccountModal onClose={closeAccount} />}
+      {profilesOpen && <ProfileManager onClose={() => setProfilesOpen(false)} />}
       {consoleOpen && <ConsoleDrawer onClose={() => setConsoleOpen(false)} />}
       {palette && <CommandPalette onClose={() => setPalette(false)} go={go} />}
       <LaunchCrashModal />

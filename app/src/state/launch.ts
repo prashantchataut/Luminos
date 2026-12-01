@@ -1,6 +1,7 @@
 import { invokeStrict, isTauri } from "../lib/tauri-bridge";
 import { getClient, writeGameConfigNow } from "./client";
 import { markFailed, markPreparing, notify } from "./game";
+import { setLastLaunch } from "./doctor";
 import type { Inst } from "../api";
 
 export type LaunchTarget = { label: string; quick?: string; worldPath?: string; instanceId?: string | null };
@@ -22,6 +23,7 @@ export async function launchGame(instances: Inst[], t?: LaunchTarget, say: (m: s
       id = made?.instance?.id;
       if (!id) throw new Error(`Could not create a Luminos instance for Minecraft ${want}. Check your connection and try again.`);
     }
+    setLastLaunch({ instanceId: id, mc: want });
     await invokeStrict<unknown>("launch_instance", { id, quick: t?.quick ?? null, worldPath: t?.worldPath ?? null, mcVersion: t?.instanceId ? null : want, enginePreset: c.prefs.enginePreset, windowMode: c.prefs.windowMode }, 30000);
     say(t ? `Starting ${t.label}…` : "Starting Minecraft…");
   } catch (e) {

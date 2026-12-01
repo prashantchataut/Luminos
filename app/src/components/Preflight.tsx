@@ -9,6 +9,7 @@ import { useGame } from "../state/game";
 import { javaFor } from "../state/versions";
 import { set as setEngine, useSettings } from "../store";
 import { safeInvoke } from "../lib/tauri-bridge";
+import CrashDoctor from "./CrashDoctor";
 
 /** Cross-component intents. The App owns the modals and the launch pipeline; anything can ask for them. */
 export const ask = (name: "console" | "accounts" | "launch" | "palette") => dispatchEvent(new Event(`luminos:${name}`));
@@ -136,6 +137,7 @@ export function ConsoleDrawer({ onClose }: { onClose: () => void }) {
           <button onClick={onClose} aria-label="Close console" className="ml-auto grid place-items-center w-8 h-8 rounded-lg mute hover:text-[var(--fg)] t"><Icon n="close" s={16} /></button>
         </div>
         <div className="mt-3 flex gap-6 flex-wrap text-[12px]">{rows.map(([k, v]) => <span key={k}><span className="mute">{k} </span><span className="num font-medium">{v}</span></span>)}</div>
+        {ERR.test(text) && <div className="mt-3"><CrashDoctor text={text} onRetry={() => { onClose(); ask("launch"); }} compact /></div>}
         <pre ref={ref} tabIndex={0} aria-label="Game log" className="m-0 mt-3 h-[220px] overflow-auto rounded-[10px] p-3 text-[12px] leading-[1.55] font-mono whitespace-pre-wrap break-words select-text" style={{ background: "#0B0D12", color: "#B6C0D0", boxShadow: "0 0 0 1px rgba(255,255,255,.06)" }}>
           {g.launchError && <span style={{ color: "#FCA5A5" }}>{g.launchError}{"\n"}</span>}
           {lines.length ? lines.join("\n") : errorsOnly ? "No errors in the log." : "Nothing yet. Launcher and game output appears here as Minecraft starts."}
