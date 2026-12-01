@@ -13,6 +13,8 @@ export const SHORT_PRESET: Record<string, string> = { "Max FPS Engine": "Max FPS
 const BLUE = "#2B4BFF";
 /** The curated short list shown first; "Show all releases" reveals every 2026 and 1.21.x build the live catalog reports. */
 const FEATURED = ["26.1.2", "26.1", "1.21.11", "1.21.8", "1.21.5", "1.21.4", "1.21.1"];
+/** Versions pane plus setup pane, measured once here so the placement maths and the markup cannot drift apart. */
+const POPOVER_W = 600;
 
 /** Version and profile picker. Rendered in a portal on <body> at z-index 9999, so no parent's overflow can clip it or swallow its clicks. */
 function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () => void }) {
@@ -22,12 +24,16 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
   const [pos, setPos] = useState<{ left: number; bottom: number; maxH: number } | null>(null);
   const place = useCallback(() => {
     const r = anchor.getBoundingClientRect();
-    const w = 360;
-    // Tall enough for the version list plus the whole profile and engine footer: a list that is cut mid-row reads as a
-    // bug, so the popover grows (and only then scrolls) instead of squeezing a section to a sliver.
-    setPos({ left: Math.max(12, Math.min(r.left, window.innerWidth - w - 12)), bottom: window.innerHeight - r.top + 10, maxH: Math.max(300, Math.min(660, r.top - 58)) });
+    const w = Math.min(POPOVER_W, window.innerWidth - 24);
+    // Centred on the pill it belongs to, but never past either edge. It may use all the height above the pill, less
+    // the window header and a margin; only a window that short makes the version list scroll.
+    setPos({ left: Math.round(Math.max(12, Math.min(r.left, window.innerWidth - w - 12))), bottom: window.innerHeight - r.top + 10, maxH: Math.max(320, r.top - 60) });
   }, [anchor]);
   useLayoutEffect(() => { place(); }, [place]);
+  useEffect(() => {
+    document.body.dataset.menu = "version";
+    return () => { delete document.body.dataset.menu; };
+  }, []);
   useEffect(() => {
     const down = (e: MouseEvent) => { const t = e.target as Node; if (!ref.current?.contains(t) && !anchor.contains(t)) onClose(); };
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -40,32 +46,37 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
   const unsupported = UNSUPPORTED.filter((u) => !needle || u.id.includes(needle));
   const hasSnaps = cat.groups.some((g) => g.id === "snapshots");
   return createPortal(
-    <div ref={ref} role="listbox" aria-label="Minecraft version" data-testid="version-popover" className="pop fixed w-[360px] rounded-[12px] p-2 flex flex-col overflow-hidden"
-      style={{ left: pos.left, bottom: pos.bottom, maxHeight: pos.maxH, zIndex: 9999, background: "#14161C", boxShadow: "0 0 0 1px var(--line), 0 24px 50px -10px rgba(0,0,0,.8)" }}>
-      <div className="px-3 pt-2 pb-1 flex items-center justify-between">
-        <span className="text-[13px] mute">Minecraft version</span>
+    <div ref={ref} data-testid="version-popover" className="pop fixed rounded-[14px] flex overflow-hidden"
+      style={{ left: pos.left, bottom: pos.bottom, maxHeight: pos.maxH, zIndex: 9999, background: "#14161C", boxShadow: "0 0 0 1px var(--line), 0 28px 60px -12px rgba(0,0,0,.85)" }}>
+      <div role="listbox" aria-label="Minecraft version" className="flex flex-col p-2 min-h-0 flex-1 min-w-0" style={{ maxWidth: POPOVER_W - 272 }}>
+      <div className="px-3 pt-2 pb-1.5 flex items-center justify-between">
+        <span className="text-[13px]" style={{ color: "rgba(243,244,246,.82)" }}>Minecraft version</span>
         <span className="text-[11px] mute" data-testid="version-source" title={cat.source === "live" ? "Loaded just now from Fabric Meta and Mojang" : "Offline: showing the built-in list"}>{cat.source === "live" ? "Live" : "Offline list"}</span>
       </div>
       <div className="px-2 pb-1"><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search versions…" aria-label="Search versions" data-testid="version-search" className="bare-ring w-full h-9 px-3 rounded-[8px] text-[13px] border-0" style={{ background: "#0F1117", color: "var(--fg)", boxShadow: "0 0 0 1px rgba(255,255,255,.07)" }} /></div>
       {/* Only the version list scrolls: the search box and the profile switcher never leave the screen. */}
-      <div className="relative min-h-[150px] flex-1 min-w-0 min-h-0 overflow-hidden">
+      <div className="relative flex-1 min-h-0 overflow-hidden">
       <div className="h-full overflow-y-auto overscroll-contain" data-testid="version-scroll">
       {groups.map((g) => (
         <div key={g.id}>
-          <div className="px-3 pt-2 pb-1 text-[12px] font-medium mute">{g.title}</div>
+          <div className="px-3 pt-3 pb-1.5 text-[11.5px] font-medium" style={{ color: "rgba(243,244,246,.55)" }}>{g.title}</div>
           {g.versions.map((v) => (
             <button key={v.id} role="option" aria-selected={c.prefs.gameVersion === v.id} onClick={() => { setLaunchChoice({ gameVersion: v.id }); onClose(); }}
-              className="w-full h-8 px-3 rounded-[8px] flex items-center justify-between text-[14px] t hover:bg-white/5">
-              <span className="flex items-baseline gap-3 min-w-0"><span className="num w-[84px] text-left truncate">{v.id}</span><span className="text-[11.5px] mute truncate pr-2">{v.tag}</span></span>
-              <span className="flex items-center gap-1.5 shrink-0"><span className="h-[18px] px-1.5 rounded-[5px] text-[10.5px] font-semibold num grid place-items-center" style={{ background: "rgba(255,255,255,.07)", color: "#C4CCDA" }}>Java {javaFor(v.id)}</span><span className="h-[18px] px-1.5 rounded-full text-[10.5px] font-semibold grid place-items-center" style={{ background: "rgba(34,197,94,.14)", color: "#86EFAC" }}>Ready</span>{c.prefs.gameVersion === v.id ? <Icon n="check" s={14} /> : <span className="w-[14px]" />}</span>
+              className="w-full h-9 px-3 rounded-[8px] flex items-center gap-3 text-[13.5px] t hover:bg-white/5">
+              <span className="num w-[68px] shrink-0 text-left truncate">{v.id}</span>
+              <span className="text-[11.5px] truncate flex-1 min-w-0" style={{ color: "rgba(243,244,246,.55)" }}>{v.tag}</span>
+              <span className="text-[11px] num shrink-0" style={{ color: "rgba(243,244,246,.5)" }}>Java {javaFor(v.id)}</span>
+              {c.prefs.gameVersion === v.id ? <Icon n="check" s={14} /> : <span className="w-[14px] shrink-0" />}
             </button>
           ))}
         </div>
       ))}
-      {unsupported.length > 0 && <div><div className="px-3 pt-2 pb-1 text-[12px] font-medium mute">Not available</div>{unsupported.map((u) => (
-        <div key={u.id} role="option" aria-selected={false} aria-disabled title={u.why} data-testid={`unsupported-${u.id}`} className="w-full h-8 px-3 rounded-[8px] flex items-center justify-between text-[14px]" style={{ opacity: 0.5, cursor: "not-allowed" }}>
-          <span className="flex items-baseline gap-3 min-w-0"><span className="num w-[84px] truncate">{u.id}</span><span className="text-[11.5px] mute truncate">Needs Fabric 1.14+</span></span>
-          <span className="h-[18px] px-1.5 rounded-[5px] text-[10.5px] font-semibold num grid place-items-center" style={{ background: "rgba(255,255,255,.07)" }}>Java {javaFor(u.id)}</span>
+      {unsupported.length > 0 && <div><div className="px-3 pt-3 pb-1.5 text-[11.5px] font-medium" style={{ color: "rgba(243,244,246,.55)" }}>Not available</div>{unsupported.map((u) => (
+        <div key={u.id} role="option" aria-selected={false} aria-disabled title={u.why} data-testid={`unsupported-${u.id}`} className="w-full h-9 px-3 rounded-[8px] flex items-center gap-3 text-[13.5px]" style={{ opacity: 0.55, cursor: "not-allowed" }}>
+          <span className="num w-[68px] shrink-0 truncate">{u.id}</span>
+          <span className="text-[11.5px] truncate flex-1 min-w-0" style={{ color: "rgba(243,244,246,.55)" }}>Needs Fabric 1.14+</span>
+          <span className="text-[11px] num shrink-0" style={{ color: "rgba(243,244,246,.5)" }}>Java {javaFor(u.id)}</span>
+          <span className="w-[14px] shrink-0" />
         </div>))}</div>}
       {!needle && <button onClick={() => setAll((v) => !v)} data-testid="show-all-releases" className="link-quiet text-[12px] px-3 pt-2">{all ? "Show featured only" : "Show all releases"}</button>}
       <div className="flex items-center justify-between px-3 pt-2">
@@ -73,25 +84,35 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
         {cat.source === "fallback" && <button className="link-quiet text-[12px]" onClick={() => void loadCatalog(true)}>Retry live list</button>}
       </div>
       </div>
-      {/* The list is scrollable when the window is short: the fade marks that there is more below, instead of a row
-          that stops halfway as if the menu were broken. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-6" style={{ background: "linear-gradient(to top, #14161C 20%, rgba(20,22,28,0))" }} />
+      {/* The list scrolls when the space is short. This strip says "there is more below" without printing a half row
+          under a heading: opaque at the bottom, clearing upward into the list. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-10" style={{ background: "linear-gradient(to top, #14161C 0%, #14161C 68%, rgba(20,22,28,0) 100%)" }} />
       </div>
-      {/* The setup profiles stay out of the way while the player is searching versions: one filter, one list. */}
-      <div className="shrink-0" data-testid="profile-footer">
-      {!needle && <div className="mx-3 my-2 hairline" />}
-      {!needle && <div className="px-3 pb-1 text-[12px] font-medium mute">Setup profile</div>}
+      </div>
+      {/* The setup column is a separate surface, not a footer under a long list: the two answer different questions
+          ("which Minecraft" and "which setup") and a menu that stacks them was taller than the window. */}
+      {!needle && <div className="hidden min-[640px]:flex w-[272px] shrink-0 flex-col p-2 min-h-0 overflow-y-auto overscroll-contain" data-testid="profile-footer"
+        style={{ background: "rgba(255,255,255,.022)", boxShadow: "inset 1px 0 0 rgba(255,255,255,.06)" }}>
+      <div className="px-3 pt-2 pb-1.5 text-[11.5px] font-medium" style={{ color: "rgba(243,244,246,.55)" }}>Setup profile</div>
       {!needle && <div>{profiles.profiles.map((p) => (
         <button key={p.id} onClick={() => { void useProfile(p.id); onClose(); }} aria-selected={profiles.active === p.id} data-testid={`pick-profile-${p.id}`}
-          className="w-full h-9 px-3 rounded-[8px] flex items-center justify-between gap-2 text-[13.5px] t hover:bg-white/5">
-          <span className="flex items-baseline gap-2 min-w-0"><span className="truncate">{p.name}</span><span className="text-[11.5px] mute num shrink-0">{p.mc} · {p.memoryLabel}</span></span>
+          className="w-full px-3 py-[7px] rounded-[8px] flex items-center justify-between gap-2 text-left t hover:bg-white/5">
+          <span className="min-w-0">
+            <span className="block text-[13.5px] truncate">{p.name}</span>
+            <span className="block text-[11px] num mt-0.5" style={{ color: "rgba(243,244,246,.55)" }}>{p.mc} · {p.memoryLabel} · {p.modules.length + p.mods.length} extras</span>
+            {/* The active profile explains itself where it is chosen: what selecting it actually does. */}
+            {profiles.active === p.id && <span className="block text-[11.5px] mt-1 leading-[1.45]" style={{ color: "rgba(243,244,246,.56)", maxWidth: "34ch" }}>{p.description}</span>}
+          </span>
           {profiles.active === p.id ? <Icon n="check" s={14} /> : <span className="w-[14px] shrink-0" />}
         </button>
       ))}</div>}
-      {!needle && <div className="mx-3 my-2 hairline" />}
       {/* The engine preset is a four-way choice, so it is a 2x2 grid: one row less than a list, and the version list
           above it keeps the height it needs. */}
-      {!needle && <div className="px-3 pb-1.5 text-[12px] font-medium mute">Engine preset</div>}
+      {!needle && <p className="mt-auto mb-0 px-3 text-[11.5px] leading-[1.5]" style={{ color: "rgba(243,244,246,.42)", maxWidth: "32ch" }}>
+        Switching a profile sets the modules, memory and JVM flags the next launch uses.
+      </p>}
+      {!needle && <div className="mx-1 mt-3 mb-1.5 h-px" style={{ background: "rgba(255,255,255,.06)" }} />}
+      {!needle && <div className="px-3 pt-1 pb-1.5 text-[11.5px] font-medium" style={{ color: "rgba(243,244,246,.55)" }}>Engine preset</div>}
       {!needle && <div className="grid grid-cols-2 gap-1 px-1">
         {ENGINE_PRESETS.map((p) => (
           <button key={p.id} role="option" aria-selected={c.prefs.enginePreset === p.id} onClick={() => { setLaunchChoice({ enginePreset: p.id }); onClose(); }}
@@ -101,7 +122,7 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
           </button>
         ))}
       </div>}
-      </div>
+      </div>}
     </div>,
     document.body,
   );
@@ -141,7 +162,7 @@ export function LogDrawer({ title = "Live log" }: { title?: string }) {
   const g = useGame();
   const ref = useRef<HTMLPreElement>(null);
   useEffect(() => { ref.current?.scrollTo({ top: 1e9 }); }, [g.log.length]);
-  return <pre ref={ref} tabIndex={0} aria-label={title} data-testid="log-drawer" className="m-0 mt-3 max-h-[132px] w-[560px] max-w-full overflow-auto rounded-[10px] p-3 text-[11.5px] leading-[1.55] font-mono whitespace-pre-wrap break-words select-text" style={{ background: "#0B0D12", color: "#B6C0D0", boxShadow: "0 0 0 1px rgba(255,255,255,.06)" }}>{g.log.length ? g.log.join("\n") : "Waiting for the first message…"}</pre>;
+  return <pre ref={ref} tabIndex={0} aria-label={title} data-testid="log-drawer" className="m-0 mt-3 max-h-[132px] w-full overflow-auto rounded-[10px] p-3 text-[11.5px] leading-[1.55] font-mono whitespace-pre-wrap break-words select-text" style={{ background: "#080A0F", color: "#B6C0D0", boxShadow: "0 0 0 1px rgba(255,255,255,.08)" }}>{g.log.length ? g.log.join("\n") : "Waiting for the first message…"}</pre>;
 }
 
 /** State 3, running: pulsing badge, session timer, game log and a prominent Stop Game. Returns to idle by itself when the process exits. */

@@ -78,6 +78,8 @@ input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; } input[type="co
 @keyframes slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .scrim { animation: fade 180ms ease-out; background: rgba(5, 7, 11, 0.62); }
 .pop { animation: rise 250ms var(--ease); }
+/* An open popover owns the screen: the cards floating over the artwork behind it step back rather than compete. */
+body[data-menu] [data-testid="server-rows"] { opacity: .16; filter: saturate(.6); pointer-events: none; transition: opacity 160ms var(--ease), filter 160ms var(--ease); }
 .drawer { animation: slide 350ms var(--ease); }
 .screen { animation: fade 120ms ease-out; }
 .reduce *, .reduce *::before, .reduce *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }

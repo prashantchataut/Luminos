@@ -45,10 +45,27 @@ const SHOTS = [
   ["03-launcher-version-switcher-open", "/#/home", async (p) => {
     await p.waitForTimeout(1200); await p.click("[data-testid=home-version]"); await p.waitForSelector("[data-testid=version-popover]"); await p.waitForTimeout(500);
     const t = await p.innerText("[data-testid=version-popover]");
-    for (const v of ["26.1.2", "26.1", "1.21.11", "1.21.8", "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5", "1.8.9", "Java 25", "Java 21", "Java 17", "Java 8", "Ready", "Latest 2026 & 1.21.x Releases", "Popular Competitive & Modded"]) must(t.toLowerCase().includes(v.toLowerCase()), "popover missing: " + v);
+    for (const v of ["26.1.2", "26.1", "1.21.11", "1.21.8", "1.21.5", "1.21.4", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.16.5", "1.8.9", "Java 25", "Java 21", "Java 17", "Java 8", "Latest 2026 & 1.21.x Releases", "Popular Competitive & Modded"]) must(t.toLowerCase().includes(v.toLowerCase()), "popover missing: " + v);
     // v5.9: the same popover switches the setup profile.
     for (const k of ["2026 Latest", "Competitive PvP", "Modded Performance", "Classic PvP", "Setup profile"]) must(t.includes(k), "popover missing profile: " + k);
     must((await zOf(p, "[data-testid=version-popover]")) === "9999", "popover z-index");
+    // Two panes, side by side: the version list and the setup column, neither cut.
+    const panes = await p.evaluate(() => {
+      const pop = document.querySelector("[data-testid=version-popover]").getBoundingClientRect();
+      const list = document.querySelector("[data-testid=version-scroll]").getBoundingClientRect();
+      const prof = document.querySelector("[data-testid=profile-footer]").getBoundingClientRect();
+      return { pop: [pop.left, pop.top, pop.right, pop.bottom], list: [list.left, list.right], prof: [prof.left, prof.top, prof.right, prof.bottom], h: innerHeight };
+    });
+    must(panes.prof[0] >= panes.list[1] - 1, "setup column starts where the version list ends");
+    must(panes.pop[1] >= 40, "popover clears the window header, top=" + panes.pop[1]);
+    must(panes.pop[3] <= panes.h - 4, "popover stays on screen, bottom=" + panes.pop[3]);
+    // The whole setup column is visible: four profiles and four presets all land inside the popover.
+    const inside = await p.evaluate(() => {
+      const pop = document.querySelector("[data-testid=version-popover]").getBoundingClientRect();
+      return [...document.querySelectorAll("[data-testid^=pick-profile-]")].map((b) => b.getBoundingClientRect())
+        .every((r) => r.top >= pop.top - 1 && r.bottom <= pop.bottom + 1);
+    });
+    must(inside, "every profile row is inside the popover");
     const top = await p.evaluate(() => { const r = document.querySelector("[data-testid=version-popover]").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + 30); return !!e.closest("[data-testid=version-popover]"); }); must(top, "popover is covered");
     await p.fill("[data-testid=version-search]", "1.20"); await p.waitForTimeout(150);
     const f = await p.innerText("[data-testid=version-popover]"); must(f.includes("1.20.4") && !f.includes("26.1.2"), "search filter");

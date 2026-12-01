@@ -188,7 +188,7 @@ export default function Home({ boot, go }: { boot: Boot; go: (r: string) => void
       <div aria-hidden className="hero-fade" />
       {/* Bottom-aligned while everything fits; when a crash report and the doctor are on screen the column scrolls
           instead of pushing the title under the window's title bar. */}
-      <div className={`absolute left-12 right-12 bottom-[176px] ${g.launchError ? "top-[36px] overflow-y-auto pr-3" : ""}`} data-testid="status-pill">
+      <div className={`absolute left-12 right-12 bottom-[176px] ${g.launchError ? "top-[36px] overflow-y-auto overscroll-contain pr-3 pb-6" : ""}`} data-testid="status-pill">
         <div className={g.launchError ? "" : "flex min-h-full flex-col justify-end"}>
         <div className="flex items-center gap-4">
           <LuminosMark size={46} />

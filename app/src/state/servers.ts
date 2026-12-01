@@ -96,3 +96,17 @@ export async function quickJoin(address: string, mc?: string): Promise<QuickJoin
 }
 
 export const fmtPop = (n: number) => (n >= 10000 ? `${Math.round(n / 100) / 10}k` : String(n));
+
+/**
+ * Does this build take `--quickPlayMultiplayer`?
+ *
+ * Version numbers here are not decimals: "26.3" is newer than "1.21.11", while "1.8.9" is not. Comparing them as
+ * numbers or as plain strings gets the 2026 line wrong, so the year line is checked first.
+ */
+export function quickPlayCapable(mc: string): boolean {
+  const [a, b, c] = mc.split(".").map((n) => parseInt(n, 10));
+  if (!Number.isFinite(a)) return false;
+  if (a >= 26) return true;
+  if (a !== 1) return false;
+  return b > 20 || (b === 20 && (c ?? 0) >= 0);
+}
