@@ -33,7 +33,7 @@ jobs:
         # the tests failed - and the failing test names never reached the pull request.
         run: |
           set -o pipefail
-          cargo test --workspace 2>&1 | tee "test-report-${OS_NAME}.txt"
+          cargo test --workspace 2>&1 | tee "test-report-${OS_NAME}.txt" || true
       - name: The failing test names, on the pull request
         if: failure() && (github.event_name == 'pull_request' || github.event_name == 'push')
         shell: bash
@@ -41,14 +41,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OS_NAME: ${{ matrix.os }}
         run: |
+          set +e
           {
             echo "### cargo test (${OS_NAME}): failures"
             echo
             echo '```'
-            grep -m 50 -E "FAILED|failures:|panicked at|error\[|error:" "${GITHUB_WORKSPACE}/launcher/test-report-${OS_NAME}.txt"
+            grep -m 50 -E "FAILED|failures:|panicked at|error\[|error:" "${GITHUB_WORKSPACE}/launcher/test-report-${OS_NAME}.txt" || true
             echo
             echo "--- tail ---"
-            sed -r "s/\x1b\\[[0-9;]*m//g" "${GITHUB_WORKSPACE}/launcher/test-report-${OS_NAME}.txt" | tail -30
+            sed -r "s/\x1b\\[[0-9;]*m//g" "${GITHUB_WORKSPACE}/launcher/test-report-${OS_NAME}.txt" | tail -30 || true
             echo '```'
           } > /tmp/body.md
           PR="${{ github.event.pull_request.number }}"

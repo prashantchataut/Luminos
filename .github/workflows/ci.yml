@@ -72,6 +72,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OS_NAME: ${{ matrix.os }}
         run: |
+          set +e
           {
             echo "### rust (${OS_NAME}): what the compiler said"
             echo
@@ -79,10 +80,10 @@ jobs:
               [ -f "$f" ] || continue
               echo "**$(basename "$f")** (last 45 lines)"
               echo '```'
-              sed -r "s/\x1b\\[[0-9;]*m//g" "$f" > /tmp/plain.txt
-              grep -m 60 -nE "^error|^warning: |error\[E|^ *--> |^ *[0-9]+ \||^ *= |^help: " /tmp/plain.txt
+              sed -r "s/\x1b\\[[0-9;]*m//g" "$f" > "${f%.txt}.plain" || true
+              grep -m 60 -nE "^error|^warning: |error\[E|^ *--> |^ *[0-9]+ \||^ *= |^help: " "${f%.txt}.plain" || true
               echo "..."
-              tail -25 /tmp/plain.txt
+              tail -25 "${f%.txt}.plain" || true
               echo '```'
             done
             echo "_Automated: the raw tail of the build output, posted because the job log is not reachable from every client._"
@@ -138,6 +139,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set +e
           {
             echo "### trust: hosts.json no longer matches the registry"
             echo
