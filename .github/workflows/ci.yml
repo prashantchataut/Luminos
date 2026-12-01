@@ -25,8 +25,10 @@ jobs:
           workspaces: launcher
       - run: cargo fmt --all -- --check
         continue-on-error: true
-      - run: cargo clippy --workspace --all-targets
-      - run: cargo test --workspace
+      # `tee` so the compiler output survives as an artifact: the blob host that serves job logs is not reachable
+      # from every sandbox, and an artifact can be downloaded from the API anywhere.
+      - run: cargo clippy --workspace --all-targets 2>&1 | tee /tmp/clippy.txt
+      - run: cargo test --workspace 2>&1 | tee /tmp/test.txt
       - run: cargo build --release -p luminos-app
       - name: Render screenshots
         if: matrix.os == 'ubuntu-latest'
@@ -36,6 +38,14 @@ jobs:
         with:
           name: screenshots
           path: docs/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-output-${{ matrix.os }}
+          path: |
+            /tmp/clippy.txt
+            /tmp/test.txt
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: luminos-${{ matrix.os }}
