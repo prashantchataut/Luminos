@@ -61,15 +61,16 @@ jobs:
           OS_NAME: ${{ matrix.os }}
         run: |
           {
-            echo "### rust (${OS_NAME}): failing steps"
+            echo "### rust (${OS_NAME}): what the compiler said"
             echo
-            echo '```'
             for f in /tmp/clippy.txt /tmp/test.txt; do
               [ -f "$f" ] || continue
-              grep -nE "^error(\[E[0-9]+\])?:|^ *--> |^test .*FAILED" "$f" | head -60
+              echo "**$(basename "$f")** (last 45 lines)"
+              echo '```'
+              tail -45 "$f"
+              echo '```'
             done
-            echo '```'
-            echo "_Automated: the compiler's own words, posted because the job log is not reachable from every client._"
+            echo "_Automated: the raw tail of the build output, posted because the job log is not reachable from every client._"
           } > /tmp/body.md
           PR="${{ github.event.pull_request.number }}"
           [ -n "$PR" ] || PR=$(gh pr list --head "${GITHUB_REF_NAME}" --state open --json number -q '.[0].number')
