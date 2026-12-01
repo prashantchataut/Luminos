@@ -64,10 +64,16 @@ let writeTimer = 0;
 function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ }
   clearTimeout(writeTimer);
-  writeTimer = window.setTimeout(() => { call("locker_save", { json: JSON.stringify({ skin: state.skin, equipped: state.equipped, classic: state.classic, favs: state.favs }) }).catch(() => { /* plain browser */ }); }, 150);
+  writeTimer = window.setTimeout(() => {
+    // Launcher -> game: the active skin (PNG + arm model) and the equipped cape go to <instance>/minecraft/config/luminos/wardrobe.json.
+    const sk = skinById(state.skin);
+    call("wardrobe_sync", { skinId: sk.id, slim: sk.model === "slim", skinPng: sk.data ?? null, cape: state.equipped.cloaks ?? "", waveSpeed: 1, shimmer: true }).catch(() => { /* plain browser */ });
+    call("locker_save", { json: JSON.stringify({ skin: state.skin, equipped: state.equipped, classic: state.classic, favs: state.favs }) }).catch(() => { /* plain browser */ }); }, 150);
 }
 function commit(next: LockerState) { state = next; persist(); subs.forEach((f) => f()); }
 export const getLocker = () => state;
+/** First run after an update: write wardrobe.json once so the game has it even before the player changes anything. */
+if (typeof window !== "undefined") window.setTimeout(() => persist(), 2500);
 export const onLocker = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** The game changed the equipped cape: take it over. The launcher's own file write is skipped by the caller (ids already match). */
 export function setCapeFromGame(id: string | null) { commit({ ...state, equipped: { cloaks: id } }); }

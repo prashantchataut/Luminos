@@ -1979,7 +1979,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "luminos-core"
-version = "5.9.0"
+version = "6.1.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1999,7 +1999,7 @@ dependencies = [
 
 [[package]]
 name = "luminos-desktop"
-version = "5.9.0"
+version = "6.1.0"
 dependencies = [
  "luminos-core",
  "serde",

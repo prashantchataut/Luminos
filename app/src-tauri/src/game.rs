@@ -246,15 +246,52 @@ pub async fn add_saved_server(name: String, ip: String) -> R<bool> {
     .await
 }
 
+/// Create `dir` if needed, then open it in the file manager (`explorer.exe` / `open` / `xdg-open`). Never errors because a folder is missing.
+pub fn open_dir(dir: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    let opener = if cfg!(windows) { "explorer.exe" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    let mut cmd = std::process::Command::new(opener);
+    cmd.arg(dir);
+    luminos_core::sys::quiet(&mut cmd);
+    cmd.spawn().map_err(err)?;
+    Ok(())
+}
+
 #[tauri::command(rename_all = "camelCase")]
 pub async fn open_minecraft_folder() -> R<String> {
     blocking(|| {
         let dir = worlds::default_minecraft_dir().ok_or("Could not work out where Minecraft keeps its files on this PC.")?;
-        if !dir.exists() {
-            return Err(format!("{} does not exist yet. Launch Minecraft once and it will be created.", dir.display()));
-        }
-        let opener = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-        std::process::Command::new(opener).arg(&dir).spawn().map_err(err)?;
+        open_dir(&dir)?;
+        Ok(dir.to_string_lossy().to_string())
+    })
+    .await
+}
+
+/// Open an instance's folder (`root`, `game` (default), `mods`, `logs`). The instance is created when it does not exist yet.
+#[tauri::command(rename_all = "camelCase")]
+pub async fn open_instance_folder(id: String, kind: Option<String>, mc: Option<String>) -> R<String> {
+    blocking(move || {
+        use luminos_core::instances::{self, Loader};
+        let known = instances::list();
+        // The window's own ids are not always the engine's: fall back to the Fabric instance of that Minecraft version, then create one.
+        let inst = match known.iter().find(|i| i.id == id).cloned() {
+            Some(i) => i,
+            None => match mc.as_deref().filter(|m| !m.is_empty()) {
+                Some(m) => match known.iter().find(|i| i.mc_version == m && i.loader == Loader::Fabric).cloned() {
+                    Some(i) => i,
+                    None => instances::create(&format!("Luminos {m}"), m, Loader::Fabric, None).map_err(err)?,
+                },
+                None => instances::ensure(&id).map_err(err)?,
+            },
+        };
+        instances::ensure_dirs(&inst).map_err(err)?;
+        let dir = match kind.as_deref() {
+            Some("root") => inst.dir(),
+            Some("mods") => inst.game_dir().join("mods"),
+            Some("logs") => inst.game_dir().join("logs"),
+            _ => inst.game_dir(),
+        };
+        open_dir(&dir)?;
         Ok(dir.to_string_lossy().to_string())
     })
     .await
@@ -422,6 +459,8 @@ pub fn ensure_client(app: &AppHandle, inst: &Instance) -> Value {
     if let Err(e) = std::fs::create_dir_all(&mods) {
         return json!({ "ok": false, "source": "none", "note": format!("Could not create the mods folder: {e}") });
     }
+    // Known-bad third-party mods (CustomSkinLoader, AppleSkin, MoreCulling, Reese's Sodium Options, Sodium Extra, YACL) never boot next to the client.
+    let quarantined = luminos_core::health::quarantine_conflicting(&inst.game_dir()).unwrap_or_default();
     let bundled = bundled_client_jar(app, &inst.mc_version);
     let mut source = "none";
     let mut jar_name = Value::Null;
@@ -476,7 +515,7 @@ pub fn ensure_client(app: &AppHandle, inst: &Instance) -> Value {
     // Modrinth performance stack (fabric-api, sodium, lithium, ferrite-core, immediatelyfast, entityculling, moreculling, modernfix) plus the
     // tuned sodium-options.json / immediatelyfast.json. Non-fatal and offline-safe: whatever cannot be fetched is listed, never raised.
     let perf = luminos_core::mods::install_perf_stack(&inst.game_dir(), &inst.mc_version, &luminos_core::download::Progress::new());
-    json!({ "ok": true, "perfInstalled": perf.installed, "perfKept": perf.kept, "perfSkipped": perf.skipped, "source": source, "jar": jar_name, "purged": purged, "appVersion": env!("CARGO_PKG_VERSION"), "note": "Luminos Client is in the mods folder." })
+    json!({ "ok": true, "perfInstalled": perf.installed, "perfKept": perf.kept, "perfSkipped": perf.skipped, "source": source, "jar": jar_name, "purged": purged, "quarantined": quarantined, "appVersion": env!("CARGO_PKG_VERSION"), "note": "Luminos Client is in the mods folder." })
 }
 
 /// Last check before the JVM is spawned: exactly one Luminos Client jar may be in `<game dir>/mods`, and it is `expected`.

@@ -9,7 +9,8 @@ use anyhow::{anyhow, Context, Result};
 use std::{fs, path::{Path, PathBuf}};
 
 /// Modrinth project slugs of the Fabric performance stack installed next to the client.
-pub const PERF_STACK: [&str; 8] = ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "moreculling", "modernfix"];
+/// (`moreculling` is not part of it: it conflicts with the client's Mixins and is quarantined by `health`.)
+pub const PERF_STACK: [&str; 7] = ["fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "modernfix"];
 
 #[derive(Clone, Debug)]
 pub struct Resolved {

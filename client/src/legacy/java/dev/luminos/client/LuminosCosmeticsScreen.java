@@ -43,7 +43,14 @@ public final class LuminosCosmeticsScreen extends Screen {
 			g.fill(cx, cy, cx + cw, cy + 110, 0xFF161A24);
 			g.renderOutline(cx, cy, cw, 110, CAPES[i][0].equals(Config.get().cosmeticCape) ? 0xFF3B82F6 : 0x33FFFFFF);
 			Identifier tex = Identifier.fromNamespaceAndPath("luminos_client", "textures/capes/" + CAPES[i][0] + ".png");
-			g.blit(RenderPipelines.GUI_TEXTURED, tex, cx + (cw - 55) / 2, cy + 3, 8f, 8f, 55, 88, 80, 128, 512, 256);
+			// 16 horizontal cloth segments pushed sideways by sin(time * speed - segment * freq) * amp (see CapeWave); still when the wardrobe says "static".
+			boolean wave = CAPES[i][0].equals(Config.get().cosmeticCape) && WardrobeSync.current().animatedCape();
+			double secs = System.nanoTime() / 1.0e9;
+			for (int seg = 0; seg < CapeWave.SEGMENTS; seg++) {
+				int y0 = cy + 3 + seg * 88 / CapeWave.SEGMENTS, y1 = cy + 3 + (seg + 1) * 88 / CapeWave.SEGMENTS;
+				int dx = wave ? Math.round(CapeWave.offset(seg, CapeWave.SEGMENTS, secs, WardrobeSync.current().capeWaveSpeed)) : 0;
+				g.blit(RenderPipelines.GUI_TEXTURED, tex, cx + (cw - 55) / 2 + dx, y0, 8f, 8f + seg * 8f, 55, y1 - y0, 80, 8, 512, 256);
+			}
 			String n = CAPES[i][1];
 			g.drawCenteredString(font, n.length() > 18 ? n.substring(0, 17) + "." : n, cx + cw / 2, cy + 96, 0xFFD7DEEE);
 		}

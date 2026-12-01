@@ -80,7 +80,7 @@ function VersionPopover({ anchor, onClose }: { anchor: HTMLElement; onClose: () 
 }
 
 /** State 1, idle: a Play button and, a clear gap and divider away, the version and profile pill. The two hit areas never overlap. */
-export function IdleLaunchBar({ onLaunch }: { onLaunch: () => void }) {
+export function IdleLaunchBar({ onLaunch, onRepair, repairing = false }: { onLaunch: () => void; onRepair?: () => void; repairing?: boolean }) {
   const c = useClient();
   const [open, setOpen] = useState(false);
   const pill = useRef<HTMLButtonElement>(null);
@@ -98,6 +98,13 @@ export function IdleLaunchBar({ onLaunch }: { onLaunch: () => void }) {
         <span className="text-[15px] font-medium num">{c.prefs.gameVersion}</span><span className="mute text-[15px]">·</span><span className="text-[15px] mute">{label}</span><Icon n="chev" s={14} />
       </button>
       <ProfilePill />
+      {onRepair && (
+        <button onClick={(e) => { e.stopPropagation(); onRepair(); }} disabled={repairing} data-testid="clean-repair" aria-label="Clean and repair this instance"
+          title="Moves broken third-party mods out of the instance and installs the Luminos Client again"
+          className="h-[56px] px-4 rounded-[12px] text-[14px] t press hover:bg-white/10 disabled:opacity-60 disabled:pointer-events-none" style={{ background: "#171920", boxShadow: "0 0 0 1px rgba(255,255,255,.08)" }}>
+          {repairing ? "Repairing…" : "Clean & Repair"}
+        </button>
+      )}
       {open && pill.current && <VersionPopover anchor={pill.current} onClose={close} />}
     </div>
   );

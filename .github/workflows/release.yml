@@ -17,7 +17,7 @@ on:
       tag:
         description: "Release tag to build and publish (run the workflow from this tag's ref)"
         required: false
-        default: "v5.9.0"
+        default: "v6.1.0"
 
 permissions:
   contents: write
