@@ -38,7 +38,10 @@ jobs:
             echo "### cargo test (${OS_NAME}): failures"
             echo
             echo '```'
-            grep -E "^test .* FAILED|^failures:|^ *panicked at|^---- .* stdout ----|^\s+left:|^\s+right:" "../test-report-${OS_NAME}.txt" | head -60
+            grep -E "FAILED|failures:|panicked at|error\[|error:" "../test-report-${OS_NAME}.txt" | head -50
+            echo
+            echo "--- tail ---"
+            tail -30 "../test-report-${OS_NAME}.txt"
             echo '```'
           } > /tmp/body.md
           PR="${{ github.event.pull_request.number }}"

@@ -32,10 +32,10 @@ jobs:
       # from every sandbox, and an artifact can be downloaded from the API anywhere.
       - run: cargo clippy --workspace --all-targets 2>&1 | tee /tmp/clippy.txt
       - run: cargo test --workspace 2>&1 | tee /tmp/test.txt
-      - run: cargo build --release -p luminos-app
+      - run: cargo build --release -p luminos-app 2>&1 | tee /tmp/build.txt
       - name: Render screenshots
         if: matrix.os == 'ubuntu-latest'
-        run: cargo run -p luminos-app --release --bin luminos-shots -- ../docs/screenshots
+        run: cargo run -p luminos-app --release --bin luminos-shots -- ../docs/screenshots 2>&1 | tee /tmp/shots.txt
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
         with:
@@ -48,6 +48,8 @@ jobs:
           path: |
             /tmp/clippy.txt
             /tmp/test.txt
+            /tmp/build.txt
+            /tmp/shots.txt
           if-no-files-found: ignore
       # A failing compile must leave its message somewhere every client can read. Job logs and artifacts are served
       # from a blob host that this sandbox cannot reach; a pull-request comment is readable through the API anywhere.
@@ -63,7 +65,7 @@ jobs:
           {
             echo "### rust (${OS_NAME}): what the compiler said"
             echo
-            for f in /tmp/clippy.txt /tmp/test.txt; do
+            for f in /tmp/clippy.txt /tmp/test.txt /tmp/build.txt /tmp/shots.txt; do
               [ -f "$f" ] || continue
               echo "**$(basename "$f")** (last 45 lines)"
               echo '```'
