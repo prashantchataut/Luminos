@@ -2,7 +2,7 @@
 // #[tauri::command], and be registered in generate_handler!.
 //
 // It reads the WHOLE UI and the WHOLE Tauri crate instead of a fixed list of files, because a command added in a new
-// module (profiles.rs, servers.rs, diagnostics.rs) is exactly where drift used to hide.
+// module (profiles.rs, server_cmds.rs, diagnostics.rs) is exactly where drift used to hide.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";

@@ -14,7 +14,7 @@ mod engine;
 mod game;
 mod launch_watch;
 mod profiles;
-mod servers;
+mod server_cmds;
 use serde_json::{json, Value};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -960,11 +960,11 @@ pub fn run() {
             profiles::profile_import,
             profiles::profile_json,
             profiles::profile_open_folder,
-            servers::ping_servers,
-            servers::servers_all,
-            servers::pin_server,
-            servers::quick_join_args,
-            servers::quick_join_instance,
+            server_cmds::ping_servers,
+            server_cmds::servers_all,
+            server_cmds::pin_server,
+            server_cmds::quick_join_args,
+            server_cmds::quick_join_instance,
             diagnostics::crash_doctor,
             diagnostics::crash_doctor_apply,
             sync_run,
