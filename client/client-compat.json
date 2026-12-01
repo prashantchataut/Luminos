@@ -6,9 +6,9 @@
         "26.3"
       ],
       "loader": "fabric",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/luminos-client-5.0.0-mc26.3.jar",
-      "sha256": "c5646d228ab711ec6e54f884621cdba971537a0851cc31b84cf976085fa860f7",
-      "client_version": "5.0.0",
+      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/luminos-client-5.9.0-mc26.3.jar",
+      "sha256": "9b67066c0917600f54643fe53d6448271d13b347dc07b2995bda344b1539f142",
+      "client_version": "5.9.0",
       "java": 25,
       "required_mods": [
         "fabric-api"
@@ -20,9 +20,9 @@
         "1.21.11"
       ],
       "loader": "fabric",
-      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/luminos-client-5.3.0-mc1.21.11.jar",
-      "sha256": "a9baa42c5da197025a849da89d0a69b3d5ce6c3f2cfe68da063babdcc03df186",
-      "client_version": "5.3.0",
+      "url": "https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/luminos-client-5.9.0-mc1.21.11.jar",
+      "sha256": "f2d6606f8a9baf2355d44967eea9513d122be6e0b1b663aeb3d2f017bcff7a07",
+      "client_version": "5.9.0",
       "java": 21,
       "required_mods": [
         "fabric-api"

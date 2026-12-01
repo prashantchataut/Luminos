@@ -1,5 +1,5 @@
 PackageIdentifier: PrashantChataut.Luminos
-PackageVersion: 5.3.0
+PackageVersion: 5.9.0
 InstallerType: nullsoft
 Scope: user
 InstallerSwitches:
@@ -7,7 +7,7 @@ InstallerSwitches:
   SilentWithProgress: /S
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/prashantchataut/Luminos/releases/download/v5.3.0/Luminos-Setup.exe
-    InstallerSha256: E92103D2D86E2D1E73DC1FE2918211432622ECBC7C4A34C003FB3E99BE971015
+    InstallerUrl: https://github.com/prashantchataut/Luminos/releases/download/v5.9.0/Luminos-Setup.exe
+    InstallerSha256: 2D91D39F35358FC8F5C0109BC4EE38CBD8BCE467C970306051AD77102B3A6101
 ManifestType: installer
 ManifestVersion: 1.6.0
